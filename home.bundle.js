@@ -727,7 +727,7 @@ function scrollSection(name, immediate = false) {
   cancelSectionScroll();
   const start = window.scrollY;
   const target = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight,
-    section.getBoundingClientRect().top + start - (name === 'home' ? 0 : 84)));
+    section.getBoundingClientRect().top + start - (name === 'home' ? 0 : root.classList.contains('seasons') ? -innerHeight * .06 : 84)));
   if (immediate || motion.matches || Math.abs(target - start) < 2) {
     window.scrollTo({top: target, behavior: 'instant'});
     setActive(name === 'skills' ? 'about' : name);
