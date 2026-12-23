@@ -46,15 +46,15 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;display=swap" media="print" onload="this.media='all'" rel="stylesheet"/><noscript><link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;display=swap" rel="stylesheet"/></noscript>
 <script defer="" src="adaptive-performance.js?v=9"></script><script defer="" src="motion.js?v=9"></script>
-<script defer="" src="home.bundle.js?v=16"></script>
+<script defer="" src="home.bundle.js?v=17"></script>
 <link href="motion.css?v=9" rel="stylesheet"/>
 <link href="upgrade.css?v=9" rel="stylesheet"/>
 <script defer="" src="upgrade.js?v=9"></script>
 <link href="studio.css?v=9" rel="stylesheet"/><script defer="" src="studio.js?v=9"></script><link href="project-refinement.css?v=9" rel="stylesheet"/><script defer="" src="project-refinement.js?v=9"></script><meta content="Karthik Portfolio · AI &amp; Data Engineering" property="og:title"/><meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." property="og:description"/><meta content="website" property="og:type"/><meta content="https://karthik-portfolio-8hzt.onrender.com/" property="og:url"/><meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="Karthik — AI &amp; Data Engineering. A flowing abstract wave on a midnight blue background." property="og:image:alt"/><meta content="image/png" property="og:image:type"/><meta content="summary_large_image" name="twitter:card"/><meta content="Karthik Portfolio · AI &amp; Data Engineering" name="twitter:title"/><meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." name="twitter:description"/><meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" name="twitter:image"/><link href="adaptive-performance.css?v=9" rel="stylesheet"/>
-<link href="seasons/seasons.css?v=11" rel="stylesheet"/>
+<link href="seasons/seasons.css?v=12" rel="stylesheet"/>
 <link as="font" crossorigin="" href="assets/caprasimo.woff2" rel="preload" type="font/woff2"/>
 <link href="seasons/vendor/three.min.js" rel="modulepreload"/>
-<script src="seasons/home.js?v=9" type="module"></script></head>
+<script src="seasons/home.js?v=10" type="module"></script></head>
 <body>
 <div aria-hidden="true" class="season-stage"><canvas id="season-canvas"></canvas></div>
 <button class="season-skip" type="button">Skip</button>
@@ -179,49 +179,34 @@
 </section>
 </section>
 <section aria-labelledby="projects-title" class="view featured-projects" id="projects">
-<div class="stop" data-side="left" data-stop="projects">
+<div class="stop" data-stop="projects">
 <div class="stop-view">
-<div class="stop-panel projects-panel" data-planter="">
-<canvas aria-hidden="true" id="project-space-field"></canvas>
-<div class="projects-head">
-<h2 id="projects-title">Explore my projects</h2>
-<a class="project-index-link studio-shine" href="all-projects.html">See all projects <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
+<div class="stop-panel notes notes-projects">
+<div class="scrap label"><h2 class="inked" id="projects-title">Projects</h2></div>
+<div aria-label="Projects and the tools that connect them" class="lantern-web" role="group">
+<canvas aria-hidden="true"></canvas>
+<a class="web-lantern" data-project="outpost-07" href="outpost-07.html"><span>Outpost 07</span></a>
+<a class="web-lantern" data-project="machine-learning" href="machine-learning.html"><span>Parkinson’s prediction</span></a>
+<a class="web-lantern" data-project="road-safety" href="road-safety.html"><span>Road safety</span></a>
+<a class="web-lantern" data-project="cloud-computing" href="cloud-computing.html"><span>AWS music store</span></a>
+<a class="web-lantern" data-project="data-engineering" href="data-engineering.html"><span>NESSO safety monitor</span></a>
+<a class="web-lantern" data-project="iot-sustainable-living" href="iot-sustainable-living.html"><span>Smart household</span></a>
+<a class="web-lantern" data-project="engineering-exploration" href="engineering-exploration.html"><span>Tri-star wheel</span></a>
 </div>
-<div class="projects-body">
-<div class="project-map-panel">
-<div aria-describedby="project-globe-instructions project-globe-keyboard" aria-label="Project globe" class="project-sphere" id="project-sphere" role="group">
-<canvas aria-hidden="true" id="project-sphere-canvas"></canvas>
-<div aria-hidden="true" class="project-sphere-gesture"></div>
-<div class="project-sphere-pins" id="project-sphere-pins"></div>
+<p class="web-hint hand">Drag to spin it, tap a lantern to open it</p>
+<div class="scrap lantern-note">
+<div class="note-sheet">
+<figure class="note-photo"><i aria-hidden="true" class="tape"></i><img alt="The lunar outpost in the game" decoding="async" height="552" loading="lazy" src="assets/outpost-07-cover.svg" width="1000"/></figure>
+<span aria-hidden="true" class="sticker note-icon" hidden=""><img alt="" height="38" src="assets/skills/python.svg" width="38"/></span>
+<p class="note-kind">NASA Space Apps hackathon</p>
+<h3>Outpost 07</h3>
+<p class="note-text">A Roblox lunar mission trainer using NASA space-weather data. It earned Galactic Problem Solver recognition.</p>
+<ul class="note-ties"></ul>
+<a class="hand note-open" href="outpost-07.html">open project</a>
 </div>
-<span class="sr-only" id="project-globe-keyboard">Use the arrow keys to rotate or Space to pause or resume.</span>
-<span class="sr-only" id="project-globe-status" role="status"></span>
-<p id="project-globe-instructions">Drag to turn the globe or select a project to explore its connections.</p>
+<a class="hand note-all" href="all-projects.html">see all my projects</a>
 </div>
-<section aria-label="Featured projects" aria-roledescription="carousel" class="project-carousel" id="project-carousel">
-<div class="project-carousel-deck" id="project-rail">
-<article class="project-carousel-card" data-position="current" data-project="outpost-07">
-<a class="project-carousel-card-link" href="outpost-07.html">
-<img alt="Outpost 07 gameplay" class="project-carousel-image" data-outpost-photo="" decoding="async" fetchpriority="low" height="552" loading="lazy" src="https://raw.githubusercontent.com/bigbobopenguin-abc/andrea-portfolio/main/static/images/outpost-07/outpost.jpg" width="1000"/>
-<div class="project-carousel-copy">
-<p class="project-carousel-category">07 / NASA Space Apps · Hackathon</p>
-<h4>Outpost 07</h4>
-<p>NASA Space Apps 2026 team submission · Galactic Problem Solver recognition.</p>
-<span class="project-carousel-cta">View project <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></span>
-</div>
-</a>
-</article>
-</div>
-<div class="project-carousel-controls" hidden="" id="project-carousel-controls">
-<div aria-label="Browse featured projects" class="project-carousel-navigation" role="group">
-<button aria-label="Previous project" data-carousel-step="-1" title="Previous project" type="button"><iconify-icon aria-hidden="true" icon="lucide:arrow-left"></iconify-icon></button>
-<span aria-hidden="true" class="project-carousel-counter"><span id="project-carousel-number">01</span> / 03</span>
-<button aria-label="Next project" data-carousel-step="1" title="Next project" type="button"><iconify-icon aria-hidden="true" icon="lucide:arrow-right"></iconify-icon></button>
-</div>
-<span class="sr-only" id="project-carousel-announcement" role="status"></span>
-</div>
-</section>
-</div>
+<span class="sr-only lantern-status" role="status"></span>
 </div>
 </div>
 </div>

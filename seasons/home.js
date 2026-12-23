@@ -1,7 +1,7 @@
 // Connects the page (ScrollOverlay) to the scene (TreeScene).
+import {LanternWeb} from './LanternWeb.js';
 import {ScrollOverlay} from './ScrollOverlay.js';
 import {greet} from './greeting.js';
-import {plantPanels} from './Plants.js';
 import {SEASONS, STOPS} from './seasons.js';
 
 const root = document.documentElement;
@@ -110,5 +110,6 @@ async function start() {
   });
 }
 for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, opened);
-plantPanels(id => SEASONS[STOPS.find(stop => stop.id === id).season].plants.kinds);
+const lanterns = document.querySelector('.notes-projects');
+if (lanterns) window.lanternWeb = new LanternWeb(lanterns, reduced);
 start();

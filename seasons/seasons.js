@@ -78,6 +78,7 @@ export const SEASONS = {
  *   look     height on the tree the camera aims at (optional; CAMERA.lookHeight otherwise)
  *   mobileLift  moves the tree up (+) or down (-) on phones, as a share of screen height
  *   height   camera height                  tree      where the trunk sits, -1 left … 1 right
+ *   dusk     how far night has fallen here, 0 … 1 (optional)
  *   sun      degrees from the view direction (negative = left of frame)
  *   key      the same, for the shadow-casting light
  */
@@ -85,7 +86,7 @@ export const STOPS = [
   {id: 'hero',     season: 'summer', azimuth: 0,   distance: 29,   height: .2,  look: 7.05, mobileLift: -.15, tree: 0,    sun: -25, key: -60},
   {id: 'about',    season: 'spring', azimuth: 55,  distance: 21.5, height: .5,  tree: .52,  sun: 24,  key: 105},
   {id: 'skills',   season: 'autumn', azimuth: 135, distance: 20.5, height: .9,  tree: -.52, sun: -24, key: -100},
-  {id: 'projects', season: 'autumn', azimuth: 235, distance: 24,   height: .4,  tree: .66,  sun: 27,  key: 80},
+  {id: 'projects', season: 'autumn', azimuth: 235, distance: 25,   height: .4,  tree: .6,   sun: 25,  key: 80, dusk: .62},
   // A full turn: winter ends on the same view of the tree that the page opened with.
   {id: 'contact',  season: 'winter', azimuth: 360, distance: 33.5, height: .2,  look: 7.9, mobileLift: -.24, tree: 0,    sun: -26, key: -75}
 ];

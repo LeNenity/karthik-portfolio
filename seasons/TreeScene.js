@@ -1061,6 +1061,7 @@ export class TreeScene {
     const i = Math.min(STOPS.length - 2, Math.floor(this.position));
     const raw = this.position - i, t = ease(raw);
     const a = STOPS[i], b = STOPS[i + 1];
+    this.dusk = mix(a.dusk || 0, b.dusk || 0, t);
     this.applySeason(SEASONS[a.season], SEASONS[b.season], t);
     this.applyCamera(a, b, t);
     this.shared.uTime.value = this.time;
@@ -1068,13 +1069,13 @@ export class TreeScene {
   }
 
   applySeason(a, b, t) {
-    const night = this.night * NIGHT.amount;
+    const dark = Math.max(this.night, this.dusk), night = dark * NIGHT.amount;
     const pair = this.pair ||= {x: new Color(), y: new Color()};
     const blend = (out, x, y) => out.copy(pair.x.set(x)).lerp(pair.y.set(y), t);
     const num = (x, y) => mix(x, y, t);
     const s = this.shared, sky = this.skyUniforms;
     s.uMix.value = t;
-    s.uNight.value = this.night;
+    s.uNight.value = dark;
     blend(sky.uTop.value, a.sky.top, b.sky.top).lerp(pair.x.set(NIGHT.top), night);
     blend(sky.uMid.value, a.sky.mid, b.sky.mid).lerp(pair.x.set(NIGHT.mid), night);
     blend(s.uHorizon.value, a.sky.horizon, b.sky.horizon).lerp(pair.x.set(NIGHT.horizon), night);

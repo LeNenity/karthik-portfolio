@@ -80,10 +80,11 @@ No performance controls or settings UI have been added. The website automaticall
 
 ## Seasonal home page (December 2026)
 
-- The home page is now one continuous scroll around a procedural Three.js tree: summer, spring, autumn, winter. The name uses the Caprasimo typeface (OFL, `assets/caprasimo-LICENSE.txt`). Skill icons are from Devicon (MIT), Simple Icons (CC0) and Lucide (ISC). It has five stops: greeting, about, skills, projects (globe and carousel together) and contact. The side rail, footer, résumé preview and artwork switcher were removed from this page. Other pages are unchanged.
+- The home page is now one continuous scroll around a procedural Three.js tree: summer, spring, autumn, winter. The name uses the Caprasimo typeface (OFL, `assets/caprasimo-LICENSE.txt`). Skill icons are from Devicon (MIT), Simple Icons (CC0) and Lucide (ISC). It has five stops: greeting, about, skills, projects (a turning web of paper lanterns) and contact. The side rail, footer, résumé preview and artwork switcher were removed from this page. Other pages are unchanged.
 - Everything new lives in `seasons/`. `TreeScene.js` is the tree, hill, light and camera; `Landscape.js` the path, swing and clouds; `Plants.js` the painted plants, also used along the page's panels; `SceneTitle.js` draws the name behind the tree. `seasons.js` holds every value worth tweaking: `SEASONS` (palettes, light, wildflowers, bushes, particles), `STOPS` (camera angle, distance, where the tree sits), `MOTION` (scroll damping, wind) and `QUALITY` (instance counts). Stop lengths are the `min-height` values under "scroll stops" in `seasons.css`.
 - `seasons/vendor/three.min.js` is Three.js 0.188.0 (MIT, see `THREE-LICENSE.txt`), tree-shaken to the classes used. To add another Three.js class, rebuild that file with esbuild.
 - The scene uses JavaScript modules, so preview through a local server rather than opening the file directly.
 - The GitHub glyph is from Simple Icons (CC0).
 - Field-note typefaces: Courier Prime and Caveat (OFL, `assets/field-notes-fonts-LICENSE.txt`).
 - The opening (seedling to tree) is `startOpening` in `TreeScene.js` with the young plant in `Seedling.js`; its timings are the second values passed to `part(from, to)`. The script in the head of `index.html` decides when it plays. Remove that script to turn it off.
+- The Projects web is `seasons/LanternWeb.js`; the projects, their tools, colours and lantern drawings are in `seasons/projects.js`. A new project also needs its link in the `.lantern-web` list in `index.html`.
