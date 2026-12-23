@@ -1124,6 +1124,7 @@ export class TreeScene {
     const x = Math.sin(angle) * distance, z = Math.cos(angle) * distance;
     const y = Math.max(mix(a.height, b.height, t), hill(x, z) + 1.1);
     this.camera.position.set(x, y, z);
+    this.sky.position.copy(this.camera.position);
     this.camera.lookAt(0, m ? CAMERA.lookHeight : mix(a.look ?? CAMERA.lookHeight, b.look ?? CAMERA.lookHeight, t), 0);
     const shift = m ? CAMERA.mobile.tree : mix(a.tree, b.tree, t);
     this.camera.setViewOffset(this.width, this.height, -shift * this.width / 2,

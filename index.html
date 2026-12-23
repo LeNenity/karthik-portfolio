@@ -34,14 +34,14 @@
 
 <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;display=swap" media="print" onload="this.media='all'" rel="stylesheet"/><noscript><link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;display=swap" rel="stylesheet"/></noscript>
 <script defer="" src="adaptive-performance.js?v=9"></script><script defer="" src="motion.js?v=9"></script>
-<script defer="" src="home.bundle.js?v=13"></script>
+<script defer="" src="home.bundle.js?v=14"></script>
 <link href="motion.css?v=9" rel="stylesheet"/>
 <link href="upgrade.css?v=9" rel="stylesheet"/>
 <script defer="" src="upgrade.js?v=9"></script>
 <link href="studio.css?v=9" rel="stylesheet"/><script defer="" src="studio.js?v=9"></script><link href="project-refinement.css?v=9" rel="stylesheet"/><script defer="" src="project-refinement.js?v=9"></script><meta content="Karthik Portfolio · AI &amp; Data Engineering" property="og:title"/><meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." property="og:description"/><meta content="website" property="og:type"/><meta content="https://karthik-portfolio-8hzt.onrender.com/" property="og:url"/><meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="Karthik — AI &amp; Data Engineering. A flowing abstract wave on a midnight blue background." property="og:image:alt"/><meta content="image/png" property="og:image:type"/><meta content="summary_large_image" name="twitter:card"/><meta content="Karthik Portfolio · AI &amp; Data Engineering" name="twitter:title"/><meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." name="twitter:description"/><meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" name="twitter:image"/><link href="adaptive-performance.css?v=9" rel="stylesheet"/>
-<link href="seasons/seasons.css?v=2" rel="stylesheet"/>
+<link href="seasons/seasons.css?v=3" rel="stylesheet"/>
 <link href="seasons/vendor/three.min.js" rel="modulepreload"/>
-<script src="seasons/home.js?v=2" type="module"></script></head>
+<script src="seasons/home.js?v=3" type="module"></script></head>
 <body>
 <div aria-hidden="true" class="season-stage"><canvas id="season-canvas"></canvas></div>
 <div class="min-h-screen relative" id="portfolio">
@@ -70,12 +70,6 @@
 </figure>
 </div>
 </header>
-<aside aria-label="Section shortcuts" class="section-rail">
-<a aria-label="Home" data-rail="home" href="#home"><span class="rail-stroke"></span><span class="rail-name">Home</span></a>
-<a aria-label="About" data-rail="about" href="#about"><span class="rail-stroke"></span><span class="rail-name">About</span></a>
-<a aria-label="Projects" data-rail="projects" href="#projects"><span class="rail-stroke"></span><span class="rail-name">Projects</span></a>
-<a aria-label="Contact" data-rail="contact" href="#contact"><span class="rail-stroke"></span><span class="rail-name">Contact</span></a>
-</aside>
 <div class="sidebar-backdrop" hidden="" id="sidebar-backdrop"></div>
 <aside aria-label="Sidebar navigation" class="mobile-sidebar" hidden="" id="mobile-sidebar">
 <div class="sidebar-shell">
@@ -102,97 +96,55 @@
 </aside>
 <main id="main-content" tabindex="-1">
 <section aria-label="Home" class="view" id="home">
-<div class="season-hero stop" data-stop="hero">
+<div class="stop season-title" data-stop="hero">
 <div class="stop-view">
-<div class="season-brand">
-<a aria-label="Karthik, home" class="season-wordmark" href="#home"><img alt="" height="34" src="assets/favicon.svg" width="34"/></a>
-<h2 class="season-hello"><span class="sr-only">Hi, I'm Karthik :3</span><span aria-hidden="true" class="season-hello-art"><span>Hi, I'm</span> <span>Karthik</span> <span class="season-smile">:3</span></span></h2>
+<h1 class="season-hello"><span class="sr-only">Hi, I'm Karthik :3</span><span aria-hidden="true" class="season-hello-art"><span>Hi, I'm</span> <span>Karthik</span> <span class="season-smile">:3</span></span></h1>
 <p class="season-tagline">AI &amp; Data Engineering student at Nanyang Polytechnic.</p>
-<p class="season-meta">Palaniappan Alagu Karthik · Portfolio 2026</p>
-</div>
-<nav aria-label="Site links" class="season-links">
-<div><h2>Explore</h2><a href="#about">About</a><a href="#skills">Skills &amp; tools</a><a href="#projects">Projects</a><a href="#contact">Contact</a></div>
-<div><h2>Work</h2><a href="all-projects.html">All projects</a><a href="internship.html">Internship</a><a href="certificates.html">Achievements</a><a href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank">Résumé</a></div>
-<div><h2>Social</h2><a href="https://www.linkedin.com/in/alagu-karthik-palaniappan-1b786742b/" rel="noopener noreferrer" target="_blank">LinkedIn</a><a href="https://github.com/LeNenity" rel="noopener noreferrer" target="_blank">GitHub</a><a href="mailto:alagu.karthik17@gmail.com">Email</a></div>
+<nav aria-label="Main pages" class="season-buttons">
+<a href="#about"><iconify-icon aria-hidden="true" icon="lucide:user-round"></iconify-icon>About me</a>
+<a href="#projects"><iconify-icon aria-hidden="true" icon="lucide:folder-open"></iconify-icon>Projects</a>
+<a href="certificates.html"><iconify-icon aria-hidden="true" icon="lucide:award"></iconify-icon>Achievements</a>
+<a href="internship.html"><iconify-icon aria-hidden="true" icon="lucide:briefcase-business"></iconify-icon>Internship</a>
 </nav>
-<a aria-label="Continue to the introduction" class="season-continue" href="#intro"><iconify-icon aria-hidden="true" icon="lucide:chevron-down"></iconify-icon></a>
+<div class="season-rounds">
+<a aria-label="LinkedIn profile" href="https://www.linkedin.com/in/alagu-karthik-palaniappan-1b786742b/" rel="noopener noreferrer" target="_blank" title="LinkedIn"><svg aria-hidden="true" class="season-glyph" height="20" viewBox="0 0 24 24" width="20"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="currentColor"/></svg></a>
+<a aria-label="GitHub profile" href="https://github.com/LeNenity" rel="noopener noreferrer" target="_blank" title="GitHub"><svg aria-hidden="true" class="season-glyph" height="22" viewBox="0 0 24 24" width="22"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="currentColor"/></svg></a>
+<a aria-label="Email me" href="mailto:alagu.karthik17@gmail.com" title="Email"><iconify-icon aria-hidden="true" icon="lucide:mail"></iconify-icon></a>
+<a aria-label="Résumé, PDF" href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank" title="Résumé"><iconify-icon aria-hidden="true" icon="lucide:file-text"></iconify-icon></a>
+</div>
+<a aria-label="Continue to About me" class="season-continue" href="#about"><iconify-icon aria-hidden="true" icon="lucide:chevron-down"></iconify-icon></a>
 </div>
 </div>
-<div class="hero refresh-hero stop" data-side="left" data-stop="intro" id="intro">
-<div class="frame refresh-hero-frame stop-view">
-<div class="refresh-hero-grid stop-panel">
-<div class="refresh-hero-main reveal">
-<div class="refresh-hero-copy">
-<div class="refresh-intro-panel">
-<div class="refresh-hero-bio"><p>AI &amp; Data Engineering student at Nanyang Polytechnic. I enjoy building practical projects that bring data, software and hardware together.</p></div>
-<div class="hero-actions refresh-hero-actions">
-<a class="pill-link emphasis" href="#projects" id="hero-projects">Explore my projects <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
-<a class="pill-link" href="#about" id="hero-about">About me <iconify-icon aria-hidden="true" icon="lucide:chevron-down"></iconify-icon></a>
-<a class="pill-link recruiter-resume" href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank">Résumé <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a></div><div aria-label="Selected achievements" class="recruiter-hero-proof"><a href="certificates.html"><strong>2× ITE</strong><span>Director’s List</span></a><div><strong>NYP</strong><span>Director’s List</span></div><a href="outpost-07.html"><strong>NASA</strong><span>Space Apps 2026</span></a></div>
-</div>
-<div class="refresh-rotating">
-<h1 class="role-heading"><span class="sr-only">Applied Machine Learning, AI and Data Engineering student, with a background in electronics</span><span aria-hidden="true" id="rotating-role">Applied<br/>Machine Learning</span></h1>
-</div>
-</div>
-</div>
-<div class="refresh-portrait-wrap reveal">
-<a aria-label="Read Karthik's story" class="photo-comparison refresh-photo-link" href="#about">
-<figure class="portrait-frame refresh-photo-card" tabindex="0">
+</section>
+<section aria-labelledby="about-title" class="view" id="about">
+<div class="hero stop" data-side="left" data-stop="about">
+<div class="stop-view">
+<div class="stop-panel about-panel">
+<figure class="portrait-frame about-photo">
 <div aria-label="Interactive generative artwork: neural wave, black hole and data helix" class="neural-panel refresh-neural-bg">
 <img alt="" aria-hidden="true" class="field-fallback" decoding="async" fetchpriority="low" src="assets/neural-field-still.webp"/>
 <canvas aria-hidden="true" id="neural-field"></canvas>
 </div>
-<img alt="Portrait of Karthik in a black Nanyang Polytechnic shirt" decoding="async" fetchpriority="high" height="1386" id="selected-photo" src="assets/karthik-cutout-portrait-fast.webp" width="1135"/>
-<span aria-hidden="true" class="refresh-photo-shine"></span>
-<figcaption class="refresh-photo-caption">KARTHIK <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></figcaption>
+<img alt="Portrait of Karthik in a black Nanyang Polytechnic shirt" decoding="async" fetchpriority="low" loading="lazy" height="1386" id="selected-photo" src="assets/karthik-cutout-portrait-fast.webp" width="1135"/>
 </figure>
-</a>
-<div aria-label="Choose hero artwork" class="artwork-switcher" hidden="" role="group">
-<button aria-label="Wave" aria-pressed="true" data-artwork="0" title="Wave" type="button"></button>
-<button aria-label="Black hole" aria-pressed="false" data-artwork="1" title="Black hole" type="button"></button>
-<button aria-label="Helix" aria-pressed="false" data-artwork="2" title="Helix" type="button"></button>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<section aria-labelledby="about-title" class="view refresh-about continuous-about" id="about">
-<div class="stop" data-side="right" data-stop="about"><div class="stop-view">
-<div class="frame refresh-about-inner scroll-reveal stop-panel">
-<div class="refresh-about-left">
-<h2 class="about-feature-heading" data-title-reveal="" id="about-title">About <span>me.</span></h2>
-<div class="about-resume-scene">
-<div aria-hidden="true" class="about-resume-backplate"></div>
-<a aria-label="View my full resume PDF in a new tab" class="about-resume-tilt" href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank">
-<span class="about-resume-page"><img alt="Preview of my resume, showing education, skills and experience" decoding="async" height="1054" loading="lazy" src="assets/resume-preview-current.webp" width="745"/></span>
-<span aria-hidden="true" class="about-resume-open"><iconify-icon icon="lucide:arrow-up-right"></iconify-icon></span>
-</a>
-<span aria-hidden="true" class="about-resume-handwritten"><span class="about-handwritten-scramble">my resume</span><span class="about-handwritten-arrow">↖</span></span>
-</div>
-</div>
-<div class="refresh-about-right">
-<span class="about-intro-tag">THE STORY SO FAR</span>
-<h3 class="about-journey-intro">From circuit boards to <span>intelligent systems.</span></h3>
-<p class="about-journey-description">My interest in technology started with electronics. Working with real devices taught me to troubleshoot, test and understand how things work — an approach I now bring to my software and AI projects.</p>
-<ol aria-label="My journey so far" class="about-journey-list">
-<li>
-<strong>BEFORE · ITE  /  2023–2025</strong>
-<p>Completed my Higher Nitec in Electronics Engineering, developing hands-on skills in circuitry, programming and prototyping.</p>
-</li>
-<li>
-<strong>NOW · NYP  /  2025–2028</strong>
-<p>Currently pursuing my diploma, with experience in collecting sensor data, building databases and evaluating machine learning models.</p>
-</li>
+<div class="about-copy">
+<h2 id="about-title">About me.</h2>
+<p class="about-role"><span class="sr-only">Applied Machine Learning, AI and Data Engineering student, with a background in electronics</span><span aria-hidden="true" id="rotating-role">Applied Machine Learning</span></p>
+<p>My interest in technology started with electronics. Working with real devices taught me to troubleshoot, test and understand how things work — an approach I now bring to my software and AI projects.</p>
+<ol aria-label="Education" class="about-path">
+<li><span>2025–2028</span><strong>Nanyang Polytechnic</strong><em>Diploma in AI &amp; Data Engineering</em></li>
+<li><span>2023–2025</span><strong>ITE</strong><em>Higher Nitec in Electronics Engineering</em></li>
 </ol>
-<div class="about-journey-actions">
-<a class="about-resume-button" href="internship.html">Internship <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
-<a class="about-resume-button about-awards-button studio-shine" href="certificates.html">Achievements &amp; certificates <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
+<div class="about-actions">
+<a class="pill-link emphasis" href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank">Résumé <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
+<a class="pill-link" href="internship.html">Internship <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
+</div>
+</div>
+<div aria-label="Selected achievements" class="about-awards"><a href="certificates.html"><strong>2× ITE</strong><span>Director’s List</span></a><div><strong>NYP</strong><span>Director’s List</span></div><a href="outpost-07.html"><strong>NASA</strong><span>Space Apps 2026</span></a></div>
 </div>
 </div>
 </div>
-</div></div>
-<section aria-labelledby="skills-heading" class="skills-section stop" data-side="left" data-stop="skills" id="skills">
+<section aria-labelledby="skills-heading" class="skills-section stop" data-side="right" data-stop="skills" id="skills">
 <div class="stop-view">
 <div class="frame skills-frame stop-panel">
 <div class="skills-lead">
@@ -216,19 +168,16 @@
 </section>
 </section>
 <section aria-labelledby="projects-title" class="view featured-projects" id="projects">
-<div class="frame project-area">
-<div class="project-explorer project-unified-panel">
+<div class="stop" data-side="left" data-stop="projects">
+<div class="stop-view">
+<div class="stop-panel projects-panel">
 <canvas aria-hidden="true" id="project-space-field"></canvas>
-<div class="project-split-layout">
-<div class="stop" data-side="right" data-stop="globe"><div class="stop-view"><div class="stop-panel">
-<h2 class="project-split-title" id="projects-title">Explore my <span class="project-title-accent">projects.</span></h2>
-<section aria-labelledby="project-map-heading" class="project-map-panel">
-<div class="project-explorer-heading">
-<div>
-<h3 id="project-map-heading">How my work connects.</h3>
-<p id="project-globe-instructions">Drag to turn the globe or select a project to explore its connections.</p>
+<div class="projects-head">
+<h2 id="projects-title">Explore my <span>projects.</span></h2>
+<a class="project-index-link studio-shine" href="all-projects.html">See all projects <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
 </div>
-</div>
+<div class="projects-body">
+<div class="project-map-panel">
 <div aria-describedby="project-globe-instructions project-globe-keyboard" aria-label="Project globe" class="project-sphere" id="project-sphere" role="group">
 <canvas aria-hidden="true" id="project-sphere-canvas"></canvas>
 <div aria-hidden="true" class="project-sphere-gesture"></div>
@@ -236,14 +185,9 @@
 </div>
 <span class="sr-only" id="project-globe-keyboard">Use the arrow keys to rotate or Space to pause or resume.</span>
 <span class="sr-only" id="project-globe-status" role="status"></span>
-</section>
-</div></div></div>
-<div class="stop" data-side="left" data-stop="featured"><div class="stop-view"><div class="stop-panel">
-<section aria-labelledby="project-carousel-title" aria-roledescription="carousel" class="project-carousel" id="project-carousel">
-<div class="project-carousel-heading">
-<h3 id="project-carousel-title">Featured projects</h3>
-<a class="project-index-link studio-shine" href="all-projects.html">See all projects <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
+<p id="project-globe-instructions">Drag to turn the globe or select a project to explore its connections.</p>
 </div>
+<section aria-label="Featured projects" aria-roledescription="carousel" class="project-carousel" id="project-carousel">
 <div class="project-carousel-deck" id="project-rail">
 <article class="project-carousel-card" data-position="current" data-project="outpost-07">
 <a class="project-carousel-card-link" href="outpost-07.html">
@@ -266,47 +210,30 @@
 <span class="sr-only" id="project-carousel-announcement" role="status"></span>
 </div>
 </section>
-</div></div></div>
-</div><!-- /project-split-layout -->
-</div><!-- /project-unified-panel -->
 </div>
-</section>
-<section aria-label="Contact Karthik" class="view continuous-contact" id="contact">
-<div class="stop" data-side="right" data-stop="contact"><div class="stop-view">
-<div class="frame contact-view contact-editorial contact-stacked stop-panel">
-<div class="contact-intro">
-<div class="contact-message">
-<h2 class="contact-headline" data-title-reveal="">Let's <span>connect.</span></h2>
-<p>Have an idea, a question, or an opportunity? I'd love to hear about it.</p>
-</div>
-<div class="contact-connect">
-<span class="contact-connect-kicker">SAY HELLO</span>
-<div class="contact-email-row">
-<a class="email-link" href="mailto:alagu.karthik17@gmail.com" id="contact-email">alagu.karthik17@gmail.com <span aria-hidden="true">↗</span></a>
-<button aria-label="Copy email address" class="copy-button" id="copy-email" type="button"><iconify-icon aria-hidden="true" icon="lucide:copy"></iconify-icon></button>
-</div>
-<p aria-live="polite" class="copy-status" id="copy-status"></p>
-<div class="contact-link-label">OR FIND ME HERE</div>
-<nav aria-label="My social profiles" class="contact-socials">
-<a aria-label="Visit my LinkedIn profile" class="studio-shine" href="https://www.linkedin.com/in/alagu-karthik-palaniappan-1b786742b/" id="contact-linkedin" rel="noopener noreferrer" target="_blank"><img alt="" class="brand-icon" decoding="async" height="19" loading="lazy" src="assets/brand-linkedin.svg" width="19"/><span>LinkedIn</span><iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
-<a aria-label="GitHub profile" class="studio-shine" href="https://github.com/LeNenity" rel="noopener noreferrer" target="_blank"><img alt="" class="brand-icon brand-icon-github" decoding="async" height="19" loading="lazy" src="https://cdn.simpleicons.org/github/181717" width="19"/><span>GitHub</span><iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
-</nav>
 </div>
 </div>
 </div>
-</div></div>
+</section>
+<section aria-labelledby="contact-title" class="view" id="contact">
+<div class="stop season-title season-farewell" data-stop="contact">
+<div class="stop-view">
+<h2 class="season-hello" id="contact-title"><span class="sr-only">Let's connect.</span><span aria-hidden="true" class="season-hello-art"><span>Let's</span> <span>connect.</span></span></h2>
+<p class="season-tagline">Have an idea, a question, or an opportunity? I'd love to hear about it.</p>
+<div class="season-mail">
+<a href="mailto:alagu.karthik17@gmail.com" id="contact-email">alagu.karthik17@gmail.com</a>
+<button aria-label="Copy email address" id="copy-email" title="Copy email address" type="button"><iconify-icon aria-hidden="true" icon="lucide:copy"></iconify-icon></button>
+</div>
+<div class="season-rounds">
+<a aria-label="LinkedIn profile" href="https://www.linkedin.com/in/alagu-karthik-palaniappan-1b786742b/" rel="noopener noreferrer" target="_blank" title="LinkedIn"><svg aria-hidden="true" class="season-glyph" height="20" viewBox="0 0 24 24" width="20"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="currentColor"/></svg></a>
+<a aria-label="GitHub profile" href="https://github.com/LeNenity" rel="noopener noreferrer" target="_blank" title="GitHub"><svg aria-hidden="true" class="season-glyph" height="22" viewBox="0 0 24 24" width="22"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="currentColor"/></svg></a>
+<a aria-label="Résumé, PDF" href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank" title="Résumé"><iconify-icon aria-hidden="true" icon="lucide:file-text"></iconify-icon></a>
+</div>
+<p aria-live="polite" class="season-status" id="copy-status"></p>
+</div>
+</div>
 </section>
 </main>
-<footer aria-label="Portfolio footer" class="site-footer footer-compact">
-<div class="frame footer-minimal">
-<a aria-label="Karthik, home" class="footer-wordmark" data-footer-scramble="" href="#home"><span aria-hidden="true" class="footer-scramble-text">Karthik.</span></a>
-<p class="footer-credit">Palaniappan Alagu Karthik · Portfolio 2026</p>
-<button aria-label="Back to top" class="footer-back-to-top" data-footer-scramble="" id="footer-back-to-top" type="button">
-<span aria-hidden="true" class="footer-scramble-text">Back to top</span>
-<iconify-icon aria-hidden="true" icon="lucide:arrow-up"></iconify-icon>
-</button>
-</div>
-</footer>
 </div>
 </body>
 </html>

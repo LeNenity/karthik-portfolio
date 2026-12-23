@@ -80,7 +80,8 @@ No performance controls or settings UI have been added. The website automaticall
 
 ## Seasonal home page (December 2026)
 
-- The home page is now one continuous scroll around a procedural Three.js tree: summer, spring, autumn, winter. All earlier home page content, links and controls remain. Other pages are unchanged.
+- The home page is now one continuous scroll around a procedural Three.js tree: summer, spring, autumn, winter. It has five stops: greeting, about, skills, projects (globe and carousel together) and contact. The side rail, footer, résumé preview and artwork switcher were removed from this page. Other pages are unchanged.
 - Everything new lives in `seasons/`. `seasons.js` holds every value worth tweaking: `SEASONS` (palettes, light, wildflowers, bushes, particles), `STOPS` (camera angle, distance, where the tree sits), `MOTION` (scroll damping, wind) and `QUALITY` (instance counts). Stop lengths are the `min-height` values under "scroll stops" in `seasons.css`.
 - `seasons/vendor/three.min.js` is Three.js 0.188.0 (MIT, see `THREE-LICENSE.txt`), tree-shaken to the classes used. To add another Three.js class, rebuild that file with esbuild.
 - The scene uses JavaScript modules, so preview through a local server rather than opening the file directly.
+- The GitHub glyph is from Simple Icons (CC0).

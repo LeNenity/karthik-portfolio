@@ -80,13 +80,11 @@ export const SEASONS = {
  *   key      the same, for the shadow-casting light
  */
 export const STOPS = [
-  {id: 'hero',     season: 'summer', azimuth: 0,   distance: 28, height: .2, look: 4.95, mobileLift: -.225, tree: .2,    sun: -35, key: -60},
-  {id: 'intro',    season: 'spring', azimuth: 50,  distance: 21.5, height: .5,  tree: .5,   sun: 24,  key: 105},
-  {id: 'about',    season: 'spring', azimuth: 105, distance: 20, height: 1.2, tree: -.52, sun: -24, key: -110},
-  {id: 'skills',   season: 'autumn', azimuth: 160, distance: 21,   height: .3,  tree: .5,   sun: 25,  key: 75},
-  {id: 'globe',    season: 'autumn', azimuth: 215, distance: 20.5,   height: .9,  tree: -.55, sun: -22, key: -80},
-  {id: 'featured', season: 'winter', azimuth: 270, distance: 20.5, height: .6,  tree: .5,   sun: 22,  key: 95},
-  {id: 'contact',  season: 'winter', azimuth: 325, distance: 21.5, height: .3,  tree: -.48, sun: -26, key: -75}
+  {id: 'hero',     season: 'summer', azimuth: 0,   distance: 32,   height: .2,  look: 6.9, mobileLift: -.23, tree: 0,    sun: -25, key: -60},
+  {id: 'about',    season: 'spring', azimuth: 55,  distance: 21.5, height: .5,  tree: .52,  sun: 24,  key: 105},
+  {id: 'skills',   season: 'autumn', azimuth: 125, distance: 20.5, height: .9,  tree: -.52, sun: -24, key: -100},
+  {id: 'projects', season: 'autumn', azimuth: 200, distance: 24,   height: .4,  tree: .66,  sun: 27,  key: 80},
+  {id: 'contact',  season: 'winter', azimuth: 285, distance: 33.5, height: .2,  look: 7.9, mobileLift: -.24, tree: 0,    sun: -26, key: -75}
 ];
 
 export const MOTION = {

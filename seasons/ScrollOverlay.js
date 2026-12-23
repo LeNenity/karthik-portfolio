@@ -70,6 +70,7 @@ export class ScrollOverlay {
       if (stop.active !== active) {
         stop.active = active;
         stop.element.classList.toggle('is-active', active);
+        if (active) stop.element.dispatchEvent(new Event('stop-active'));
       }
     });
     const nearest = STOPS[Math.round(position)];

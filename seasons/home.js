@@ -84,5 +84,5 @@ async function start() {
     scene.dispose();
   });
 }
-greet(document.querySelector('.season-hello-art'), reduced);
+for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced);
 start();

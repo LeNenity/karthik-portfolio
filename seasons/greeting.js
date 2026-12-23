@@ -1,6 +1,5 @@
-// The opening greeting: letters roll in as one wave, then lift gently under the pointer.
+// The two big headings: letters roll in as one wave, then lift gently under the pointer.
 export function greet(art, reduced) {
-  if (!art) return;
   const letters = [];
   for (const word of art.children) {
     word.replaceChildren(...[...word.textContent].map(character => {
@@ -10,11 +9,17 @@ export function greet(art, reduced) {
       return node;
     }));
   }
-  if (!reduced.matches) letters.forEach(({node}, i) => node.animate([
-    {opacity: 0, transform: 'translateY(.62em) rotate(7deg)'},
-    {opacity: 1, transform: 'translateY(-.07em) rotate(-1.2deg)', offset: .62},
-    {opacity: 1, transform: 'none'}
-  ], {duration: 1150, delay: 180 + i * 48, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'backwards'}));
+  // Each heading rolls in once, the first time its stop comes into view.
+  const play = () => {
+    if (!reduced.matches) letters.forEach(({node}, i) => node.animate([
+      {opacity: 0, transform: 'translateY(.62em) rotate(7deg)'},
+      {opacity: 1, transform: 'translateY(-.07em) rotate(-1.2deg)', offset: .62},
+      {opacity: 1, transform: 'none'}
+    ], {duration: 1150, delay: 180 + i * 48, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'backwards'}));
+  };
+  const stop = art.closest('.stop');
+  if (stop.classList.contains('is-active')) play();
+  else stop.addEventListener('stop-active', play, {once: true});
 
   let pointer = null, frame = 0, reach = 100;
   function measure() {
