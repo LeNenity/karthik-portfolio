@@ -1,6 +1,9 @@
 // Projects as paper lanterns, tied by string to the tools they were made with. The web turns
 // in 3D but is painted on a flat canvas; every lantern and tool is a real link or button on top.
-import {PROJECTS, TOOL_ICONS} from './projects.js';
+import {PROJECTS as ALL, TOOL_ICONS} from './projects.js';
+
+// The web stays readable up to about this many. Later entries live on the all-projects page.
+const PROJECTS = ALL.slice(0, 14);
 
 const TAU = Math.PI * 2, EYE = 3.5;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -81,19 +84,23 @@ function weave() {
     const p = [0, 1, 2].map(axis => uses.reduce((sum, i) => sum + nodes[i].p[axis], 0) / uses.length + Math.sin(++k * 12.9898) * .3);
     nodes.push({tool: name, name, uses, size: uses.length > 1 ? 1.25 : 1, out: uses.length > 3 ? .3 : uses.length > 1 ? .72 : 1.12, p});
   }
+  // With more projects each tool tugs less, or the lanterns would bunch together.
+  const pull = Math.min(1, 7 / PROJECTS.length) ** 2;
   const links = nodes.flatMap((node, j) => node.uses ? node.uses.map(i => [i, j]) : []);
   // A short, repeatable settling: push everything apart, pull tied things together.
   for (let step = 0; step < 260; step++) {
     const force = nodes.map(() => [0, 0, 0]), cool = .05 * (1 - step / 300);
     for (let i = 0; i < nodes.length; i++) for (let j = 0; j < i; j++) {
-      const a = nodes[i], b = nodes[j], d = a.p.map((v, n) => v - b.p[n]), l = Math.hypot(...d) + .02, f = (a.project && b.project ? .5 : .13) / (l * l) / l;
+      const a = nodes[i], b = nodes[j], d = a.p.map((v, n) => v - b.p[n]), l = Math.hypot(...d) + .02, f = (a.project && b.project ? .5 + Math.max(0, PROJECTS.length - 7) * .09 : .13) / (l * l) / l;
       d.forEach((v, n) => { force[i][n] += v * f; force[j][n] -= v * f; });
     }
     for (const [i, j] of links) {
       const d = nodes[i].p.map((v, n) => nodes[j].p[n] - v), l = Math.hypot(...d), f = (l - .5) * (nodes[j].uses.length > 1 ? .7 : 2.4) / l;
-      d.forEach((v, n) => { force[i][n] += v * f * .3; force[j][n] -= v * f; });
+      d.forEach((v, n) => { force[i][n] += v * f * .3 * pull; force[j][n] -= v * f; });
     }
+    const middle = [0, 1, 2].map(n => PROJECTS.length > 7 ? nodes.slice(0, PROJECTS.length).reduce((sum, node) => sum + node.p[n], 0) / PROJECTS.length : 0);
     nodes.forEach((node, i) => {
+      if (node.project) node.p = node.p.map((v, n) => v - middle[n] * .5);
       node.p = node.p.map((v, n) => v + clamp(force[i][n], -3, 3) * cool);
       const l = Math.hypot(...node.p) || 1;
       node.p = node.p.map(v => v * (1 + (node.out / l - 1) * .25));
@@ -112,6 +119,8 @@ export class LanternWeb {
     this.note = panel.querySelector('.lantern-note');
     this.status = panel.querySelector('.lantern-status');
     Object.assign(this, weave());
+    // Lanterns shrink a little as projects are added, so the web never feels packed.
+    this.crowd = clamp(Math.pow(8 / PROJECTS.length, .4), .62, 1);
     this.yaw = .4; this.pitch = -.12; this.spin = 0; this.tip = 0; this.time = 0; this.open = 0; this.frame = 0; this.focus = 1;
     this.embers = Array.from({length: 80}, (_, i) => {
       const y = ((i * .754877) % 1) * 2 - 1, a = i * 2.39996, r = 1.15 + (i * .618034 % 1) * .75;
@@ -119,6 +128,7 @@ export class LanternWeb {
     });
     this.halo = halo('#ffb054');
     this.leaves = LEAF_COLORS.map(leaf);
+    for (const extra of this.web.querySelectorAll('.web-lantern')) if (!PROJECTS.some(p => p.slug === extra.dataset.project)) extra.remove();
     this.build();
     this.select(this.nodes[0], false);
     this.listen();
@@ -133,6 +143,16 @@ export class LanternWeb {
         node.art = lantern(node.project);
         node.halo = halo(node.project.color);
         node.el = this.web.querySelector(`[data-project="${node.project.slug}"]`);
+        if (!node.el) {
+          // Not listed in index.html yet: add its link here.
+          node.el = document.createElement('a');
+          node.el.className = 'web-lantern';
+          node.el.dataset.project = node.project.slug;
+          node.el.href = node.project.slug + '.html';
+          node.el.append(document.createElement('span'));
+          node.el.firstChild.textContent = node.name;
+          this.web.append(node.el);
+        }
       } else {
         node.art = this.leaves[i % this.leaves.length];
         node.el = document.createElement('button');
@@ -218,7 +238,7 @@ export class LanternWeb {
     // Wider than it is tall, to use the room beside the note.
     this.radius = this.small ? w * .37 : Math.min(w * .39, h * .56);
     this.rise = Math.min(this.radius * 1.12, h * (this.small ? .35 : .345));
-    this.scale = clamp(Math.sqrt(this.radius * this.rise) / 255, .62, 1.35);
+    this.scale = clamp(Math.sqrt(this.radius * this.rise) / 255, .62, 1.35) * this.crowd;
     for (const node of this.nodes) { const label = node.el.querySelector('span'); node.w = label.offsetWidth; node.h = label.offsetHeight; }
     this.draw();
     this.wake();

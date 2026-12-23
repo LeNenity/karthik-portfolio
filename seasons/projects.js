@@ -1,5 +1,5 @@
-// The projects on the lantern web. Add a project here (and its link in index.html) and it
-// joins the web by itself; tools that appear in several projects tie those projects together.
+// The projects on the lantern web, newest first. Add one here and it joins the web by itself;
+// tools that appear in several projects tie those projects together. The web shows the first 14.
 //   shape  round | tall | drum          mark  the drawing on the lantern, on a 24 × 24 grid
 const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
 

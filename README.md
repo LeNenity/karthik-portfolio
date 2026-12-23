@@ -87,4 +87,4 @@ No performance controls or settings UI have been added. The website automaticall
 - The GitHub glyph is from Simple Icons (CC0).
 - Field-note typefaces: Courier Prime and Caveat (OFL, `assets/field-notes-fonts-LICENSE.txt`).
 - The opening (seedling to tree) is `startOpening` in `TreeScene.js` with the young plant in `Seedling.js`; its timings are the second values passed to `part(from, to)`. The script in the head of `index.html` decides when it plays. Remove that script to turn it off.
-- The Projects web is `seasons/LanternWeb.js`; the projects, their tools, colours and lantern drawings are in `seasons/projects.js`. A new project also needs its link in the `.lantern-web` list in `index.html`.
+- The Projects web is `seasons/LanternWeb.js`; the projects, their tools, colours and lantern drawings are in `seasons/projects.js`. Add new ones at the top: the web places them itself, links them to shared tools and shows the first 14; the rest stay on `all-projects.html`.
