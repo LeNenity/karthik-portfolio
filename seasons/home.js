@@ -11,6 +11,23 @@ const narrow = matchMedia('(max-width: 767px)');
 const isDark = () => root.dataset.theme === 'dark';
 
 let scene, frame = 0, last = 0;
+
+// The opening scene, chosen by the small script in the page's head: the tree grows from a
+// seedling, then the name and buttons arrive. Scrolling, a key or Skip hurries it along.
+let reveal;
+const opened = root.classList.contains('season-opening') ? new Promise(resolve => {
+  reveal = () => { root.classList.remove('season-opening'); resolve(); };
+}) : null;
+function playOpening() {
+  if (!opened) return;
+  if (!root.classList.contains('season-opening') || scrollY > 4) return reveal();
+  const skip = document.querySelector('.season-skip'), hurry = () => scene.skipOpening(), stop = new AbortController();
+  const listen = {passive: true, signal: stop.signal};
+  for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, hurry, listen);
+  skip.addEventListener('click', hurry, listen);
+  root.classList.add('season-growing');
+  scene.startOpening(() => { stop.abort(); root.classList.remove('season-growing'); reveal(); });
+}
 const overlay = new ScrollOverlay(position => {
   if (!scene) return;
   scene.goTo(position);
@@ -36,7 +53,7 @@ function watch(ms) {
 function tick(now) {
   frame = requestAnimationFrame(tick);
   watch(now - last);
-  const delta = Math.min(.05, (now - last) / 1000);
+  const delta = Math.min(scene.opening ? .2 : .05, (now - last) / 1000);
   last = now;
   scene.update(delta);
   scene.render();
@@ -61,12 +78,14 @@ async function start() {
     // Without WebGL the page keeps its seasonal gradient background and all content.
     console.info('Seasonal scene unavailable, using the static background.', error);
     root.classList.add('season-static');
+    reveal?.();
     return;
   }
   const {SceneTitle} = await import('./SceneTitle.js');
   scene.title = new SceneTitle(scene, document.querySelector('.season-name'));
   window.treeScene = scene;
   scene.goTo(overlay.position, true);
+  playOpening();
   paint();
   root.classList.add('season-ready');
   sync();
@@ -88,6 +107,6 @@ async function start() {
     scene.dispose();
   });
 }
-for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced);
+for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, opened);
 plantPanels(id => SEASONS[STOPS.find(stop => stop.id === id).season].plants.kinds);
 start();

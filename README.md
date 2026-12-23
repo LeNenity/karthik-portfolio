@@ -86,3 +86,4 @@ No performance controls or settings UI have been added. The website automaticall
 - The scene uses JavaScript modules, so preview through a local server rather than opening the file directly.
 - The GitHub glyph is from Simple Icons (CC0).
 - Field-note typefaces: Courier Prime and Caveat (OFL, `assets/field-notes-fonts-LICENSE.txt`).
+- The opening (seedling to tree) is `startOpening` in `TreeScene.js` with the young plant in `Seedling.js`; its timings are the second values passed to `part(from, to)`. The script in the head of `index.html` decides when it plays. Remove that script to turn it off.

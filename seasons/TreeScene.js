@@ -7,6 +7,7 @@ import {
   ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer
 } from './vendor/three.min.js';
 import {PLANTS, plantTexture} from './Plants.js';
+import {Seedling} from './Seedling.js';
 import {Landscape, PATH_GLSL, pathMask} from './Landscape.js';
 import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, NIGHT} from './seasons.js';
 
@@ -83,6 +84,10 @@ function growTree(random) {
       q.kids++;
     }
   }
+  // How far each point is from the root, 0 … 1: the order in which the tree grows.
+  let reach = 0;
+  nodes.forEach((n, i) => { n.born = i ? nodes[n.parent].born + step : 0; reach = Math.max(reach, n.born); });
+  for (const n of nodes) n.born /= reach;
   // Pipe model: a limb is as thick as everything it carries.
   const power = 2.2;
   for (const n of nodes) n.w = 0;
@@ -112,7 +117,7 @@ function limbGeometry(nodes) {
     }
     paths.push(path);
   }
-  const position = [], normal = [], index = [], along = [];
+  const position = [], normal = [], index = [], along = [], axis = [];
   const t = new Vector3(), side = new Vector3(), up = new Vector3(), last = new Vector3();
   for (const path of paths) {
     if (path.length < 2) continue;
@@ -142,6 +147,7 @@ function limbGeometry(nodes) {
         position.push(p.x + nx * r, p.y + ny * r, p.z + nz * r);
         normal.push(nx, ny, nz);
         along.push(a / TAU, radii[i]);
+        axis.push(p.x, p.y, p.z, nodes[path[i]].born);
       }
       if (i) for (let s = 0; s < sides; s++) {
         const a = base + (i - 1) * (sides + 1) + s, b = a + sides + 1;
@@ -153,6 +159,7 @@ function limbGeometry(nodes) {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3));
+  g.setAttribute('aAxis', new BufferAttribute(new Float32Array(axis), 4));
   g.setAttribute('aLimb', new BufferAttribute(new Float32Array(along), 2));
   g.setIndex(index);
   return g;
@@ -263,8 +270,18 @@ const WIND = `
       cos(uTime * .85 + p.z * .6 + phase * 4.) * .45 + sin(uTime * 2.7 + p.x * 1.1 + phase * 7.) * .18);
   }`;
 
+// uGrow runs from 0 (seed) to 1.2 (grown). Limbs lengthen from the root and thicken with age.
+const GROWTH = `
+  attribute vec4 aAxis; uniform float uGrow, uTreeScale;
+  vec3 grown(vec3 p) {
+    float girth = smoothstep(0., .1, uGrow - aAxis.w) * (.2 + .8 * smoothstep(.1, 1., uGrow));
+    return (aAxis.xyz + (p - aAxis.xyz) * girth) * uTreeScale;
+  }`;
+
 const LEAF_VERTEX = `
   attribute vec3 aAt, aOut;
+  attribute float aBorn;
+  uniform float uGrow, uTreeScale;
   attribute vec4 aRandom;   // rank, tint, spin, size
   attribute vec2 aClump;    // clump seed, depth in crown
   uniform float uDensityA, uDensityB, uScaleA, uScaleB, uBlossomA, uBlossomB;
@@ -281,11 +298,14 @@ const LEAF_VERTEX = `
     float blossom = step(.5, mix(uBlossomA, uBlossomB, step(.5, m)));
     float swap = 1. - abs(uBlossomA - uBlossomB) * .55 * pow(1. - abs(m * 2. - 1.), 2.);
     float size = aRandom.w * grown * mix(uScaleA, uScaleB, m) * swap;
+    float open = clamp((uGrow - aBorn) / .13, 0., 1.);
+    // Leaves overshoot a touch as they burst open.
+    size *= uTreeScale * open * (1. + sin(open * 3.1416) * .35);
     vec3 sway = wind(aAt, aClump.x) * .085 * (.4 + length(aAt.xz) * .2);
     float spin = aRandom.z * 6.2832 + sin(uTime * 1.9 + aRandom.y * 40.) * .07 * uWind;
     vec2 corner = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * position.xy * size;
     vLeafUv = vec2((uv.x + blossom) * .5, uv.y);
-    vec4 view = viewMatrix * vec4(aAt + sway, 1.);
+    vec4 view = viewMatrix * vec4(aAt * uTreeScale + sway, 1.);
     view.xy += corner;
     return view;
   }`;
@@ -315,7 +335,7 @@ export class TreeScene {
       uTime: {value: 0}, uWind: {value: 1}, uMix: {value: 0}, uSweep: {value: MOTION.sweep},
       uSunDirection: {value: new Vector3()}, uKeyDirection: {value: new Vector3()},
       uKeyColor: {value: c()}, uAmbient: {value: c()}, uBounce: {value: c()},
-      uHorizon: {value: c()}, uFog: {value: .01}, uNight: {value: 0}
+      uHorizon: {value: c()}, uFog: {value: .01}, uNight: {value: 0}, uGrow: {value: 1.2}, uTreeScale: {value: 1}
     };
     const random = seeded(20261);
     this.buildLights();
@@ -423,8 +443,9 @@ export class TreeScene {
     this.barkUniforms = this.uniforms({uSnowA: {value: 0}, uSnowB: {value: 0},
       uLeafyA: {value: 0}, uLeafyB: {value: 0}, uTwigA: {value: new Color()}, uTwigB: {value: new Color()}});
     const material = this.surface({}, this.barkUniforms, {
-      head: `attribute vec2 aLimb; varying vec2 vLimb; varying vec3 vAt, vUp;\n`,
-      body: `#include <begin_vertex>
+      head: `${GROWTH}
+ attribute vec2 aLimb; varying vec2 vLimb; varying vec3 vAt, vUp;\n`,
+      body: `vec3 transformed = grown(position);
         vLimb = aLimb; vAt = position; vUp = objectNormal;`
     }, {
       head: `uniform float uSnowA, uSnowB, uLeafyA, uLeafyB; uniform vec3 uTwigA, uTwigB; varying vec2 vLimb; varying vec3 vAt, vUp; ${SWEEP}
@@ -446,6 +467,13 @@ export class TreeScene {
         diffuseColor.rgb = mix(mix(bark, bark * 1.25 + vec3(.05, .06, .075), snow * .6), vec3(.86, .92, .98), lies);`
     });
     const mesh = new Mesh(this.keep(limbGeometry(this.nodes)), material);
+    const depth = this.keep(new MeshDepthMaterial({depthPacking: RGBADepthPacking}));
+    depth.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, this.barkUniforms);
+      shader.vertexShader = GROWTH + '\n' + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = grown(position);');
+    };
+    mesh.customDepthMaterial = depth;
+    mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;
     this.scene.add(mesh);
   }
@@ -460,7 +488,7 @@ export class TreeScene {
     });
   }
 
-  foliageGeometry(at, out, rnd, clump) {
+  foliageGeometry(at, out, rnd, clump, born = new Float32Array(at.length / 3)) {
     const g = this.keep(new InstancedBufferGeometry());
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
@@ -469,6 +497,7 @@ export class TreeScene {
     g.setAttribute('aOut', new InstancedBufferAttribute(out, 3));
     g.setAttribute('aRandom', new InstancedBufferAttribute(rnd, 4));
     g.setAttribute('aClump', new InstancedBufferAttribute(clump, 2));
+    g.setAttribute('aBorn', new InstancedBufferAttribute(born, 1));
     return g;
   }
 
@@ -570,7 +599,7 @@ export class TreeScene {
       rnd.set([random(), random(), random(), .13 + random() * .1], i * 4);
       clump.set([m.seed, clamp(.45 + y * .6)], i * 2);
     }
-    this.bushUniforms = this.foliageUniforms();
+    this.bushUniforms = {...this.foliageUniforms(), uGrow: {value: 9}, uTreeScale: {value: 1}};
     this.bushes = this.foliageMesh(this.foliageGeometry(at, out, rnd, clump), this.bushUniforms);
     this.buildRocks(random);
 
@@ -603,7 +632,7 @@ export class TreeScene {
           int k = int(aSpot.w + .5);
           float cellA = uCellsA[k], cellB = uCellsB[k];
           float cell = m < .5 ? cellA : cellB;
-          float grown = step(aRandom.x, m < .5 ? uAmountA : uAmountB);
+          float grown = clamp(((m < .5 ? uAmountA : uAmountB) * 1.08 - aRandom.x) / .08, 0., 1.);
           // One plant dies back into the grass before the next season's comes up.
           if (abs(cellA - cellB) > .5) grown *= smoothstep(0., .8, abs(m * 2. - 1.));
           float tall = (.46 + aRandom.y * .3) * grown;
@@ -685,11 +714,11 @@ export class TreeScene {
       // Keep the middle of the underside open so the great limbs show.
       if (tip.y < 3.3 && Math.hypot(tip.x, tip.z) < 2.5) continue;
       if (clumps.some(q => Math.hypot(q.x - tip.x, (q.y - tip.y) * 1.15, q.z - tip.z) < (q.r + r) * .43)) continue;
-      clumps.push({x: tip.x, y: tip.y, z: tip.z, r, seed: random()});
+      clumps.push({x: tip.x, y: tip.y, z: tip.z, r, seed: random(), born: tip.born});
     }
     const at = new Float32Array(total * 3), out = new Float32Array(total * 3);
     const rnd = new Float32Array(total * 4), clump = new Float32Array(total * 2);
-    const weights = [];
+    const weights = [], born = new Float32Array(total);
     let sum = 0;
     for (const q of clumps) weights.push(sum += q.r * q.r);
     const n = new Vector3(), p = new Vector3(), o = new Vector3();
@@ -699,10 +728,12 @@ export class TreeScene {
       const a = random() * TAU, y = Math.pow(random(), .8) * 1.75 - .75, ring = Math.sqrt(Math.max(0, 1 - y * y));
       n.set(Math.cos(a) * ring, y, Math.sin(a) * ring);
       let rank = random();
+      born[i] = q.born * .92 + i % 97 / 97 * .13;
       if (i % 6 === 0) {
         // The last clusters to fall sit right on the twigs, for winter.
         const tip = tips[Math.floor(random() * tips.length)];
         p.set(tip.x, tip.y + .03, tip.z);
+        born[i] = tip.born * .94;
         rank *= .2;
       } else {
         const r = q.r * (.62 + .42 * Math.sqrt(random()));
@@ -717,7 +748,7 @@ export class TreeScene {
       rnd.set([rank, random(), random(), .2 + random() * .2], i * 4);
       clump.set([q.seed, clamp(depth * .75 + (n.y * .5 + .5) * .35)], i * 2);
     }
-    const g = this.foliageGeometry(at, out, rnd, clump);
+    const g = this.foliageGeometry(at, out, rnd, clump, born);
     const map = this.keep(foliageTexture(random));
     this.foliageMap = map;
     this.leafUniforms = this.foliageUniforms();
@@ -985,6 +1016,39 @@ export class TreeScene {
     if (immediate) this.position = this.target;
   }
 
+  /** Plays the opening once: seedling, sapling, tree. Calls `done` on the last frame. */
+  startOpening(done) {
+    this.opening = {at: 0, speed: 1, view: 0, bloom: 0, done};
+    this.nightGoal = this.nightTarget;
+    this.seedling = new Seedling(this.scene, this.shared, thing => this.keep(thing));
+  }
+
+  skipOpening() { if (this.opening) this.opening.speed = 7; }
+
+  advanceOpening(delta) {
+    const o = this.opening, part = (from, to) => ease(clamp((o.at - from) / (to - from)));
+    o.at += delta * o.speed;
+    // It branches out while still small, so there is a leafy sapling before there is a tree.
+    const steady = clamp((o.at - 1.9) / 3.1), grow = mix(steady, Math.sqrt(steady), .5);
+    this.shared.uGrow.value = grow * 1.2;
+    this.shared.uTreeScale.value = .13 + .87 * Math.pow(part(2, 5.8), 1.25);
+    o.view = part(.9, 5.9);
+    o.bloom = part(2.6, 5.8);
+    // The whole thing happens over one sunrise, or one dusk in the dark theme.
+    this.night = this.nightGoal ? mix(.25, 1, part(.3, 5.4)) : mix(.82, 0, part(.3, 5));
+    this.seedling.update(part(0, 1.5), part(1.1, 2.9), part(2.6, 3.3), this.time);
+    this.landscape.swing.visible = o.at > 5.2;
+    this.landscape.swing.scale.setScalar(Math.max(.001, part(5.2, 6)));
+    if (o.at < 6.1) return;
+    this.shared.uGrow.value = 1.2;
+    this.shared.uTreeScale.value = 1;
+    this.landscape.swing.scale.setScalar(1);
+    this.seedling.remove();
+    this.night = this.nightTarget;
+    this.opening = null;
+    o.done?.();
+  }
+
   update(delta) {
     if (this.still) {
       this.position = this.target;
@@ -994,6 +1058,7 @@ export class TreeScene {
       this.position += (this.target - this.position) * (1 - Math.exp(-MOTION.damping * delta));
       this.night += (this.nightTarget - this.night) * (1 - Math.exp(-2.5 * delta));
     }
+    if (this.opening) this.advanceOpening(delta);
     const i = Math.min(STOPS.length - 2, Math.floor(this.position));
     const raw = this.position - i, t = ease(raw);
     const a = STOPS[i], b = STOPS[i + 1];
@@ -1045,12 +1110,13 @@ export class TreeScene {
     for (let k = 0; k < 2; k++) { u.uBloomA.value[k].set(a.bush.bloom[k]); u.uBloomB.value[k].set(b.bush.bloom[k]); }
     u.uDensityA.value = a.bush.density * 1.04; u.uDensityB.value = b.bush.density * 1.04;
     u.uBloomingA.value = a.bush.blooming; u.uBloomingB.value = b.bush.blooming;
-    u.uScaleA.value = u.uScaleB.value = this.bushBoost;
+    const bloom = this.opening ? this.opening.bloom : 1;
+    u.uScaleA.value = u.uScaleB.value = this.bushBoost * (.35 + .65 * bloom);
     u.uVarietyA.value = u.uVarietyB.value = .3;
     const h = this.plants.material.uniforms;
     h.uCellsA.value = a.plants.kinds.map(kind => PLANTS.indexOf(kind));
     h.uCellsB.value = b.plants.kinds.map(kind => PLANTS.indexOf(kind));
-    h.uAmountA.value = a.plants.amount; h.uAmountB.value = b.plants.amount;
+    h.uAmountA.value = a.plants.amount * bloom; h.uAmountB.value = b.plants.amount;
 
     const g = this.groundUniforms;
     g.uRootA.value.set(a.grass.root); g.uRootB.value.set(b.grass.root);
@@ -1091,12 +1157,22 @@ export class TreeScene {
     if (m) distance *= CAMERA.mobile.distance;
     const x = Math.sin(angle) * distance, z = Math.cos(angle) * distance;
     const y = Math.max(mix(a.height, b.height, t), hill(x, z) + 1.1);
+    if (this.opening) {
+      // Start low in the grass beside the seedling, then rise and draw back as it grows.
+      const k = this.opening.view, near = 2.5, far = near * Math.pow(distance / near, k), turn = angle + (1 - k) * .5;
+      // Height follows distance, so the plant keeps its place in the frame all the way out.
+      const away = (far - near) / (distance - near);
+      const eye = Math.max(mix(.62, y, away), hill(Math.sin(turn) * far, Math.cos(turn) * far) + .55);
+      this.camera.position.set(Math.sin(turn) * far, eye, Math.cos(turn) * far);
+      this.camera.lookAt(0, mix(.36, a.look ?? CAMERA.lookHeight, away), 0);
+    } else {
     this.camera.position.set(x, y, z);
-    this.sky.position.copy(this.camera.position);
     this.camera.lookAt(0, m ? CAMERA.lookHeight : mix(a.look ?? CAMERA.lookHeight, b.look ?? CAMERA.lookHeight, t), 0);
+    }
+    this.sky.position.copy(this.camera.position);
     const shift = m ? CAMERA.mobile.tree : mix(a.tree, b.tree, t);
     this.camera.setViewOffset(this.width, this.height, -shift * this.width / 2,
-      m ? mix(a.mobileLift ?? CAMERA.mobile.lift, b.mobileLift ?? CAMERA.mobile.lift, t) * this.height : 0, this.width, this.height);
+      m ? mix(a.mobileLift ?? CAMERA.mobile.lift, b.mobileLift ?? CAMERA.mobile.lift, t) * this.height * (this.opening ? this.opening.view : 1) : 0, this.width, this.height);
 
     const sun = angle + Math.PI - mix(a.sun, b.sun, t) * RAD;
     this.shared.uSunDirection.value.set(Math.sin(sun), this.sunHeight, Math.cos(sun)).normalize();

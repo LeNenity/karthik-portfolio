@@ -107,7 +107,7 @@ export class SceneTitle {
   }
 
   update(camera, canvas) {
-    const active = this.stop.classList.contains('is-active');
+    const active = this.stop.classList.contains('is-active') && !this.tree.opening;
     const now = performance.now(), step = Math.min(.25, (now - (this.last ?? now)) / 1000), goal = active ? 1 : 0;
     this.last = now;
     this.shown = this.tree.still || this.shown === undefined ? goal : this.shown + (goal - this.shown) * (1 - Math.exp(-7 * step));
