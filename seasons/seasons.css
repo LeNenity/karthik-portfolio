@@ -280,3 +280,5 @@ html.seasons .site-footer .footer-back-to-top { background: var(--ui-raised) !im
   html.seasons #projects #projects-title { font-size: 34px; margin-bottom: 6px; }
   html.seasons #projects [data-stop='globe'] .stop-panel { padding-block: 18px; }
 }
+html.seasons #portfolio #projects .project-carousel .project-index-link.project-index-link { color: var(--ui-on-accent) !important; }
+html.seasons #portfolio #projects .project-carousel-card .project-carousel-category { color: var(--ui-accent); }
