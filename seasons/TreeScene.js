@@ -357,7 +357,7 @@ export class TreeScene {
       uTime: {value: 0}, uWind: {value: 1}, uMix: {value: 0}, uSweep: {value: MOTION.sweep},
       uSunDirection: {value: new Vector3()}, uKeyDirection: {value: new Vector3()},
       uKeyColor: {value: c()}, uAmbient: {value: c()}, uBounce: {value: c()},
-      uHorizon: {value: c()}, uFog: {value: .01}, uEvening: {value: 0}, uGrow: {value: 1.2}, uTreeScale: {value: 1},
+      uHorizon: {value: c()}, uFog: {value: .01}, uEvening: {value: 0}, uBloomed: {value: 99}, uGrow: {value: 1.2}, uTreeScale: {value: 1},
       uLamp: {value: new Vector4()}, uRing: {value: 0}
     };
     const random = seeded(20261);
@@ -621,7 +621,7 @@ export class TreeScene {
     this.plants = new Mesh(g, this.keep(new ShaderMaterial({
       side: DoubleSide,
       uniforms: this.uniforms({uMap: {value: map}, uCellsA: {value: [0, 0, 0, 0]}, uCellsB: {value: [0, 0, 0, 0]}, uAmountA: {value: 1}, uAmountB: {value: 1}}),
-      vertexShader: `attribute vec4 aSpot, aRandom; uniform float uCellsA[4], uCellsB[4], uAmountA, uAmountB;
+      vertexShader: `attribute vec4 aSpot, aRandom; uniform float uBloomed; uniform float uCellsA[4], uCellsB[4], uAmountA, uAmountB;
         varying vec2 vUv; varying float vDistance, vRise, vTint; ${SWEEP} ${WIND}
         void main() {
           float m = sweep(clamp(length(aSpot.xz) / 24. + aRandom.x * .25, 0., 1.));
@@ -631,7 +631,8 @@ export class TreeScene {
           float grown = clamp(((m < .5 ? uAmountA : uAmountB) * 1.08 - aRandom.x) / .08, 0., 1.);
           // One plant dies back into the grass before the next season's comes up.
           if (abs(cellA - cellB) > .5) grown *= smoothstep(0., .8, abs(m * 2. - 1.));
-          float tall = (.46 + aRandom.y * .3) * grown;
+          float open = clamp((uBloomed - length(aSpot.xz) - aRandom.y) / 2.4, 0., 1.);
+          float tall = (.46 + aRandom.y * .3) * grown * open * (1. + sin(open * 3.1416) * .22);
           vec3 toEye = cameraPosition - aSpot.xyz;
           vec3 right = normalize(vec3(toEye.z, 0., -toEye.x)) * (aRandom.z < .5 ? -1. : 1.);
           vec3 p = aSpot.xyz + right * position.x * tall * .5 + vec3(0., position.y * tall, 0.);
@@ -915,9 +916,9 @@ export class TreeScene {
       rnd.set([random(), random(), random(), random()], i * 4);
     };
     this.flowers = sprite(this.mobile ? 420 : QUALITY[0].flowers, onHill(.5, 21, .2, 3), {uCell: {value: 0}, uA: {value: 0}, uB: {value: 0}}, `
-      uniform float uA, uB;
+      uniform float uA, uB, uBloomed;
       void main() {
-        float grown = mix(uA, uB, sweep(aRandom.x)) * step(.02, mix(uA, uB, sweep(aRandom.x)));
+        float grown = mix(uA, uB, sweep(aRandom.x)) * step(.02, mix(uA, uB, sweep(aRandom.x))) * clamp((uBloomed - length(aAt.xz) - aRandom.w) / 2., 0., 1.);
         float s = (.055 + aRandom.y * .05) * grown, r = aRandom.z * 6.2832;
         vec3 p = vec3(mat2(cos(r), sin(r), -sin(r), cos(r)) * position.xz * s, 0.).xzy;
         // Each head leans outwards, towards whoever walks round the hill.
@@ -1024,30 +1025,41 @@ export class TreeScene {
     if (immediate) this.position = this.target;
   }
 
-  /** Plays the opening once: seedling, sapling, tree. Calls `done` on the last frame. */
-  startOpening(done) {
-    this.opening = {at: 0, speed: 1, view: 0, bloom: 0, done};
+  /** Plays the opening once: a seed falls, a seedling, a sapling, the tree. Calls `gust` as the crown fills and `done` on the last frame. */
+  startOpening(done, gust) {
+    this.opening = {at: 0, speed: 1, view: 0, turn: 0, watch: 1, bloom: 0, done, gust};
     this.seedling = new Seedling(this.scene, this.shared, thing => this.keep(thing));
   }
 
-  skipOpening() { if (this.opening) this.opening.speed = 7; }
+  skipOpening() { if (this.opening) { this.opening.speed = 7; this.opening.gust = null; } }
 
   advanceOpening(delta) {
     const o = this.opening, part = (from, to) => ease(clamp((o.at - from) / (to - from)));
     o.at += delta * o.speed;
     // It branches out while still small, so there is a leafy sapling before there is a tree.
-    const steady = clamp((o.at - 1.9) / 3.1), grow = mix(steady, Math.sqrt(steady), .5);
+    const steady = clamp((o.at - 3.95) / 2.95), grow = mix(steady, Math.sqrt(steady), .5);
     this.shared.uGrow.value = grow * 1.2;
-    this.shared.uTreeScale.value = .13 + .87 * Math.pow(part(2, 5.8), 1.25);
-    o.view = part(.9, 5.9);
-    o.bloom = part(2.6, 5.8);
-    this.dawn = 1 - part(1.5, 5.2);
-    this.seedling.update(part(0, 1.5), part(1.1, 2.9), part(2.6, 3.3), this.time);
-    this.landscape.swing.visible = o.at > 5.2;
-    this.landscape.swing.scale.setScalar(Math.max(.001, part(5.2, 6)));
-    if (o.at < 6.1) return;
+    this.shared.uTreeScale.value = .13 + .87 * Math.pow(part(4.05, 7.3), 1.25);
+    o.view = part(3.1, 7.6);
+    o.turn = 1 - part(0, 7.7);
+    o.watch = 1 - part(1.5, 2.3);          // the camera follows the seed down
+    o.bloom = part(5, 7.4);
+    this.shared.uBloomed.value = o.at < 7.7 ? Math.pow(clamp((o.at - 4.7) / 2.9), 1.5) * 30 : 99;
+    // Gusts pick up as the crown fills out.
+    o.breeze = 1 + 1.5 * part(5.4, 6.2) * (1 - part(6.6, 7.7));
+    this.dawn = 1 - part(3.6, 7);
+    this.seedling.light(clamp(o.at / 1.75), part(1.72, 2.05), clamp((o.at - 1.85) / 1.1), clamp((o.at - 3.3) / .75), this.time);
+    this.seedling.update(part(2.2, 3.35), part(3.6, 4.9), part(4.6, 5.3), this.time);
+    if (o.at > 6 && o.gust) { o.gust(); o.gust = null; }
+    // The swing drops from its branch and settles.
+    const drop = clamp((o.at - 6.9) / .8), bounce = drop < .6 ? (drop / .6) ** 2 : 1 - Math.sin((drop - .6) / .4 * Math.PI) * .12;
+    this.landscape.swing.visible = o.at > 6.9;
+    this.landscape.swing.scale.setScalar(Math.max(.001, bounce));
+    if (o.at < 7.75) return;
     this.shared.uGrow.value = 1.2;
     this.shared.uTreeScale.value = 1;
+    this.shared.uBloomed.value = 99;
+    this.dawn = 0;
     this.landscape.swing.scale.setScalar(1);
     this.seedling.remove();
     this.opening = null;
@@ -1069,7 +1081,7 @@ export class TreeScene {
     this.applySeason(SEASONS[a.season], SEASONS[b.season], t);
     this.applyCamera(a, b, t);
     this.shared.uTime.value = this.time;
-    this.shared.uWind.value = this.still ? 0 : MOTION.windStrength;
+    this.shared.uWind.value = this.still ? 0 : MOTION.windStrength * (this.opening?.breeze || 1);
   }
 
   applySeason(a, b, t) {
@@ -1102,10 +1114,10 @@ export class TreeScene {
     this.keyHeight = num(a.key.height, b.key.height);
 
     blend(this.key.color, a.key.color, b.key.color).lerp(pair.x.set(DAWN.light), dawn);
-    this.key.intensity = num(a.key.intensity, b.key.intensity) * (1 - dawn * .22);
+    this.key.intensity = num(a.key.intensity, b.key.intensity) * (1 + dawn * .12);
     blend(this.hemi.color, a.hemi.sky, b.hemi.sky).lerp(pair.x.set('#e9c9d6'), dawn);
     blend(this.hemi.groundColor, a.hemi.ground, b.hemi.ground).lerp(pair.x.set('#a98a63'), dawn);
-    this.hemi.intensity = num(a.hemi.intensity, b.hemi.intensity);
+    this.hemi.intensity = num(a.hemi.intensity, b.hemi.intensity) * (1 + dawn * .75);
     s.uKeyColor.value.copy(this.key.color).multiplyScalar(this.key.intensity * .3);
     s.uAmbient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .4);
     s.uBounce.value.copy(this.hemi.groundColor).multiplyScalar(this.hemi.intensity * .35);
@@ -1130,7 +1142,7 @@ export class TreeScene {
     const h = this.plants.material.uniforms;
     h.uCellsA.value = a.plants.kinds.map(kind => PLANTS.indexOf(kind));
     h.uCellsB.value = b.plants.kinds.map(kind => PLANTS.indexOf(kind));
-    h.uAmountA.value = a.plants.amount * bloom; h.uAmountB.value = b.plants.amount;
+    h.uAmountA.value = a.plants.amount; h.uAmountB.value = b.plants.amount;
 
     const g = this.groundUniforms;
     g.uRootA.value.set(a.grass.root); g.uRootB.value.set(b.grass.root);
@@ -1175,12 +1187,12 @@ export class TreeScene {
     const y = Math.max(mix(a.height, b.height, t), hill(x, z) + 1.1);
     if (this.opening) {
       // Start low in the grass beside the seedling, then rise and draw back as it grows.
-      const k = this.opening.view, near = 2.5, far = near * Math.pow(distance / near, k), turn = angle + (1 - k) * .5;
+      const o = this.opening, k = o.view, near = 2.35, far = near * Math.pow(distance / near, k), turn = angle + o.turn * 1.5;
       // Height follows distance, so the plant keeps its place in the frame all the way out.
       const away = (far - near) / (distance - near);
-      const eye = Math.max(mix(.62, y, away), hill(Math.sin(turn) * far, Math.cos(turn) * far) + .55);
+      const eye = Math.max(mix(.62 + o.watch * .3, y, away) + Math.sin(Math.sqrt(away) * Math.PI) * 1.9, hill(Math.sin(turn) * far, Math.cos(turn) * far) + .55);
       this.camera.position.set(Math.sin(turn) * far, eye, Math.cos(turn) * far);
-      this.camera.lookAt(0, mix(.36, a.look ?? CAMERA.lookHeight, away), 0);
+      this.camera.lookAt(0, mix(mix(.36, Math.max(.3, this.seedling.fall(clamp(o.at / 1.75))[1] * .8), o.watch), a.look ?? CAMERA.lookHeight, away), 0);
     } else {
     this.camera.position.set(x, y, z);
     this.camera.lookAt(0, m ? mix(a.mobileLook ?? CAMERA.lookHeight, b.mobileLook ?? CAMERA.lookHeight, t) : mix(a.look ?? CAMERA.lookHeight, b.look ?? CAMERA.lookHeight, t), 0);

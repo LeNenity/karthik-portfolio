@@ -67,7 +67,7 @@ export class ScrollOverlay {
       began ||= now;
       const t = clamp((now - began) / time, 0, 1);
       this.position = from + (i - from) * (t * t * t * (t * (t * 6 - 15) + 10));
-      this.onMove(this.position);
+      this.onMove(this.position, true);
       if (t < 1) this.frame = requestAnimationFrame(step); else this.land();
     };
     this.frame = requestAnimationFrame(step);

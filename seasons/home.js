@@ -29,9 +29,9 @@ function playOpening() {
   root.classList.add('season-growing');
   scene.startOpening(() => { stop.abort(); root.classList.remove('season-growing'); reveal(); }, () => storm.gust('summer', narrow.matches ? 12 : 26));
 }
-const overlay = new ScrollOverlay(position => {
+const overlay = new ScrollOverlay((position, now) => {
   if (!scene) return;
-  scene.goTo(position);
+  scene.goTo(position, now);
   if (scene.still) paint();
 });
 

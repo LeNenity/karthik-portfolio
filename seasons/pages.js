@@ -1,31 +1,12 @@
 // Small behaviours shared by every page except the homepage.
-import {playScene} from './scenes.js?v=1';
+import {startBar} from './bar.js';
+import {confetti, playScene} from './scenes.js?v=2';
 
-const root = document.documentElement, body = document.body;
+const root = document.documentElement, body = document.body, storm = window.leafStorm;
 const $ = (selector, from = document) => from.querySelector(selector), $$ = (selector, from = document) => [...from.querySelectorAll(selector)];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-
-// ---- the bar
-const bar = $('.bar'), menu = $('.bar-menu'), theme = $('.bar-theme');
-const label = () => theme.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-label();
-theme.addEventListener('click', () => {
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem('karthik-beige-theme', root.dataset.theme); } catch {}
-  label();
-});
-const openMenu = open => { bar.classList.toggle('is-open', open); menu.setAttribute('aria-expanded', open); };
-menu.addEventListener('click', () => openMenu(!bar.classList.contains('is-open')));
-document.addEventListener('click', event => { if (!bar.contains(event.target)) openMenu(false); });
-document.addEventListener('keydown', event => { if (event.key === 'Escape' && bar.classList.contains('is-open')) { openMenu(false); menu.focus(); } });
-let before = scrollY;
-addEventListener('scroll', () => {
-  if (Math.abs(scrollY - before) < 8) return;
-  const away = scrollY > before && scrollY > 260;
-  bar.classList.toggle('is-away', away);
-  if (away) openMenu(false);
-  before = scrollY;
-}, {passive: true});
+const settle = 'cubic-bezier(.19, 1.12, .3, 1)';
+startBar();
 
 // ---- where you are on the page
 const links = $$('.index a'), parts = links.map(link => $(link.hash));
@@ -63,6 +44,8 @@ for (const link of $$('a.zoom')) link.addEventListener('click', event => {
   viewer.classList.toggle('is-single', slides.length < 2);
   show(slides.findIndex(s => s.link === link));
   viewer.showModal();
+  // A small pop for every certificate opened.
+  if (body.dataset.page === 'certificates') confetti(viewer, event.clientX || innerWidth / 2, event.clientY || innerHeight / 2);
 });
 $('.viewer-prev').addEventListener('click', () => show(slide - 1));
 $('.viewer-next').addEventListener('click', () => show(slide + 1));
@@ -71,22 +54,26 @@ viewer.addEventListener('click', event => { if (event.target === viewer) viewer.
 viewer.addEventListener('keydown', event => { const by = {ArrowLeft: -1, ArrowRight: 1}[event.key]; if (by) show(slide + by); });
 
 // ---- the moving picture at the top
-playScene(still);
+playScene(still, storm.clear);
 
 // ---- things arrive as you reach them
 root.classList.add('is-live');
+// The page is ready behind the leaves: let them go once the first frame of the picture is painted.
+requestAnimationFrame(() => requestAnimationFrame(() => storm.release()));
 if (root.classList.contains('moves')) {
   const heading = $('.title h1');
   heading.innerHTML = heading.textContent.trim().split(/\s+/).map((word, i) => `<span class="w" style="--i:${i}">${word.replace('&', '&amp;')}</span>`).join(' ');
+  const watchers = [];
+  storm.clear.then(() => watchers.forEach(start => start()));
   const watch = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting || entry.boundingClientRect.top < 0) { entry.target.classList.add('in'); watch.unobserve(entry.target); }
   }, {rootMargin: '0px 0px -9% 0px', threshold: .08});
-  const groups = '.sheet h2, .glance > div, .photo, .story > div, article li, .facts > div, article section > p, .lab, .table, article details, .onward-card';
+  const groups = '.sheet h2, .glance > div, .photo, .story > div, article li, .facts > div, article section > p, .lab, .table, article details';
   for (const item of $$(groups)) {
     if (item.closest('details') && item.tagName === 'LI' || item.closest('.projects a') && item.tagName === 'H2') continue;
     item.classList.add('arrive');
     if (item.matches('.photo, .story > div, .facts > div, .tools li')) item.style.setProperty('--i', [...item.parentElement.children].indexOf(item) % (item.matches('.photo') ? 3 : 12));
-    watch.observe(item);
+    watchers.push(() => watch.observe(item));
   }
   for (const item of $$('.wall li')) $('.photo', item)?.style.setProperty('--i', [...item.parentElement.children].indexOf(item) % 3);
 
@@ -109,7 +96,7 @@ if (root.classList.contains('moves')) {
       requestAnimationFrame(run);
     }
   }, {threshold: .6});
-  for (const number of $$('.glance dd')) counter.observe(number);
+  for (const number of $$('.glance dd')) watchers.push(() => counter.observe(number));
 
   // The dotted path between steps draws itself as you read down it.
   const steps = $$('.steps li');
@@ -169,21 +156,58 @@ $('[data-spin]')?.addEventListener('click', ({currentTarget: button}) => {
   button.textContent = paused ? 'spin the wheel' : 'pause the wheel';
 });
 
-// ---- all projects: search and filter
+// ---- one highlight slides between choices
+for (const group of $$('.choice')) {
+  const pill = document.createElement('i'), place = () => { const on = $('[aria-pressed="true"]', group); Object.assign(pill.style, {translate: `${on.offsetLeft}px ${on.offsetTop}px`, width: on.offsetWidth + 'px', height: on.offsetHeight + 'px'}); };
+  group.prepend(pill); group.classList.add('glides');
+  new MutationObserver(place).observe(group, {subtree: true, attributes: true, attributeFilter: ['aria-pressed']});
+  new ResizeObserver(place).observe(group);
+}
+
+// ---- all projects: search and filter. Cards that stay slide to their new places, the rest lift off or drop in.
 const search = $('#ap-search-input');
 if (search) {
-  const cards = $$('.projects li'), filters = $$('[data-filter]'), results = $('#ap-results'), empty = $('.empty');
+  const list = $('.projects'), cards = $$('li', list), filters = $$('[data-filter]'), number = $('#ap-results b'), empty = $('.empty'), leaving = new Set();
+  const clean = card => { for (const key of ['position', 'left', 'top', 'width', 'zIndex', 'pointerEvents']) card.style[key] = ''; leaving.delete(card); };
   const render = () => {
-    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean), kind = filters.find(f => f.ariaPressed === 'true').dataset.filter;
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean), kind = filters.find(f => f.ariaPressed === 'true').dataset.filter, moves = !still.matches;
+    const fits = card => { const text = (card.dataset.search + ' ' + card.textContent).toLowerCase(); return (kind === 'all' || card.dataset.category === kind) && words.every(word => text.includes(word)); };
+    // Measure where everything is now, mid-flight or not, so a new choice can interrupt the last one.
+    const before = new Map(cards.filter(card => !card.hidden).map(card => [card, card.getBoundingClientRect()])), was = list.getBoundingClientRect(), high = list.offsetHeight;
+    for (const card of cards) for (const a of card.getAnimations()) a.cancel();
     let count = 0;
     for (const card of cards) {
-      const text = (card.dataset.search + ' ' + card.textContent).toLowerCase(), fits = (kind === 'all' || card.dataset.category === kind) && words.every(word => text.includes(word));
-      card.hidden = !fits;
-      lamps.find(lamp => lamp.dataset.lamp === card.dataset.slug)?.classList.toggle('is-dim', !fits);
-      count += fits;
+      const fit = fits(card), box = before.get(card), gone = leaving.has(card);
+      lamps.find(lamp => lamp.dataset.lamp === card.dataset.slug)?.classList.toggle('is-dim', !fit);
+      count += fit;
+      if (fit) { if (gone) clean(card); card.hidden = false; card.returning = gone; }
+      else if (box && moves && !card.hidden) { leaving.add(card); Object.assign(card.style, {position: 'absolute', left: box.left - was.left + 'px', top: box.top - was.top + 'px', width: box.width + 'px', zIndex: 0, pointerEvents: 'none'}); }
+      else card.hidden = true;
     }
-    results.textContent = `Showing ${count} ${count === 1 ? 'project' : 'projects'}`;
+    if (Number(number.textContent) !== count) {
+      number.textContent = count;
+      if (moves) number.animate([{translate: '0 .7em', opacity: 0}, {translate: '0 0', opacity: 1}], {duration: 420, easing: settle});
+    }
+    number.nextSibling.textContent = count === 1 ? ' project' : ' projects';
     empty.hidden = count > 0;
+    if (!moves) return;
+    const now = list.getBoundingClientRect(), tall = list.offsetHeight;
+    if (Math.abs(tall - high) > 4) list.animate([{height: high + 'px'}, {height: tall + 'px'}], {duration: 620, easing: 'cubic-bezier(.3, .8, .3, 1)'});
+    let late = 0;
+    cards.forEach((card, i) => {
+      if (card.hidden) return;
+      const box = before.get(card), lean = i % 2 ? 1 : -1;
+      if (leaving.has(card)) {
+        card.animate([{translate: '0 0', rotate: '0deg', opacity: 1}, {translate: `${lean * 34}px -90px`, rotate: lean * 11 + 'deg', scale: .86, opacity: 0}], {duration: 380, easing: 'cubic-bezier(.5, 0, .8, .5)', fill: 'forwards'}).finished.then(a => { a.cancel(); clean(card); card.hidden = true; }, () => {});
+      } else if (box) {
+        const at = card.getBoundingClientRect(), x = box.left - at.left, y = box.top - was.top - (at.top - now.top);
+        if (Math.abs(x) + Math.abs(y) > 2) card.animate([{translate: `${x}px ${y}px`, rotate: '0deg'}, {rotate: Math.sign(x || lean) * -3.2 + 'deg', offset: .45}, {translate: '0 0', rotate: '0deg'}], {duration: 720, easing: 'cubic-bezier(.25, .9, .25, 1)'});
+      } else {
+        const wait = 130 + late++ * 65, tape = $('.photo', card);
+        card.animate([{translate: '0 -70px', rotate: lean * -9 + 'deg', scale: 1.08, opacity: 0}, {opacity: 1, offset: .45}, {translate: '0 0', rotate: '0deg', scale: 1, opacity: 1}], {duration: 760, delay: wait, easing: settle, fill: 'backwards'});
+        tape.animate([{scale: '0 1'}, {scale: '1 1'}], {duration: 300, delay: wait + 330, easing: 'ease-out', fill: 'backwards', pseudoElement: '::before'});
+      }
+    });
   };
   const pick = button => { filters.forEach(f => f.setAttribute('aria-pressed', f === button)); render(); };
   for (const button of filters) button.addEventListener('click', () => pick(button));

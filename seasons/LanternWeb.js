@@ -315,7 +315,7 @@ export class LanternWeb {
     for (const tie of ties) {
       const item = this.tools.get(tie.name);
       if (item.el.hidden) item.el.hidden = false;
-      place(item, tie.x, tie.y + (this.small ? 13 : 17), tie.o > .75);
+      place(item, tie.x, tie.y + (this.small ? 14 : 19), tie.o > .75);
     }
     lamps.map((l, i) => [l, i]).filter(([, i]) => i !== this.index).sort((a, b) => b[0].front - a[0].front).forEach(([l, i]) => {
       grab(this.links[i].el, l);
@@ -328,8 +328,10 @@ export class LanternWeb {
   string(a, b, alpha, thick, lights) {
     const {c} = this, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + Math.abs(a.x - b.x) * .2 + 5;
     c.globalCompositeOperation = 'source-over';
-    c.globalAlpha = alpha; c.strokeStyle = '#ffe0a3'; c.lineWidth = thick;
-    c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(mx, my, b.x, b.y); c.stroke();
+    // Dark thread with a light on it, so it reads against bright sky and dark bark alike.
+    c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(mx, my, b.x, b.y);
+    c.globalAlpha = alpha * .6; c.strokeStyle = '#7a3a10'; c.lineWidth = thick + 1.4; c.stroke();
+    c.globalAlpha = alpha; c.strokeStyle = '#ffe9bd'; c.lineWidth = thick * .8; c.stroke();
     if (!lights || this.reduced.matches) return;
     c.globalCompositeOperation = 'lighter';
     for (let n = 0; n < 2; n++) {

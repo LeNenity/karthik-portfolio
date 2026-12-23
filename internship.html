@@ -5,12 +5,10 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="Karthik’s IoT internship at iWOW Connections, April to August 2024: modem configuration, meter monitoring, signal tests and site support." name="description"/>
 <title>IoT Internship at iWOW Connections · Karthik Portfolio</title>
+<script src="seasons/leaves.js?v=1"></script>
 <script>
 (() => {
-  let saved;
-  try { saved = localStorage.getItem('karthik-beige-theme'); } catch {}
   const root = document.documentElement;
-  root.dataset.theme = saved === 'dark' ? 'dark' : 'light';
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('moves');
   // If the page's script never arrives, show everything anyway.
   setTimeout(() => { if (!root.classList.contains('is-live')) root.classList.remove('moves'); }, 4000);
@@ -21,8 +19,10 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=TikTok+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="seasons/pages.css?v=2" rel="stylesheet"/>
-<script src="seasons/pages.js?v=2" type="module"></script>
+<link href="seasons/shared.css?v=1" rel="stylesheet"/>
+<link href="seasons/pages.css?v=3" rel="stylesheet"/>
+<link href="seasons/scenes.js?v=2" rel="modulepreload"/>
+<script src="seasons/pages.js?v=3" type="module"></script>
 <meta content="IoT Internship at iWOW Connections · Karthik Portfolio" property="og:title"/>
 <meta content="Karthik’s IoT internship at iWOW Connections, April to August 2024: modem configuration, meter monitoring, signal tests and site support." property="og:description"/>
 <meta content="website" property="og:type"/>
@@ -37,12 +37,11 @@
 <meta content="Karthik’s IoT internship at iWOW Connections, April to August 2024: modem configuration, meter monitoring, signal tests and site support." name="twitter:description"/>
 <meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" name="twitter:image"/>
 </head>
-<body class="" data-page="internship" data-sky="summer" style="--ink-day:#2c6424;--ink-night:#c4e58c">
+<body class="" data-page="internship" data-sky="summer" style="--ink:#2c6424;--tape:#c4e58c">
 <a class="skip" href="#main-content">Skip to content</a>
 <header class="bar">
 <button aria-controls="site-nav" aria-expanded="false" class="bar-menu" type="button"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="20"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
 <nav aria-label="Main" id="site-nav"><a href="index.html">Home</a><a href="index.html#about">About</a><a href="all-projects.html">Projects</a><a aria-current=page href="internship.html">Internship</a><a href="certificates.html">Achievements</a></nav>
-<button aria-label="Switch theme" class="bar-theme" type="button"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="20"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></button>
 <a class="bar-contact" href="index.html#contact">Contact me</a>
 </header>
 <main id="main-content" tabindex="-1">
