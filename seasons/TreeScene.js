@@ -396,7 +396,7 @@ export class TreeScene {
     this.buildGround(random);
     this.buildSprites(random);
     this.buildPlanting(seeded(77));
-    this.landscape = new Landscape(this.scene, this.shared, SWEEP, seeded(41), thing => this.keep(thing), this.nodes);
+    this.landscape = new Landscape(this.scene, thing => this.keep(thing), this.nodes);
     this.setQuality(level);
     this.update(0);
   }
@@ -1075,8 +1075,6 @@ export class TreeScene {
     s.uKeyColor.value.copy(this.key.color).multiplyScalar(this.key.intensity * .3);
     s.uAmbient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .4);
     s.uBounce.value.copy(this.hemi.groundColor).multiplyScalar(this.hemi.intensity * .35);
-    this.landscape.season(a, b, t, this.night);
-    this.landscape.cloudUniforms.uShade.value.copy(sky.uMid.value);
     this.scene.fog.color.copy(s.uHorizon.value);
     this.scene.fog.density = s.uFog.value = num(a.fog, b.fog);
 
@@ -1122,13 +1120,7 @@ export class TreeScene {
     d.uCell.value = on.blossom ? 1 : 2;
     this.litter.visible = a.litter + b.litter > 0;
     for (const [name, mesh] of Object.entries(this.air)) {
-      let w = this.still ? 0 : num(a.particles[name], b.particles[name]);
-      // After dark the pollen layer becomes fireflies, in every season but winter.
-      if (name === 'pollen' && !this.still) {
-        w = Math.max(w, this.night * (1 - num(a.snow, b.snow)));
-        mesh.material.uniforms.uSize.value = mix(.034, .06, this.night);
-        mesh.material.uniforms.uC1.value.set('#ffdf94').lerp(pair.x.set('#e6ff6a'), this.night);
-      }
+      const w = this.still ? 0 : num(a.particles[name], b.particles[name]);
       mesh.material.uniforms.uWeight.value = w;
       mesh.visible = w > .002;
     }

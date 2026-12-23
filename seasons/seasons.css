@@ -106,11 +106,6 @@ html.seasons #main-content .season-title .stop-view {
   padding: 36px 24px 46svh;
 }
 html.seasons #main-content .season-farewell .stop-view { padding: 84px 24px 41svh; }
-/* Not on the opening screen: there the name is part of the scene, and a tint would dim it. */
-.season-farewell .stop-view::before {
-  content: ''; position: absolute; inset: 0 0 auto; height: 66%; z-index: -1; pointer-events: none;
-  background: linear-gradient(rgb(20 50 92 / .6), rgb(20 50 92 / .42) 55%, transparent) !important;
-}
 .season-title .stop-view > * { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
 .season-title.is-active .stop-view > * { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .6s ease; }
 .season-hello { margin: 0; font: 700 clamp(56px, min(9vw, 17vh), 158px)/1 'Space Grotesk Refresh', 'TikTok Sans', system-ui, sans-serif; letter-spacing: -.06em; }
@@ -123,7 +118,7 @@ html.seasons #main-content .season-hello, html.seasons #main-content .season-hel
 html.seasons #main-content .stop[data-stop='hero'] .stop-view { justify-content: flex-start; padding: 0 24px 90px; }
 .season-lockup { display: grid; grid-template-columns: auto 1fr; align-content: end; align-items: end; width: fit-content; height: 45.6svh; margin: 0; color: #fff; font-family: 'Space Grotesk Refresh', 'TikTok Sans', system-ui, sans-serif; }
 html.seasons #main-content .season-lockup { color: #fff; }
-:is(.season-hi, .season-role) { text-shadow: 0 1px 14px rgb(22 50 92 / .5); }
+:is(.season-hi, .season-role, .season-tagline) { text-shadow: 0 1px 14px rgb(22 50 92 / .5); }
 .season-hi { font-size: clamp(26px, 3vw, 48px); font-weight: 600; line-height: 1; letter-spacing: -.045em; text-align: left; margin-left: .22em; }
 .season-role { justify-self: end; max-width: 17em; margin-right: .5em; font: 500 clamp(15px, 1.32vw, 21px)/1.35 'TikTok Sans', system-ui, sans-serif; letter-spacing: 0; text-align: right; }
 .season-role b { font-weight: 600; opacity: .8; }

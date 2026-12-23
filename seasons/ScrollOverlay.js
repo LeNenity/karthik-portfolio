@@ -66,7 +66,9 @@ export class ScrollOverlay {
     }
     position = clamp(position, 0, last);
     this.stops.forEach((stop, i) => {
-      const active = y > stop.start - vh * .4 && (i === last || y < stop.end + vh * .34);
+      // The farewell has no panel behind it, so it waits until it is clear of the tree.
+      const early = i === last ? .1 : .4;
+      const active = y > stop.start - vh * early && (i === last || y < stop.end + vh * .34);
       if (stop.active !== active) {
         stop.active = active;
         stop.element.classList.toggle('is-active', active);
