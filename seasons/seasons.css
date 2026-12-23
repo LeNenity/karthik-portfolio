@@ -274,7 +274,8 @@ html.seasons .site-footer .footer-back-to-top { background: var(--ui-raised) !im
 @media (min-width: 1081px) and (max-height: 760px) {
   html.seasons #main-content .stop-view { padding-top: 80px; padding-bottom: 18px; }
   html.seasons #about .refresh-about-inner { zoom: .82; width: min(62vw, 860px); }
-  html.seasons #projects [data-stop='featured'] .stop-panel, html.seasons #skills .skills-frame { zoom: .84; }
+  html.seasons #skills .skills-frame { zoom: .84; }
+  html.seasons #projects [data-stop='featured'] .stop-panel { zoom: .78; }
   html.seasons #projects .project-sphere { min-height: 340px; height: calc(100svh - 270px); }
   html.seasons #projects #projects-title { font-size: 34px; margin-bottom: 6px; }
   html.seasons #projects [data-stop='globe'] .stop-panel { padding-block: 18px; }
