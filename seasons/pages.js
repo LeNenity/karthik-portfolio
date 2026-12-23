@@ -1,6 +1,6 @@
 // Small behaviours shared by every page except the homepage.
 import {startBar} from './bar.js';
-import {confetti, playScene} from './scenes.js?v=3';
+import {confetti, playScene} from './scenes.js?v=4';
 import {hang} from './sway.js';
 import {startTrain} from './train.js';
 

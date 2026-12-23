@@ -319,7 +319,9 @@ export class LanternWeb {
     };
     const under = l => l.y + (l.half + .43) * l.unit;
     // The arrows stay right under the lantern they turn.
-    if (!this.small) { const y = Math.min(this.panel.clientHeight - 92, this.web.offsetTop + under(lead) + 50); this.steps.style.transform = `translate(calc(${(this.web.offsetLeft + lead.x).toFixed(1)}px - 50%), ${y.toFixed(1)}px)`; } else this.steps.style.transform = '';
+    if (!this.small) { const y = Math.min(this.panel.clientHeight - 92, this.web.offsetTop + under(lead) + 50); this.steps.style.transform = `translate(calc(${(this.web.offsetLeft + lead.x).toFixed(1)}px - 50%), ${y.toFixed(1)}px)`; }
+    // On phones they sit either side of its name instead.
+    else this.steps.style.transform = `translateY(${(this.web.offsetTop + Math.min(under(lead), this.web.clientHeight + 18) + 14 - this.steps.offsetTop - this.steps.offsetHeight / 2).toFixed(1)}px)`;
     const grab = (el, l) => { el.style.setProperty('--grab-w', (l.wide * 2.2 * l.unit).toFixed(0) + 'px'); el.style.setProperty('--grab-h', ((l.half * 2 + .5) * l.unit).toFixed(0) + 'px'); el.style.zIndex = Math.round((l.front + 2) * 20); };
     grab(this.links[this.index].el, lead);
     place(this.links[this.index], lead.x, under(lead), lead.open > .7);

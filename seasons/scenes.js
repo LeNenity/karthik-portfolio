@@ -502,7 +502,7 @@ const SCENES = {'outpost-07': outpost, 'machine-learning': voice, 'road-safety':
  * In draw, s.in(a, b) and s.pop(a, b) run from 0 to 1 between those seconds after the page came into view.
  */
 export function playScene(still, clear = Promise.resolve()) {
-  const make = SCENES[document.body.dataset.page], title = document.querySelector('.title'), show = document.querySelector('.show'), canvas = document.querySelector('.stage'), site = window.siteTier;
+  const make = SCENES[document.body.dataset.page], title = document.querySelector('.title'), show = document.querySelector('.show'), canvas = document.querySelector('.stage'), site = window.siteTier, storm = window.leafStorm;
   if (!make || !canvas) return;
   const scene = make(), c = canvas.getContext('2d'), said = document.createElement('p');
   let started = still.matches ? -99 : null, idle = 0, used = 0, held = null, demoAt = scene.after || 5, nears = [], grabNear = 0, spots = [], seen = true, frame = 0, last = 0, calm = 0, half = false;
@@ -549,7 +549,7 @@ export function playScene(still, clear = Promise.resolve()) {
     if (s.age > 1.6 && !held) { idle += s.dt; if (idle > (used ? 5 : .5)) scene.wander?.(s.dt); if ((demoAt -= s.dt) < 0) { demoAt = scene.every || 6; scene.demo?.(s); } }
     paint(); wake();
   };
-  const wake = () => { if (!frame && seen && !document.hidden && !s.still) { if (performance.now() - last > 200) last = performance.now(); frame = requestAnimationFrame(tick); } };
+  const wake = () => { if (!frame && seen && !document.hidden && !storm.leaving && !s.still) { if (performance.now() - last > 200) last = performance.now(); frame = requestAnimationFrame(tick); } };
   // Without motion the picture only changes when someone uses it.
   const kick = () => { if (s.still) for (let i = 0; i < 40; i++) { s.dt = .05; s.t += .05; paint(); } };
   const move = e => { const a = title.getBoundingClientRect(), x = e.clientX - a.left; s.dx = x - s.mx; if (Math.abs(s.dx) > 300) s.dx = 0; s.mx = x; s.my = e.clientY - a.top; s.over = true; };
@@ -568,7 +568,7 @@ export function playScene(still, clear = Promise.resolve()) {
     { const p = (scene.hot?.(s) || []).filter(hit).sort((a, b) => Math.hypot(s.mx - a.x, s.my - a.y) - Math.hypot(s.mx - b.x, s.my - b.y))[0]; if (p) { touched(); p.press(); } }
     if (e.pointerType === 'touch') { s.over = false; } kick();
   });
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(title); document.addEventListener('visibilitychange', wake); still.addEventListener('change', () => { s.still = still.matches; s.age = 99; wake(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(title); for (const type of ['visibilitychange', 'leaf-part']) document.addEventListener(type, wake); still.addEventListener('change', () => { s.still = still.matches; s.age = 99; wake(); });
   if (s.still) s.age = 99;
   document.addEventListener('tier-change', size);
   clear.then(() => { started = performance.now(); });

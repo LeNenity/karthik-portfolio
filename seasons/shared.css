@@ -1,4 +1,5 @@
 /* Fonts and the bar along the top. Used by every page. */
+@font-face { font-family: 'TikTok Sans'; src: url('../assets/tiktok-sans.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
 @font-face { font-family: Caprasimo; src: url('../assets/caprasimo.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Courier Prime'; src: url('../assets/courier-prime.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Courier Prime'; src: url('../assets/courier-prime-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }

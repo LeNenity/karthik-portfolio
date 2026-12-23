@@ -18,6 +18,9 @@ function lump(size, seed) {
   return g;
 }
 
+// Phones see a narrower slice of the hill, so the family stands closer to the path.
+const CLOSE = [[2.7, 7.4, .98], [4.15, 7.9, .7], [-3.6, 9.2, .5]];
+
 export class Snowmen {
   constructor(scene, keep, hill, mobile) {
     const paint = (color, extra = {}) => keep(new MeshLambertMaterial({color, ...extra}));
@@ -49,7 +52,11 @@ export class Snowmen {
       const flakes = Array.from({length: 9}, () => { const f = new Mesh(ball, snow); f.visible = false; scene.add(f); return f; });
       return {man, parts, tail: g, rows, head, arms, flakes, size, when, facing, y, look: 0, nod: 0, wave: 0, up: 0};
     });
-    this.point = new Vector3();
+    this.point = new Vector3(); this.hill = hill; this.layout(mobile);
+  }
+
+  layout(mobile) {
+    this.men.forEach((m, i) => { const [x, z, size] = (mobile ? CLOSE : FAMILY)[i]; m.y = this.hill(x, z); m.size = size; m.man.position.set(x, m.y, z); m.man.scale.setScalar(size); });
   }
 
   /** How near the pointer is to each, and a tap on one: returns whether it hit. */

@@ -1014,6 +1014,7 @@ export class TreeScene {
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.width = w; this.height = h;
+    if (this.mobile !== w < 768) this.snowmen?.layout(w < 768);
     this.mobile = w < 768;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, QUALITY[this.level].pixelRatio));
     this.renderer.setSize(w, h, false);

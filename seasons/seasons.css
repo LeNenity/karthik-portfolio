@@ -383,7 +383,7 @@ html.seasons #main-content .note-all:is(:hover, :focus-visible) { rotate: 0deg; 
   .journal-page { padding: 40px 24px 40px; }
   .notes-about .route { grid-area: 3 / 1 / 4 / 3; margin: -16px 0 0; }
   .route-stops { padding: 24px 14px 22px; gap: 4px; }
-  .stamp { height: 104px; } .route-stops li { --gap: 50px !important; } .to-resume { left: auto; right: 6px; top: 178px; bottom: auto; width: 58px; rotate: -76deg; } .to-internship { left: calc(50% - 56px); bottom: -14px; width: 36px; } .route-stops .hand { left: calc(50% + 20px); }
+  .stamp { height: 104px; } .route-stops li { --gap: 50px !important; } .to-resume { left: auto; right: 30px; top: 258px; bottom: auto; width: 54px; rotate: 74deg; color: #3a2a1c; filter: none; --by: 0 -6px; } .to-internship { left: calc(50% - 56px); bottom: -14px; width: 36px; } .route-stops .hand { left: calc(50% + 20px); }
   .route-stops .hand { bottom: -16px; padding: 1px 9px 4px; font-size: 19px; }
   .postage { gap: 8px; }
   .postage-face { min-height: 66px; padding: 6px 3px; font-size: 12px; }
@@ -396,12 +396,14 @@ html.seasons #main-content .note-all:is(:hover, :focus-visible) { rotate: 0deg; 
   html.seasons #main-content .stop[data-stop='projects'] > .stop-view { align-items: flex-start; }
   .lantern-web { height: clamp(250px, 41svh, 346px); margin: 0 -14px; }
   html.seasons #main-content .web-steps { position: relative; left: 50%; width: max-content; margin: 0 0 20px; translate: -50% 0; }
+  html.seasons #main-content .web-steps { grid-template-columns: 46px min(58vw, 226px) 46px; gap: 0 8px; }
+  html.seasons #main-content .web-steps > span { opacity: 0; }
   html.seasons #main-content .web-steps button { width: 46px; height: 46px; }
   html.seasons #main-content .web-hint { display: none; }
   html.seasons #main-content .web-lantern[aria-current] > span { padding: 6px 12px 5px; font-size: 17px; }
   .note-sheet { padding: 15px 15px 26px; } .note-photo { float: right; width: 41%; margin: 0 0 8px 12px; padding: 5px; rotate: 2deg; } .note-photo > img { aspect-ratio: 1.15; } .notes-projects .note-photo .tape { width: 70px; height: 24px; margin-left: -35px; top: -15px; }
   html.seasons #main-content .note-text { font-size: 14px; } html.seasons #main-content .note-all { margin-top: 30px; padding: 12px 18px 13px; font-size: 19px; }
-  .notes-projects .label { top: -8px; } .notes-projects .label h2 { padding: 9px 24px 11px 20px; font-size: 30px !important; }
+  .notes-projects .label { top: 60px; } .notes-projects .label h2 { padding: 9px 24px 11px 20px; font-size: 30px !important; }
   html.seasons #main-content .web-lantern > span { padding: 4px 7px 2px; font-size: 12.5px; } html.seasons #main-content .web-tool > span { font-size: 12.5px; }
   .notes-projects .lantern-note { width: 94%; }
 }

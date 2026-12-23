@@ -57,7 +57,7 @@ document.addEventListener('tier-change', () => { if (scene) { scene.setQuality(s
 function sync() {
   cancelAnimationFrame(frame);
   frame = 0;
-  if (!scene || document.hidden) return;
+  if (!scene || document.hidden || storm.leaving) return;
   if (scene.still) return paint();
   last = performance.now();
   frame = requestAnimationFrame(tick);
@@ -99,7 +99,8 @@ async function start() {
   let sized = 0;
   addEventListener('resize', () => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => { scene.resize(); if (!frame) paint(); }); }, {passive: true});
   playWith();
-  document.addEventListener('visibilitychange', sync);
+  // Nothing needs drawing behind a full screen of leaves on the way out.
+  for (const type of ['visibilitychange', 'leaf-covered', 'leaf-part']) document.addEventListener(type, sync);
   reduced.addEventListener('change', () => { scene.still = reduced.matches; sync(); });
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; root.classList.remove('season-ready'); });
   canvas.addEventListener('webglcontextrestored', () => { root.classList.add('season-ready'); scene.resize(); sync(); });

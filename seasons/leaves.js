@@ -190,15 +190,17 @@
   }
   const clearStage = () => { stage?.remove(); stage = null; drifts = []; loose = []; phase = 'none'; };
 
-  let parted, isParted = false;
+  let parted, isParted = false, gone = false;
   const clear = new Promise(resolve => { parted = () => { isParted = true; root.classList.remove('is-covered'); root.classList.add('is-parted'); resolve(); }; });
   const storm = window.leafStorm = {
     /** Resolves once the page can be seen: at once, or as the leaves start to thin. */
     clear, paint,
     get covering() { return phase === 'covering'; },
+    /** True once this page is hidden for good, on its way to the next. */
+    get leaving() { return phase === 'covering' && gone; },
     /** The page calls this when it has something to show. */
     release() {
-      if (phase === 'covering') { phase = 'parting'; const mine = stage; blowOut().then(() => { if (stage === mine) clearStage(); }); setTimeout(parted, OUT * .32); }
+      if (phase === 'covering') { phase = 'parting'; gone = false; document.dispatchEvent(new Event('leaf-part')); const mine = stage; blowOut().then(() => { if (stage === mine) clearStage(); }); setTimeout(parted, OUT * .32); }
       else if (!isParted) parted();
     },
     /** Paints a kind of leaf ahead of time, while nothing else is happening. */
@@ -208,10 +210,9 @@
       if (phase === 'leaving') return;
       const go = () => { try { sessionStorage.setItem(KEY, JSON.stringify({url: url.href, kind: name, time: Date.now()})); } catch {} location.href = url.href; };
       if (reduced.matches) { root.style.transition = 'opacity .16s'; root.style.opacity = 0; setTimeout(go, 170); setTimeout(() => { root.style.opacity = ''; }, 3000); return; }
-      phase = 'leaving';
-      document.dispatchEvent(new Event('leaf-cover'));
+      phase = 'leaving'; gone = true;
       parts = gather(name); stage.style.pointerEvents = 'auto';
-      blowIn().then(() => { phase = 'covering'; rustle(); go(); setTimeout(() => { if (phase === 'covering' && !document.hidden) storm.release(); }, 7000); });
+      blowIn().then(() => { phase = 'covering'; document.dispatchEvent(new Event('leaf-covered')); rustle(); go(); setTimeout(() => { if (phase === 'covering' && !document.hidden) storm.release(); }, 7000); });
     },
     /** A few loose leaves past the lens, for the opening scene. */
     gust(name) {
