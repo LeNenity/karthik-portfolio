@@ -78,12 +78,14 @@ export class ScrollOverlay {
     const nearest = STOPS[Math.round(position)];
     if (this.current !== nearest) {
       this.current = nearest;
-      const {accent, accentSoft, tint} = SEASONS[nearest.season].ui;
+      const {accent, accentSoft, tint, night, glow} = SEASONS[nearest.season].ui;
       this.root.dataset.season = nearest.season;
       this.root.dataset.at = nearest.id;
       this.root.style.setProperty('--season-accent', accent);
       this.root.style.setProperty('--season-soft', accentSoft);
       this.root.style.setProperty('--season-tint', tint);
+      this.root.style.setProperty('--season-night', night);
+      this.root.style.setProperty('--season-glow', glow);
     }
     this.position = position;
     this.onMove(position);

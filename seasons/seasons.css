@@ -1,14 +1,18 @@
 /* Seasonal home page. Loaded last, and only by index.html. */
+@font-face { font-family: Caprasimo; src: url('../assets/caprasimo.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @property --season-accent { syntax: '<color>'; inherits: true; initial-value: #2c6424; }
 @property --season-soft { syntax: '<color>'; inherits: true; initial-value: #dcebcf; }
 
 html.seasons {
-  --season-tint: 250 252 244;
-  --ui-text: #17201c;
-  --ui-muted: #46514d;
-  --ui-surface: rgb(var(--season-tint) / .8);
-  --ui-raised: rgb(255 255 255 / .72);
-  --ui-border: rgb(255 255 255 / .75);
+  --display: Caprasimo, 'Cooper Black', Georgia, serif;
+  --season-tint: 252 250 234;
+  --season-night: 27 46 34;
+  --season-glow: #c4e58c;
+  --ui-text: #2a2620;
+  --ui-muted: #5b5548;
+  --ui-surface: rgb(var(--season-tint) / .96);
+  --ui-raised: color-mix(in oklab, var(--season-soft) 62%, rgb(var(--season-tint)));
+  --ui-border: transparent;
   --ui-line: rgb(23 32 28 / .15);
   --ui-accent: var(--season-accent);
   --ui-on-accent: #fff;
@@ -17,14 +21,14 @@ html.seasons {
   transition: --season-accent .9s ease, --season-soft .9s ease;
 }
 html.seasons[data-theme='dark'] {
-  --ui-text: #f1f4fa;
-  --ui-muted: #bcc7da;
-  --ui-surface: rgb(13 22 42 / .8);
-  --ui-raised: rgb(255 255 255 / .07);
-  --ui-border: rgb(255 255 255 / .15);
-  --ui-line: rgb(255 255 255 / .16);
-  --ui-accent: color-mix(in oklab, var(--season-accent) 42%, #fff);
-  --ui-on-accent: #0d162a;
+  --ui-text: #fdf6e6;
+  --ui-muted: #d5ccbc;
+  --ui-surface: rgb(var(--season-night) / .96);
+  --ui-raised: color-mix(in oklab, rgb(var(--season-night)), var(--season-glow) 13%);
+  --ui-border: transparent;
+  --ui-line: rgb(255 245 220 / .17);
+  --ui-accent: var(--season-glow);
+  --ui-on-accent: rgb(var(--season-night));
   background: #0e1830;
 }
 html.seasons body, html.seasons #portfolio {
@@ -37,10 +41,9 @@ html.seasons[data-theme='dark'] :is(body, #portfolio) { --site-card: #142038; }
 html.seasons body::before, html.seasons body::after,
 html.seasons #portfolio::before, html.seasons #portfolio::after { content: none !important; }
 
-/* The site's low-power mode turns blur off, so panels become nearly solid. */
-html.seasons[data-auto-quality='low'] { --ui-surface: rgb(var(--season-tint) / .94); }
-html.seasons[data-auto-quality='low'][data-theme='dark'] { --ui-surface: rgb(13 22 42 / .93); }
-html.seasons[data-auto-quality='low'] .season-title :is(.season-buttons a, .season-rounds a, .season-mail) { background: rgb(14 32 58 / .68); }
+/* The page scrolls as usual, without a visible bar. */
+html.seasons { scrollbar-width: none; }
+html.seasons::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 /* ------------------------------------------------------------- the scene */
 .season-stage {
@@ -75,13 +78,12 @@ html.seasons #main-content .stop-view {
 }
 html.seasons #main-content [data-side='right'] > .stop-view { justify-content: flex-end; }
 html.seasons #main-content .stop-panel {
-  width: min(47vw, 700px); min-width: 0; min-height: 0 !important; box-sizing: border-box;
-  padding: clamp(22px, 2.1vw, 34px); border-radius: 28px;
+  position: relative; width: min(47vw, 700px); min-width: 0; min-height: 0 !important; box-sizing: border-box;
+  padding: clamp(22px, 2.1vw, 34px); border-radius: 34px;
   color: var(--ui-text);
   background: var(--ui-surface) !important;
   border: 1px solid var(--ui-border) !important;
-  box-shadow: 0 30px 70px -34px rgb(16 28 44 / .5) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow: 0 26px 60px -30px rgb(16 28 24 / .55) !important;
   opacity: 0; visibility: hidden; transform: translateY(46px) scale(.96);
   transform-origin: 50% 80%;
   transition: opacity .42s ease, transform .55s ease, visibility 0s .55s;
@@ -93,8 +95,8 @@ html.seasons #main-content .stop.is-active > .stop-view > .stop-panel {
 /* Keyboard focus brings a panel back even before the scroll catches up. */
 html.seasons #main-content .stop-panel:focus-within { visibility: visible; opacity: 1; }
 
-/* One accent, one heading colour: the scene supplies the decoration. */
 html.seasons #main-content :is(h1, h2, h3, h4) { color: var(--ui-text); }
+html.seasons #main-content :is(#about-title, #skills-heading, #projects-title) { margin: 0; font: 400 clamp(36px, 3.5vw, 56px)/1.04 var(--display); letter-spacing: -.01em; color: var(--ui-accent); }
 html.seasons #main-content :is(h2, h3) > span:not(.sr-only):not(.refresh-smile) {
   color: var(--ui-accent) !important; background: none !important; -webkit-text-fill-color: currentColor;
 }
@@ -108,7 +110,7 @@ html.seasons #main-content .season-title .stop-view {
 html.seasons #main-content .season-farewell .stop-view { padding: 84px 24px 41svh; }
 .season-title .stop-view > * { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
 .season-title.is-active .stop-view > * { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .6s ease; }
-.season-hello { margin: 0; font: 700 clamp(56px, min(9vw, 17vh), 158px)/1 'Space Grotesk Refresh', 'TikTok Sans', system-ui, sans-serif; letter-spacing: -.06em; }
+.season-hello { margin: 0; font: 400 clamp(56px, min(9vw, 17vh), 158px)/1 var(--display); letter-spacing: -.005em; }
 html.seasons #main-content .season-hello, html.seasons #main-content .season-hello span:not(.sr-only) { color: #fff !important; }
 .season-hello-art { display: block; width: fit-content; margin-inline: auto; cursor: default; }
 .season-hello-art > span { white-space: nowrap; }
@@ -116,29 +118,34 @@ html.seasons #main-content .season-hello, html.seasons #main-content .season-hel
 .season-hello .season-smile { font-size: .42em; letter-spacing: -.02em; opacity: .85; }
 /* Your name stands behind the tree; the two small lines sit on its shoulders. */
 html.seasons #main-content .stop[data-stop='hero'] .stop-view { justify-content: flex-start; padding: 0 24px 90px; }
-.season-lockup { display: grid; grid-template-columns: auto 1fr; align-content: end; align-items: end; width: fit-content; height: 45.6svh; margin: 0; color: #fff; font-family: 'Space Grotesk Refresh', 'TikTok Sans', system-ui, sans-serif; }
+.season-lockup { display: grid; grid-template-columns: auto 1fr; align-content: end; align-items: end; width: fit-content; height: 45.6svh; margin: 0; color: #fff; font-family: var(--display); }
 html.seasons #main-content .season-lockup { color: #fff; }
 :is(.season-hi, .season-role, .season-tagline) { text-shadow: 0 1px 14px rgb(22 50 92 / .5); }
-.season-hi { font-size: clamp(26px, 3vw, 48px); font-weight: 600; line-height: 1; letter-spacing: -.045em; text-align: left; margin-left: .22em; }
+.season-hi { font-size: clamp(26px, 3vw, 48px); font-weight: 400; line-height: 1; text-align: left; margin-left: .22em; }
 .season-role { justify-self: end; max-width: 17em; margin-right: .5em; font: 500 clamp(15px, 1.32vw, 21px)/1.35 'TikTok Sans', system-ui, sans-serif; letter-spacing: 0; text-align: right; }
 .season-role b { font-weight: 600; opacity: .8; }
-.season-name { order: 3; grid-column: 1 / -1; font-size: min(23vw, 33svh); font-weight: 700; line-height: 1; letter-spacing: -.065em; margin: -.04em 0 -.13em; }
+.season-name { order: 3; grid-column: 1 / -1; font-size: min(15.5vw, 19.5svh); font-weight: 400; line-height: .93; letter-spacing: 0; margin: -.06em 0 -.12em; }
 .season-name .season-hello-art { margin-inline: -.02em .04em; }
+.season-name .season-hello-art { text-align: center; }
+.season-name .season-hello-art > span { display: block; }
+.season-name i { color: #fffaf0; }
 .season-ready .season-name i { color: transparent; }
 .season-tagline { margin: clamp(10px, 1.7vh, 18px) 0 0; font-size: clamp(17px, 1.45vw, 23px); line-height: 1.45; text-wrap: balance; }
 /* In front of the big letters, whose boxes reach down over this row. */
 .season-buttons, .season-rounds { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .season-buttons { margin-top: clamp(20px, 3.3vh, 34px); }
 .season-rounds { margin-top: 16px; }
-.season-title :is(.season-buttons a, .season-rounds a, .season-mail) {
-  color: #fff; background: rgb(14 32 58 / .5); border: 1px solid rgb(255 255 255 / .3);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
-}
-.season-title :is(.season-buttons a, .season-rounds a) { text-decoration: none; transition: transform .55s var(--settle), background-color .3s ease, color .3s ease; }
+/* Buttons are cut from the same painted board as the letters: flat face, thick lower edge. */
+.season-title :is(.season-buttons a, .season-rounds a, .season-mail) { color: var(--ui-text); background: rgb(var(--season-tint)); border: 0; border-bottom: 5px solid #cda56c; }
+[data-theme='dark'] .season-title :is(.season-buttons a, .season-rounds a, .season-mail) { background: rgb(var(--season-night)); border-bottom-color: color-mix(in oklab, rgb(var(--season-night)), var(--season-glow) 42%); }
+.season-title :is(.season-buttons a, .season-rounds a) { text-decoration: none; transition: transform .45s var(--settle), background-color .25s ease, color .25s ease; }
+.season-title :is(.season-buttons, .season-rounds) iconify-icon, .season-title .season-glyph { color: var(--ui-accent); transition: color .25s ease; }
 .season-buttons a { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 16px; font-size: 16.5px; font-weight: 600; }
 .season-buttons iconify-icon { font-size: 19px; }
 .season-rounds a { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; font-size: 21px; }
-.season-title   :is(.season-buttons a, .season-rounds a):is(:hover, :focus-visible) { transform: translateY(-4px); background: #fff !important; color: #16305a; }
+.season-title   :is(.season-buttons a, .season-rounds a):is(:hover, :focus-visible) { transform: translateY(-3px); background: var(--ui-accent) !important; color: var(--ui-on-accent); }
+.season-title :is(.season-buttons a, .season-rounds a):is(:hover, :focus-visible) :is(iconify-icon, .season-glyph) { color: inherit; }
+.season-title :is(.season-buttons a, .season-rounds a):active { transform: translateY(2px); }
 .season-title :is(a, button):focus-visible { outline: 2px solid #fff !important; outline-offset: 4px; }
 .season-continue {
   position: absolute; left: 50%; bottom: 24px; width: 48px; height: 48px; margin-left: -24px;
@@ -148,9 +155,9 @@ html.seasons #main-content .season-lockup { color: #fff; }
 .season-continue:hover iconify-icon { transform: translateY(5px); }
 /* The address itself is the button. */
 .season-mail { display: flex; align-items: center; max-width: 100%; margin-top: clamp(22px, 3.6vh, 38px); padding: 7px 7px 7px 30px; border-radius: 99px; box-sizing: border-box; }
-.season-mail a { color: #fff; font: 600 clamp(20px, 2.3vw, 34px)/1.3 'Space Grotesk Refresh', 'TikTok Sans', system-ui, sans-serif; letter-spacing: -.03em; text-decoration: none; background: linear-gradient(#fff, #fff) 0 96% / 0 2px no-repeat; transition: background-size .6s var(--settle); }
+.season-mail a { color: var(--ui-text); font: 400 clamp(20px, 2.3vw, 34px)/1.3 var(--display); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 96% / 0 2px no-repeat; transition: background-size .6s var(--settle); }
 .season-mail a:is(:hover, :focus-visible) { background-size: 100% 2px; }
-.season-mail button { display: grid; place-items: center; flex: none; width: 54px; height: 54px; margin-left: 20px; border: 0; border-radius: 50%; background: #fff; color: #23395d; font-size: 21px; cursor: pointer; transition: transform .5s var(--settle); }
+.season-mail button { display: grid; place-items: center; flex: none; width: 54px; height: 54px; margin-left: 20px; border: 0; border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent); font-size: 21px; cursor: pointer; transition: transform .5s var(--settle); }
 .season-mail button:hover { transform: rotate(-9deg) scale(1.06); }
 .season-status { min-height: 1.5em; margin: 14px 0 0; font-size: 16px; }
 
@@ -176,54 +183,83 @@ html.seasons #main-content .stop-panel :is(.pill-link.emphasis, .project-index-l
 html.seasons #main-content .stop-panel :is(.pill-link, .project-index-link, .skills-tab) iconify-icon { color: inherit !important; }
 html.seasons #main-content .stop-panel :is(a, button):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
 
-html.seasons #main-content :is(#about-title, #skills-heading, #projects-title) {
-  font: 700 clamp(36px, 3.6vw, 56px)/1.02 'Space Grotesk Refresh', 'TikTok Sans', system-ui, sans-serif; letter-spacing: -.05em;
+
+/* ------------------------------------------------------------- planters, shared buttons */
+.planter { position: absolute; left: 26px; right: 26px; bottom: calc(100% - 4px); width: calc(100% - 52px); height: 74px; pointer-events: none; transform-origin: 50% 100%; animation: planter-sway 7s ease-in-out infinite alternate; }
+[data-theme='dark'] .planter { filter: brightness(.74) saturate(.88); }
+@keyframes planter-sway { from { transform: skewX(-1.6deg); } to { transform: skewX(1.8deg); } }
+html.seasons .leaf-button {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 20px; box-sizing: border-box; border-radius: 15px;
+  background: var(--ui-raised); color: var(--ui-text); border-bottom: 4px solid color-mix(in oklab, var(--ui-raised), #3a2a12 24%);
+  font-weight: 650; font-size: 15.5px; text-decoration: none; transition: transform .45s var(--settle), background-color .25s ease;
 }
+html.seasons .leaf-button iconify-icon { font-size: 18px; color: var(--ui-accent); }
+html.seasons .leaf-button.is-main { background: var(--ui-accent); color: var(--ui-on-accent); border-bottom-color: color-mix(in oklab, var(--ui-accent), #1a1206 34%); }
+html.seasons .leaf-button.is-main iconify-icon { color: inherit; }
+html.seasons .leaf-button:hover { transform: translateY(-3px); }
+html.seasons .leaf-button:active { transform: translateY(2px); }
 
-/* ------------------------------------------------------------- about */
-html.seasons #main-content .about-panel { display: grid; grid-template-columns: minmax(0, .68fr) minmax(0, 1fr); gap: clamp(20px, 2.2vw, 36px); align-items: stretch; width: min(53vw, 800px); }
-html.seasons .about-panel .about-photo {
-  position: relative; width: 100%; max-width: none; height: 100%; min-height: 330px; margin: 0; overflow: hidden; box-sizing: border-box;
-  border: 0; border-radius: 20px; background: linear-gradient(170deg, var(--season-soft), #fff) !important;
-}
-html.seasons[data-theme='dark'] .about-panel .about-photo { background: linear-gradient(170deg, #22355c, #14203a) !important; }
-html.seasons .about-photo #selected-photo.selected-photo, html.seasons .about-panel .about-photo #selected-photo { position: absolute; z-index: 2; left: 50%; bottom: 0; width: auto; max-width: none; min-width: 101%; height: 91%; translate: -50% 0; object-fit: cover; object-position: 50% 0; }
-html.seasons .about-photo .neural-panel { position: absolute !important; inset: 0 !important; z-index: 1; width: 100% !important; height: 100% !important; min-height: 0; background: none !important; mask: none; -webkit-mask: none; opacity: .9; }
-html.seasons .about-copy h2 { margin: 0; }
-html.seasons .about-copy .about-role { position: relative; display: grid; margin: 8px 0 0; color: var(--ui-accent); font-weight: 650; font-size: clamp(17px, 1.45vw, 22px); line-height: 1.3; letter-spacing: -.02em; }
-html.seasons .about-role :is(.role-sizing, #rotating-role) { grid-area: 1 / 1; }
-html.seasons .about-role .role-sizing { visibility: hidden; }
-html.seasons .about-role br { display: none; }
-html.seasons .about-role .role-character { display: inline-block; }
-html.seasons .about-copy > p:not(.about-role) { margin: 14px 0 0; font-size: clamp(14.5px, 1.08vw, 16.5px); line-height: 1.58; color: var(--ui-muted); }
-html.seasons .about-path { list-style: none; margin: 18px 0 0; padding: 0; }
-html.seasons .about-path li { display: grid; grid-template-columns: 92px 1fr; padding: 10px 0; border-top: 1px solid var(--ui-line); font-size: 15px; line-height: 1.4; }
-html.seasons .about-path span { grid-row: 1 / 3; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
-html.seasons .about-path em { font-style: normal; color: var(--ui-muted); }
-html.seasons .about-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
-html.seasons .about-awards { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-html.seasons .about-awards > * { padding: 12px 15px; border-radius: 15px; background: var(--ui-raised); color: var(--ui-text); text-decoration: none; line-height: 1.3; transition: background-color .3s ease; }
-html.seasons .about-awards a:hover { background: var(--season-soft); color: #17201c; }
-html.seasons .about-awards :is(strong, span) { display: block; }
-html.seasons .about-awards strong { font-size: 19px; letter-spacing: -.03em; color: var(--ui-accent); }
-html.seasons .about-awards a:hover strong { color: var(--season-accent); }
-html.seasons .about-awards span { font-size: 13.5px; font-weight: 600; }
+/* ------------------------------------------------------------- about: the story */
+html.seasons #main-content .story { width: min(56vw, 830px); padding: clamp(24px, 2.2vw, 36px); }
+.story-top { display: grid; grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); gap: clamp(22px, 2.4vw, 40px); }
+/* An arched garden window. */
+html.seasons .story .story-window { position: relative; width: 100%; max-width: none; height: 100%; min-height: 318px; margin: 0; overflow: hidden; border: 0; border-radius: 150px 150px 26px 26px; background: var(--season-soft) !important; }
+html.seasons[data-theme='dark'] .story .story-window { background: color-mix(in oklab, rgb(var(--season-night)), var(--season-glow) 34%) !important; }
+html.seasons .story-window::before { content: none; }
+html.seasons .story .story-window #selected-photo { position: absolute; z-index: 1; left: 50%; bottom: 0; width: auto; min-width: 100%; max-width: none; height: 88%; translate: -50% 0; object-fit: cover; object-position: 50% 0; }
+.story-window figcaption { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; display: grid; padding: 9px 10px; border-radius: 15px; background: rgb(var(--season-tint)); color: #2a2620; text-align: center; font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+[data-theme='dark'] .story-window figcaption { background: rgb(var(--season-night)); color: #fdf6e6; }
+.story-window figcaption > :not(.sr-only) { grid-area: 1 / 1; }
+.story-window .role-sizing { visibility: hidden; }
+.story-window br { display: none; }
+.story-window .role-character { display: inline-block; }
+.story-words p { margin: 12px 0 0; font-size: clamp(14.5px, 1.08vw, 16.5px); line-height: 1.6; color: var(--ui-muted); }
+.story-words .story-lead { margin-top: 6px; font-size: clamp(18px, 1.5vw, 23px); line-height: 1.32; font-weight: 650; color: var(--ui-text); text-wrap: balance; }
+.story-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+/* Achievements as pressed flowers. */
+.story-medals { display: flex; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
+.story-medals li { flex: 1; min-width: 0; }
+.story-medals :is(a, div) { display: flex; align-items: center; gap: 9px; color: var(--ui-text); text-decoration: none; font-size: 13px; font-weight: 650; line-height: 1.25; }
+.story-medals b { flex: none; display: grid; place-items: center; width: 50px; height: 50px; background: var(--ui-accent); color: var(--ui-on-accent); font: 400 16px/1 var(--display);
+  clip-path: polygon(50% 0, 61% 9%, 75% 7%, 80% 20%, 93% 25%, 91% 39%, 100% 50%, 91% 61%, 93% 75%, 80% 80%, 75% 93%, 61% 91%, 50% 100%, 39% 91%, 25% 93%, 20% 80%, 7% 75%, 9% 61%, 0 50%, 9% 39%, 7% 25%, 20% 20%, 25% 7%, 39% 9%); transition: rotate .7s var(--settle); }
+.story-medals iconify-icon { font-size: 21px; }
+.story-medals a:hover b { rotate: 30deg; }
+/* The journey: a seed, a sprout, a flower, along one line of soil. */
+.story-vine { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; }
+.story-vine li, .story-vine a { display: grid; align-content: start; color: var(--ui-text); text-decoration: none; }
+.story-vine li { position: relative; font-size: 13.5px; line-height: 1.35; }
+.story-vine li > span:not(.vine-node), .story-vine a > span:not(.vine-node), .story-vine time { color: var(--ui-muted); }
+.story-vine time { font-variant-numeric: tabular-nums; font-size: 13px; }
+.story-vine strong { margin-top: 9px; font: 400 17px/1.25 var(--display); }
+.vine-node { position: relative; display: flex; align-items: flex-end; height: 58px; border-bottom: 5px solid #a97a4a; }
+.vine-node::after { content: ''; position: absolute; right: -10px; bottom: -5px; width: 10px; height: 5px; background: #a97a4a; }
+.story-vine li:last-child .vine-node::after { content: none; }
+.vine-node svg { width: 58px; height: 58px; margin: 0 0 -1px -4px; overflow: visible; transform-origin: 50% 100%; transition: transform .7s var(--settle); }
+.story-vine li:hover svg { transform: scale(1.12) rotate(-3deg); }
+.vine-node svg .soil { fill: none; stroke: none; }
+.vine-node .seed { fill: #b27a42; translate: 0 13px; }
+.story-vine li:first-child .stem { translate: 0 13px; }
+.vine-node .stem { fill: none; stroke: #5b9a3a; stroke-width: 4; stroke-linecap: round; }
+.vine-node .leaf { fill: #5b9a3a; } .vine-node .two { fill: #7dbb4c; }
+.vine-node .petal { fill: #f08bb0; } .vine-node .eye { fill: #f7c343; }
 
-/* ------------------------------------------------------------- skills */
-html.seasons #skills .skills-frame { display: block !important; }
-html.seasons #skills .skills-lead { margin: 0 0 20px; padding: 0; }
-html.seasons #skills #skills-heading { margin: 0; }
-html.seasons #skills .skills-browser { min-height: 0; align-content: start; display: grid !important; grid-template-columns: 1fr !important; gap: 14px; width: 100%; max-width: none; margin: 0; }
-html.seasons #skills .skills-tabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; }
-html.seasons #skills .skills-tab { width: 100%; margin: 0; min-height: 52px; border-radius: 15px; }
-html.seasons #skills .skills-details { background: var(--ui-raised) !important; border: 0 !important; box-shadow: none !important; border-radius: 20px; min-height: 212px !important; height: auto !important; padding: 22px; width: auto; }
-html.seasons #skills .skills-details :is(h3, p) { color: var(--ui-text); }
-html.seasons #skills .skills-chips span { background: rgb(var(--season-tint)) !important; color: var(--ui-text) !important; border: 1px solid var(--ui-line) !important; box-shadow: none !important; }
-html.seasons[data-theme='dark'] #skills .skills-chips span { background: rgb(255 255 255 / .1) !important; }
-
-html.seasons #skills .skills-details h3 { font-size: clamp(24px, 2vw, 30px); margin-bottom: 8px; }
-html.seasons #skills .skills-details p { max-width: none; margin-bottom: 14px; font-size: 15.5px; line-height: 1.5; }
-html.seasons #skills .skills-chips { margin-top: 0; gap: 8px; }
+/* ------------------------------------------------------------- skills: the garden */
+html.seasons #main-content .garden { width: min(52vw, 780px); padding: clamp(22px, 2.1vw, 34px); }
+.garden-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.garden-head p { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 14.5px; font-weight: 600; color: var(--ui-muted); }
+.growing { width: 17px; height: 17px; color: #4f9a35; }
+[data-theme='dark'] .garden-head .growing { color: #a9d873; }
+.garden-beds { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.bed { padding: 15px 12px 13px; border-radius: 24px; background: var(--ui-raised); }
+html.seasons #main-content .bed h3 { margin: 0 6px 11px; font: 400 19px/1.2 var(--display); color: var(--ui-text); }
+.bed ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px 6px; margin: 0; padding: 0; list-style: none; }
+.bed li { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--ui-text); }
+/* Each icon rests on a leaf. */
+.skill-leaf { position: relative; display: grid; place-items: center; width: 62px; height: 58px; border-radius: 28px 9px 28px 9px; background: #fffdf5; border-bottom: 4px solid #dccfae; box-sizing: border-box; transition: transform .55s var(--settle), border-radius .55s var(--settle); }
+.skill-leaf img { width: 34px; height: 34px; object-fit: contain; }
+.bed li:hover .skill-leaf { transform: translateY(-5px) rotate(-5deg); border-radius: 9px 28px 9px 28px; }
+.skill-leaf .growing { position: absolute; right: -5px; top: -7px; width: 20px; height: 20px; }
+.is-growing .skill-leaf { border-bottom-color: #9ccb74; }
 
 /* ------------------------------------------------------------- projects */
 html.seasons #projects .projects-panel {
@@ -252,8 +288,9 @@ html.seasons #projects .project-sphere { border: 0; }
 }
 @media (min-width: 1081px) and (max-height: 760px) {
   html.seasons #main-content .stop:not(.season-title) > .stop-view { padding-top: 80px; padding-bottom: 18px; }
-  html.seasons #main-content .about-panel { zoom: .84; width: min(63vw, 880px); }
-  html.seasons #skills .skills-frame { zoom: .84; }
+  html.seasons #main-content .story { zoom: .8; width: min(70vw, 900px); }
+  html.seasons #main-content .garden { zoom: .82; width: min(62vw, 800px); }
+  .planter { height: 50px; }
   html.seasons #projects .projects-panel { padding-block: 18px; }
   html.seasons #projects .project-carousel { zoom: .72; }
   html.seasons #projects .project-sphere { min-height: 300px; height: calc(100svh - 255px); }
@@ -262,13 +299,12 @@ html.seasons #projects .project-sphere { border: 0; }
   .season-farewell .season-mail button { width: 46px; height: 46px; }
 }
 @media (max-width: 1080px) and (min-width: 768px) {
-  html.seasons #main-content .stop-panel, html.seasons #main-content .about-panel { width: 62vw; }
-  html.seasons #main-content .about-panel { grid-template-columns: 1fr; }
+  html.seasons #main-content :is(.story, .garden) { width: 80vw; }
   html.seasons #projects .projects-panel { width: 84vw; }
 }
 @media (max-width: 767px) {
-  html.seasons { --ui-surface: rgb(var(--season-tint) / .9); }
-  html.seasons[data-theme='dark'] { --ui-surface: rgb(13 22 42 / .88); }
+  
+  
   html.seasons #main-content .stop { min-height: 165svh; }
   html.seasons #main-content .stop-view { padding: 84px 14px 22px; align-items: flex-end; }
   html.seasons #main-content .stop-panel.stop-panel {
@@ -279,7 +315,7 @@ html.seasons #projects .project-sphere { border: 0; }
   .season-hello { font-size: min(13.6vw, 66px); }
   html.seasons #main-content .stop[data-stop='hero'] .stop-view { padding: 0 18px 26px; }
   .season-lockup { height: 44svh; }
-  .season-name { font-size: 26.5vw; }
+  .season-name { font-size: 20.8vw; }
   .season-role { max-width: 13em; font-size: 14.5px; }
   /* On phones the tree stays clear and the buttons sit in the grass, within reach of a thumb. */
   [data-stop='hero'] .season-buttons { margin-top: auto; }
@@ -290,14 +326,20 @@ html.seasons #projects .project-sphere { border: 0; }
   .season-mail { padding-left: 18px; }
   .season-mail a { font-size: min(5vw, 21px); }
   .season-mail button { width: 46px; height: 46px; margin-left: 11px; font-size: 18px; }
-  html.seasons #main-content .about-panel { grid-template-columns: 1fr; gap: 16px; }
-  html.seasons .about-panel .about-photo { height: 230px; min-height: 0; }
-  html.seasons .about-panel .about-photo #selected-photo { height: 138%; bottom: -46%; }
-  html.seasons .about-awards { gap: 7px; }
-  html.seasons .about-awards > * { padding: 10px; }
-  html.seasons .about-awards strong { font-size: 16px; }
-  html.seasons .about-awards span { font-size: 12px; }
-  html.seasons #skills .skills-tab { padding-inline: 12px; font-size: 13.5px; }
+  .planter { height: 56px; left: 16px; right: 16px; width: calc(100% - 32px); }
+  .story-top { grid-template-columns: 1fr; gap: 18px; }
+  html.seasons .story .story-window { height: 270px; min-height: 0; width: min(100%, 236px); margin: 0 auto; }
+  .story-window figcaption { left: 8px; right: 8px; font-size: 12.5px; white-space: nowrap; letter-spacing: -.01em; }
+  .garden-head { flex-direction: column; gap: 4px; }
+  .story-medals { gap: 8px; }
+  .story-medals :is(a, div) { flex-direction: column; text-align: center; font-size: 12.5px; }
+  .story-vine { grid-template-columns: 1fr; gap: 0; }
+  .story-vine li, .story-vine a { grid-template-columns: 66px 1fr; column-gap: 12px; }
+  .story-vine li:has(a) { display: block; }
+  .vine-node { grid-row: 1 / 4; height: 66px; margin-bottom: 14px; }
+  .vine-node::after { content: none; }
+  .story-vine strong { margin-top: 0; }
+  .garden-beds { grid-template-columns: 1fr; }
   html.seasons .projects-body { grid-template-columns: 1fr; }
   html.seasons #projects .project-sphere { height: 400px; }
   html.seasons #projects .project-carousel { zoom: 1; }
@@ -306,4 +348,5 @@ html.seasons #projects .project-sphere { border: 0; }
   html.seasons #main-content .stop-panel, html.seasons #main-content .stop.is-active > .stop-view > .stop-panel { transform: none; transition: opacity .3s ease; }
   .season-title :is(a, button), .season-title iconify-icon { transition: none !important; }
   #season-canvas { transition: none; }
+  .planter { animation: none; }
 }
