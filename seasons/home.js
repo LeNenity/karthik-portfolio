@@ -84,6 +84,11 @@ async function start() {
   const {SceneTitle} = await import('./SceneTitle.js');
   scene.title = new SceneTitle(scene, document.querySelector('.season-name'));
   window.treeScene = scene;
+  if (web) {
+    const {LanternFestival} = await import('./LanternFestival.js');
+    scene.festival = new LanternFestival(scene, web);
+    web.attach(scene, scene.festival, paint);
+  }
   scene.goTo(overlay.position, true);
   // The theme can change while the scene is loading.
   scene.night = scene.nightTarget = isDark() ? 1 : 0;
@@ -111,5 +116,5 @@ async function start() {
 }
 for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, opened);
 const lanterns = document.querySelector('.notes-projects');
-if (lanterns) window.lanternWeb = new LanternWeb(lanterns, reduced);
+const web = window.lanternWeb = lanterns && new LanternWeb(lanterns, reduced);
 start();

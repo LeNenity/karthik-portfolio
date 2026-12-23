@@ -4,7 +4,7 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DirectionalLight, DoubleSide, FogExp2,
   HemisphereLight, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh,
   MeshDepthMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, RGBADepthPacking, Scene,
-  ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer
+  ShaderMaterial, SphereGeometry, BackSide, Vector3, Vector4, WebGLRenderer
 } from './vendor/three.min.js';
 import {PLANTS, plantTexture} from './Plants.js';
 import {Seedling} from './Seedling.js';
@@ -281,7 +281,7 @@ const GROWTH = `
 const LEAF_VERTEX = `
   attribute vec3 aAt, aOut;
   attribute float aBorn;
-  uniform float uGrow, uTreeScale;
+  uniform float uGrow, uTreeScale, uRing;
   attribute vec4 aRandom;   // rank, tint, spin, size
   attribute vec2 aClump;    // clump seed, depth in crown
   uniform float uDensityA, uDensityB, uScaleA, uScaleB, uBlossomA, uBlossomB;
@@ -299,6 +299,8 @@ const LEAF_VERTEX = `
     float swap = 1. - abs(uBlossomA - uBlossomB) * .55 * pow(1. - abs(m * 2. - 1.), 2.);
     float size = aRandom.w * grown * mix(uScaleA, uScaleB, m) * swap;
     float open = clamp((uGrow - aBorn) / .13, 0., 1.);
+    // The lowest leaves draw back while lanterns hang among them.
+    size *= 1. - clamp(uRing * 2., 0., 1.) * step(1.4, aAt.y) * smoothstep(3.05, 2.6, aAt.y);
     // Leaves overshoot a touch as they burst open.
     size *= uTreeScale * open * (1. + sin(open * 3.1416) * .35);
     vec3 sway = wind(aAt, aClump.x) * .085 * (.4 + length(aAt.xz) * .2);
@@ -335,7 +337,8 @@ export class TreeScene {
       uTime: {value: 0}, uWind: {value: 1}, uMix: {value: 0}, uSweep: {value: MOTION.sweep},
       uSunDirection: {value: new Vector3()}, uKeyDirection: {value: new Vector3()},
       uKeyColor: {value: c()}, uAmbient: {value: c()}, uBounce: {value: c()},
-      uHorizon: {value: c()}, uFog: {value: .01}, uNight: {value: 0}, uGrow: {value: 1.2}, uTreeScale: {value: 1}
+      uHorizon: {value: c()}, uFog: {value: .01}, uNight: {value: 0}, uGrow: {value: 1.2}, uTreeScale: {value: 1},
+      uLamp: {value: new Vector4()}, uRing: {value: 0}
     };
     const random = seeded(20261);
     this.buildLights();
@@ -514,7 +517,7 @@ export class TreeScene {
       fragmentShader: `
         uniform sampler2D uMap; uniform vec3 uColorsA[3], uColorsB[3], uKeyDirection, uSunDirection, uKeyColor, uAmbient, uBounce, uHorizon;
         uniform float uFog, uNight, uVarietyA, uVarietyB, uBloomingA, uBloomingB;
-        uniform vec3 uBloomA[2], uBloomB[2];
+        uniform vec3 uBloomA[2], uBloomB[2]; uniform vec4 uLamp; uniform float uRing;
         varying vec2 vLeafUv, vClump; varying float vSeason, vDistance; varying vec3 vOut, vWorld; varying vec4 vRandom;
         void main() {
           vec4 t = texture2D(uMap, vLeafUv);
@@ -543,6 +546,11 @@ export class TreeScene {
           float through = pow(max(dot(-toEye, uSunDirection), 0.), 4.) * smoothstep(.5, 1., vClump.y);
           vec3 lamp = uAmbient * mix(.7, 1., n.y * .5 + .5) + uBounce * max(-n.y, 0.) * .5 + uKeyColor * light;
           col *= lamp;
+          // Lantern light from underneath: a pool around the nearest one, a wash from the ring.
+          vec3 toLamp = uLamp.xyz - vWorld;
+          float pool = uLamp.w * 1.35 / (.7 + dot(toLamp, toLamp) * .95);
+          float wash = uRing * smoothstep(3.9, 2.2, vWorld.y) * smoothstep(7.5, 4.5, length(vWorld.xz)) * .2;
+          col += mix(body, lit, .4) * vec3(1., .58, .26) * (pool + wash) * mix(.5, 1.1, detail);
           col = col / (1. + max(max(col.r, max(col.g, col.b)) - .72, 0.) * .85);
           col += lit * uKeyColor * through * .38;
           col = mix(uHorizon, col, exp(-uFog * uFog * vDistance * vDistance));
@@ -1062,6 +1070,7 @@ export class TreeScene {
     const raw = this.position - i, t = ease(raw);
     const a = STOPS[i], b = STOPS[i + 1];
     this.dusk = mix(a.dusk || 0, b.dusk || 0, t);
+    this.festival?.update(this.still ? 0 : delta);
     this.applySeason(SEASONS[a.season], SEASONS[b.season], t);
     this.applyCamera(a, b, t);
     this.shared.uTime.value = this.time;
@@ -1149,8 +1158,9 @@ export class TreeScene {
 
   applyCamera(a, b, t) {
     const m = this.mobile || this.width / this.height < .9;
-    if (this.still) { b = a = STOPS[0]; t = 0; }
-    const angle = mix(a.azimuth, b.azimuth, t) * RAD;
+    // Without motion the camera stays put, except to stand among the lanterns.
+    if (this.still) { const at = STOPS[Math.round(this.position)]; b = a = at.id === 'projects' ? at : STOPS[0]; t = 0; }
+    const angle = mix(a.azimuth, b.azimuth, t) * RAD + (this.festival?.orbit || 0);
     let distance = mix(a.distance, b.distance, t);
     // The camera swings a little wide between stops, like a crane move.
     distance += Math.sin(t * Math.PI) * 1.6 * (a === b ? 0 : 1);
@@ -1167,12 +1177,12 @@ export class TreeScene {
       this.camera.lookAt(0, mix(.36, a.look ?? CAMERA.lookHeight, away), 0);
     } else {
     this.camera.position.set(x, y, z);
-    this.camera.lookAt(0, m ? CAMERA.lookHeight : mix(a.look ?? CAMERA.lookHeight, b.look ?? CAMERA.lookHeight, t), 0);
+    this.camera.lookAt(0, m ? mix(a.mobileLook ?? CAMERA.lookHeight, b.mobileLook ?? CAMERA.lookHeight, t) : mix(a.look ?? CAMERA.lookHeight, b.look ?? CAMERA.lookHeight, t), 0);
     }
     this.sky.position.copy(this.camera.position);
     const shift = m ? CAMERA.mobile.tree : mix(a.tree, b.tree, t);
     this.camera.setViewOffset(this.width, this.height, -shift * this.width / 2,
-      m ? mix(a.mobileLift ?? CAMERA.mobile.lift, b.mobileLift ?? CAMERA.mobile.lift, t) * this.height * (this.opening ? this.opening.view : 1) : 0, this.width, this.height);
+      m ? mix(a.mobileLift ?? CAMERA.mobile.lift, b.mobileLift ?? CAMERA.mobile.lift, t) * this.height * (this.opening ? this.opening.view : 1) + (this.festival?.lift || 0) : 0, this.width, this.height);
 
     const sun = angle + Math.PI - mix(a.sun, b.sun, t) * RAD;
     this.shared.uSunDirection.value.set(Math.sin(sun), this.sunHeight, Math.cos(sun)).normalize();
@@ -1187,6 +1197,7 @@ export class TreeScene {
     this.title?.update(this.camera, this.canvas);
     if (this.frameCount++ % QUALITY[this.level].shadowEvery === 0 || this.still) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
+    this.onRender?.();
   }
 
   dispose() {

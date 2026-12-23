@@ -1,459 +1,373 @@
-// Projects as paper lanterns, tied by string to the tools they were made with. The web turns
-// in 3D but is painted on a flat canvas; every lantern and tool is a real link or button on top.
+// Which project faces you, what its note says, and the strings that tie it to its tools and
+// to other projects. The lanterns themselves hang in the 3D scene (LanternFestival.js).
 import {PROJECTS as ALL, TOOL_ICONS} from './projects.js';
 
-// The web stays readable up to about this many. Later entries live on the all-projects page.
+// The ring stays readable up to about this many. Later entries live on the all-projects page.
 const PROJECTS = ALL.slice(0, 14);
-
-const TAU = Math.PI * 2, EYE = 3.5;
+const TAU = Math.PI * 2, STEP = TAU / PROJECTS.length;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t * t * (3 - 2 * t);
-const LEAF_COLORS = ['#ffb03b', '#ff7f3a', '#f2593c', '#ffd15c'];
+const wrap = i => (i % PROJECTS.length + PROJECTS.length) % PROJECTS.length;
+const usedBy = tool => PROJECTS.flatMap((project, i) => project.tools.includes(tool) ? [i] : []);
 
-function surface(w, h) {
+function sprite(size, paint) {
   const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  return [canvas, canvas.getContext('2d')];
-}
-
-function halo(color) {
-  const [canvas, c] = surface(128, 128), g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, color + 'cc'); g.addColorStop(.25, color + '66'); g.addColorStop(.6, color + '1c'); g.addColorStop(1, color + '00');
-  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  canvas.width = canvas.height = size;
+  paint(canvas.getContext('2d'), size);
   return canvas;
 }
-
-// One lantern, painted once at 3× and stamped every frame. 60 × 84 units, centred on the paper.
-const SHAPES = {round: [25, 22, .5], tall: [18, 27, .32], drum: [23, 20, .16]};
-function lantern({shape, color, mark}) {
-  const S = 3, [canvas, c] = surface(64 * S, 96 * S), [rx, ry, curve] = SHAPES[shape];
-  c.scale(S, S); c.translate(32, 44);
-  const body = new Path2D(), n = 28, half = y => rx * (curve > .4 ? Math.sqrt(1 - (y * .93) ** 2) : 1 - curve * Math.pow(Math.abs(y), 3));
-  for (let i = 0; i <= n; i++) { const y = i / n * 2 - 1; body.lineTo(half(y), y * ry); }
-  for (let i = n; i >= 0; i--) { const y = i / n * 2 - 1; body.lineTo(-half(y), y * ry); }
-  body.closePath();
-  c.fillStyle = color; c.fill(body);
-  c.save(); c.clip(body);
-  const light = c.createRadialGradient(0, 3, 0, 0, 3, Math.max(rx, ry) * 1.15);
-  light.addColorStop(0, '#fffbe6'); light.addColorStop(.42, 'rgba(255,240,190,.75)'); light.addColorStop(.8, 'rgba(255,205,120,.12)'); light.addColorStop(1, 'rgba(110,30,10,.4)');
-  c.fillStyle = light; c.fillRect(-32, -44, 64, 96);
-  // Bamboo ribs under the paper.
-  c.strokeStyle = 'rgba(130,52,14,.34)'; c.lineWidth = .8;
-  const ribs = Math.round(ry / 3.6);
-  for (let i = 1; i < ribs; i++) {
-    const y = i / ribs * 2 - 1, w = half(y);
-    c.beginPath(); c.ellipse(0, y * ry - 1.5, w, 2.6, 0, 0, Math.PI); c.stroke();
-  }
-  c.restore();
-  const cap = half(1) * .86 + 2;
-  c.fillStyle = '#4a2412';
-  for (const y of [-ry - 3, ry - 1]) { c.beginPath(); c.roundRect(-cap, y, cap * 2, 4.2, 1.6); c.fill(); }
-  c.fillStyle = 'rgba(255,214,150,.35)'; c.fillRect(-cap + 1.5, -ry - 2.4, cap * 2 - 3, .9);
-  // Tassel.
-  c.strokeStyle = '#b8321f'; c.lineCap = 'round'; c.lineWidth = 1.3;
-  for (const x of [-2.2, 0, 2.2]) { c.beginPath(); c.moveTo(0, ry + 3); c.lineTo(x, ry + 13 - Math.abs(x)); c.stroke(); }
-  // The painted mark, brushed on in ink.
-  c.save(); c.translate(-12.5, -12); c.scale(1.04, 1.04);
-  c.strokeStyle = '#5c2208'; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke(new Path2D(mark));
-  c.restore();
-  return canvas;
-}
-
-function leaf(color) {
-  const [canvas, c] = surface(72, 72);
-  c.translate(36, 36); c.scale(1.5, 1.5);
+const glowSprite = () => sprite(96, (c, s) => {
+  const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  g.addColorStop(0, 'rgba(255,214,130,.9)'); g.addColorStop(.25, 'rgba(255,170,70,.42)'); g.addColorStop(1, 'rgba(255,140,40,0)');
+  c.fillStyle = g; c.fillRect(0, 0, s, s);
+});
+const leafSprite = color => sprite(96, c => {
+  c.translate(48, 46); c.scale(2.1, 2.1);
   c.fillStyle = color; c.beginPath(); c.moveTo(0, -20);
   c.bezierCurveTo(13, -12, 14, 6, 0, 16); c.bezierCurveTo(-14, 6, -13, -12, 0, -20); c.fill();
-  c.strokeStyle = 'rgba(110,34,8,.6)'; c.lineWidth = 1.5; c.lineCap = 'round';
+  c.strokeStyle = 'rgba(110,34,8,.65)'; c.lineWidth = 1.5; c.lineCap = 'round';
   c.beginPath(); c.moveTo(0, -14); c.lineTo(0, 21);
   for (const y of [-6, 1, 8]) { c.moveTo(-6, y - 5); c.lineTo(0, y); c.lineTo(6, y - 5); }
   c.stroke();
-  return canvas;
-}
-
-/** Places everything on a loose sphere: lanterns outside, shared tools further in. */
-function weave() {
-  const nodes = PROJECTS.map((project, i) => {
-    const y = 1 - (i + .5) / PROJECTS.length * 2, a = i * 2.39996, r = Math.sqrt(1 - y * y);
-    return {project, name: project.short || project.name, size: 1, out: .9, p: [Math.cos(a) * r * .9, y * .8, Math.sin(a) * r * .9]};
-  });
-  const tools = new Map();
-  PROJECTS.forEach((project, i) => project.tools.forEach(tool => tools.set(tool, [...tools.get(tool) || [], i])));
-  let k = 0;
-  for (const [name, uses] of tools) {
-    const p = [0, 1, 2].map(axis => uses.reduce((sum, i) => sum + nodes[i].p[axis], 0) / uses.length + Math.sin(++k * 12.9898) * .3);
-    nodes.push({tool: name, name, uses, size: uses.length > 1 ? 1.25 : 1, out: uses.length > 3 ? .3 : uses.length > 1 ? .72 : 1.12, p});
-  }
-  // With more projects each tool tugs less, or the lanterns would bunch together.
-  const pull = Math.min(1, 7 / PROJECTS.length) ** 2;
-  const links = nodes.flatMap((node, j) => node.uses ? node.uses.map(i => [i, j]) : []);
-  // A short, repeatable settling: push everything apart, pull tied things together.
-  for (let step = 0; step < 260; step++) {
-    const force = nodes.map(() => [0, 0, 0]), cool = .05 * (1 - step / 300);
-    for (let i = 0; i < nodes.length; i++) for (let j = 0; j < i; j++) {
-      const a = nodes[i], b = nodes[j], d = a.p.map((v, n) => v - b.p[n]), l = Math.hypot(...d) + .02, f = (a.project && b.project ? .5 + Math.max(0, PROJECTS.length - 7) * .09 : .13) / (l * l) / l;
-      d.forEach((v, n) => { force[i][n] += v * f; force[j][n] -= v * f; });
-    }
-    for (const [i, j] of links) {
-      const d = nodes[i].p.map((v, n) => nodes[j].p[n] - v), l = Math.hypot(...d), f = (l - .5) * (nodes[j].uses.length > 1 ? .7 : 2.4) / l;
-      d.forEach((v, n) => { force[i][n] += v * f * .3 * pull; force[j][n] -= v * f; });
-    }
-    const middle = [0, 1, 2].map(n => PROJECTS.length > 7 ? nodes.slice(0, PROJECTS.length).reduce((sum, node) => sum + node.p[n], 0) / PROJECTS.length : 0);
-    nodes.forEach((node, i) => {
-      if (node.project) node.p = node.p.map((v, n) => v - middle[n] * .5);
-      node.p = node.p.map((v, n) => v + clamp(force[i][n], -3, 3) * cool);
-      const l = Math.hypot(...node.p) || 1;
-      node.p = node.p.map(v => v * (1 + (node.out / l - 1) * .25));
-    });
-  }
-  return {nodes, links};
-}
+});
 
 export class LanternWeb {
   constructor(panel, reduced) {
     this.panel = panel;
     this.reduced = reduced;
+    this.projects = PROJECTS;
     this.web = panel.querySelector('.lantern-web');
     this.canvas = this.web.querySelector('canvas');
     this.c = this.canvas.getContext('2d');
     this.note = panel.querySelector('.lantern-note');
     this.status = panel.querySelector('.lantern-status');
-    Object.assign(this, weave());
-    // Lanterns shrink a little as projects are added, so the web never feels packed.
-    this.crowd = clamp(Math.pow(8 / PROJECTS.length, .4), .62, 1);
-    this.yaw = .4; this.pitch = -.12; this.spin = 0; this.tip = 0; this.time = 0; this.open = 0; this.frame = 0; this.focus = 1;
-    this.embers = Array.from({length: 80}, (_, i) => {
-      const y = ((i * .754877) % 1) * 2 - 1, a = i * 2.39996, r = 1.15 + (i * .618034 % 1) * .75;
-      return [Math.cos(a) * Math.sqrt(1 - y * y) * r, y * r * .85, Math.sin(a) * Math.sqrt(1 - y * y) * r, i * 1.7];
-    });
-    this.halo = halo('#ffb054');
-    this.leaves = LEAF_COLORS.map(leaf);
-    for (const extra of this.web.querySelectorAll('.web-lantern')) if (!PROJECTS.some(p => p.slug === extra.dataset.project)) extra.remove();
+    this.count = panel.querySelector('.web-steps span');
+    this.turn = this.goal = this.speed = this.time = this.reveal = 0;
+    this.index = 0; this.tool = null; this.hover = -1; this.sparks = [];
+    this.glow = glowSprite();
+    this.leaves = ['#ffb03b', '#ff7f3a', '#f2593c', '#ffd15c'].map(leafSprite);
     this.build();
-    this.select(this.nodes[0], false);
+    this.write();
     this.listen();
     this.resize();
-    // The first one is only a suggestion, so the web keeps turning until someone picks.
-    this.chosen = false;
+  }
+
+  /** Called once the 3D scene is up. Until then the projects are a plain list of links. */
+  attach(tree, festival, paint) {
+    Object.assign(this, {tree, festival, paint});
+    this.web.classList.add('is-ready');
+    tree.onRender = () => this.draw();
+    this.resize();
   }
 
   build() {
-    this.nodes.forEach((node, i) => {
-      if (node.project) {
-        node.art = lantern(node.project);
-        node.halo = halo(node.project.color);
-        node.el = this.web.querySelector(`[data-project="${node.project.slug}"]`);
-        if (!node.el) {
-          // Not listed in index.html yet: add its link here.
-          node.el = document.createElement('a');
-          node.el.className = 'web-lantern';
-          node.el.dataset.project = node.project.slug;
-          node.el.href = node.project.slug + '.html';
-          node.el.append(document.createElement('span'));
-          node.el.firstChild.textContent = node.name;
-          this.web.append(node.el);
-        }
-      } else {
-        node.art = this.leaves[i % this.leaves.length];
-        node.el = document.createElement('button');
-        node.el.type = 'button';
-        node.el.className = 'web-tool';
-        node.el.innerHTML = `<span>${node.name}</span>`;
-        node.el.setAttribute('aria-label', `${node.name}, used in ${node.uses.length} ${node.uses.length > 1 ? 'projects' : 'project'}`);
-        this.web.append(node.el);
+    for (const extra of this.web.querySelectorAll('.web-lantern')) if (!PROJECTS.some(p => p.slug === extra.dataset.project)) extra.remove();
+    this.links = PROJECTS.map((project, i) => {
+      let el = this.web.querySelector(`[data-project="${project.slug}"]`);
+      if (!el) {
+        // Not listed in index.html yet: add its link here.
+        el = document.createElement('a');
+        el.className = 'web-lantern'; el.dataset.project = project.slug; el.href = project.slug + '.html';
+        el.append(document.createElement('span'));
+        el.firstChild.textContent = project.short || project.name;
+        this.web.append(el);
       }
-      node.el.draggable = false;
-      node.el.addEventListener('click', event => {
+      el.draggable = false;
+      el.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         if (this.dragged) return event.preventDefault();
-        // A second tap on the open lantern follows its link.
-        if (node.project && node === this.selected && this.chosen) return;
+        // A second tap on the lantern in front follows its link.
+        if (i === this.index && !this.tool) return;
         event.preventDefault();
-        this.select(node);
+        this.select(i);
       });
-      node.el.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && !this.drag) this.point(node); });
-      node.el.addEventListener('pointerleave', () => this.point(null));
-      node.el.addEventListener('focus', () => { if (node.el.matches(':focus-visible')) this.turnTo(node); });
+      el.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && !this.drag) this.hover = i; });
+      el.addEventListener('pointerleave', () => { if (this.hover === i) this.hover = -1; });
+      return {el, label: el.querySelector('span')};
     });
-    this.web.classList.add('is-ready');
+    this.tools = new Map();
+    for (const name of new Set(PROJECTS.flatMap(project => project.tools))) {
+      const el = document.createElement('button'), uses = usedBy(name);
+      el.type = 'button'; el.className = 'web-tool'; el.hidden = true;
+      el.innerHTML = `<span>${name}</span>`;
+      el.setAttribute('aria-label', `${name}, used in ${uses.length} ${uses.length > 1 ? 'projects' : 'project'}`);
+      el.addEventListener('click', () => { if (!this.dragged) this.pick(this.tool === name ? null : name); });
+      el.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') this.over = name; });
+      el.addEventListener('pointerleave', () => { if (this.over === name) this.over = null; });
+      this.web.append(el);
+      this.tools.set(name, {name, el, label: el.firstChild, uses, leaf: this.leaves[this.tools.size % 4]});
+    }
   }
 
   listen() {
     const {web} = this;
     web.addEventListener('pointerdown', event => {
-      if (event.button) return;
+      if (event.button || !this.festival) return;
       this.dragged = false;
-      this.drag = {x: event.clientX, y: event.clientY, from: event.clientX, at: performance.now(), touch: event.pointerType === 'touch', id: event.pointerId};
-      this.spin = 0;
+      this.drag = {x: event.clientX, from: event.clientX, y: event.clientY, at: performance.now(), id: event.pointerId};
     });
     web.addEventListener('pointermove', event => {
       const d = this.drag;
       if (!d || d.id !== event.pointerId) return;
-      const dx = event.clientX - d.x, dy = event.clientY - d.y, now = performance.now();
       if (!this.dragged) {
-        if (Math.abs(event.clientX - d.from) < 6 && Math.abs(dy) < 6) return;
+        if (Math.abs(event.clientX - d.from) < 7) return;
         this.dragged = true;
-        this.turn = null;
+        this.hover = -1;
         web.setPointerCapture(event.pointerId);
         web.classList.add('is-dragging');
       }
-      const reach = this.radius * .85;
-      this.yaw += dx / reach;
-      // On a phone an up-down swipe belongs to the page.
-      if (!d.touch) this.pitch = clamp(this.pitch + dy / reach, -.75, .75);
-      this.spin = this.spin * .6 + dx / reach / Math.max(8, now - d.at) * 400;
-      Object.assign(d, {x: event.clientX, y: event.clientY, at: now});
-      this.wake();
+      const now = performance.now(), by = -(event.clientX - d.x) / this.pull;
+      this.turn += by;
+      this.speed = this.speed * .5 + by / Math.max(8, now - d.at) * 500;
+      Object.assign(d, {x: event.clientX, at: now});
+      if (this.reduced.matches) this.paint();
     });
     const end = event => {
       if (!this.drag || event.pointerId !== this.drag.id) return;
-      if (performance.now() - this.drag.at > 90 || this.reduced.matches) this.spin = 0;
-      this.spin = clamp(this.spin, -7, 7);
+      if (performance.now() - this.drag.at > 90) this.speed = 0;
       this.drag = null;
-      if (this.dragged) this.free = true;
       web.classList.remove('is-dragging');
-      setTimeout(() => { this.dragged = false; });
-      this.wake();
+      if (this.dragged) {
+        // Always come to rest on a project.
+        this.speed = clamp(this.speed, -6, 6);
+        const slot = Math.round((this.turn + this.speed * .3) / STEP);
+        this.go(slot);
+        setTimeout(() => { this.dragged = false; });
+      }
     };
     for (const type of ['pointerup', 'pointercancel']) web.addEventListener(type, end);
-    new ResizeObserver(() => this.resize()).observe(web);
-    new IntersectionObserver(([entry]) => { this.visible = entry.isIntersecting; this.wake(); }).observe(web);
-    this.panel.closest('.stop').addEventListener('stop-active', () => { this.lit = true; this.wake(); });
-    if (this.panel.closest('.stop').classList.contains('is-active')) this.lit = true;
-    document.addEventListener('visibilitychange', () => this.wake());
-    this.reduced.addEventListener('change', () => this.wake());
-    this.note.addEventListener('click', event => {
-      const pick = event.target.closest('[data-pick]');
-      if (pick) this.select(this.nodes.find(node => node.name === pick.dataset.pick));
+    this.panel.addEventListener('keydown', event => {
+      const by = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+      if (!by || !event.target.closest('.lantern-web, .web-steps')) return;
+      event.preventDefault();
+      this.next(by);
     });
+    for (const button of this.panel.querySelectorAll('[data-step]')) button.addEventListener('click', () => this.next(Number(button.dataset.step)));
+    this.note.addEventListener('click', event => {
+      const button = event.target.closest('[data-pick]');
+      if (!button) return;
+      const at = PROJECTS.findIndex(p => p.slug === button.dataset.pick);
+      if (at < 0) this.pick(button.dataset.pick); else this.select(at);
+    });
+    new ResizeObserver(() => this.resize()).observe(web);
   }
 
   resize() {
-    const {web} = this, w = web.clientWidth, h = web.clientHeight;
-    if (!w || !h) return;
-    const ratio = Math.min(devicePixelRatio || 1, w < 600 ? 2 : 1.5);
-    this.width = w; this.height = h; this.ratio = ratio;
+    const w = this.web.clientWidth, h = this.web.clientHeight, ratio = Math.min(devicePixelRatio || 1, w < 600 ? 2 : 1.5);
+    if (!w) return;
+    Object.assign(this, {width: w, height: h, ratio, small: w < 600, pull: w < 600 ? 210 : 430});
     this.canvas.width = Math.round(w * ratio); this.canvas.height = Math.round(h * ratio);
-    this.small = w < 600;
-    // Wider than it is tall, to use the room beside the note.
-    this.radius = this.small ? w * .37 : Math.min(w * .39, h * .56);
-    this.rise = Math.min(this.radius * 1.12, h * (this.small ? .35 : .345));
-    this.scale = clamp(Math.sqrt(this.radius * this.rise) / 255, .62, 1.35) * this.crowd;
-    for (const node of this.nodes) { const label = node.el.querySelector('span'); node.w = label.offsetWidth; node.h = label.offsetHeight; }
-    this.draw();
-    this.wake();
+    for (const item of [...this.links, ...this.tools.values()]) { item.w = 0; }
   }
 
-  /** The nodes tied to this one, itself included. */
-  family(node) {
-    const set = new Set([node]);
-    for (const [i, j] of this.links) {
-      if (this.nodes[i] === node) set.add(this.nodes[j]);
-      if (this.nodes[j] === node) set.add(this.nodes[i]);
+  next(by) { this.go(Math.round(this.goal / STEP) + by); }
+
+  /** The short way round to a project. */
+  select(i) {
+    const slot = Math.round(this.goal / STEP);
+    let by = wrap(i - slot);
+    if (by > PROJECTS.length / 2) by -= PROJECTS.length;
+    this.go(slot + by);
+  }
+
+  go(slot) {
+    const before = this.index, tool = this.tool;
+    this.goal = slot * STEP;
+    this.index = wrap(slot);
+    this.tool = null;
+    if (this.reduced.matches) { this.turn = this.goal; this.speed = 0; }
+    if (this.index !== before) { this.reveal = this.reduced.matches ? 1 : 0; this.burst = true; }
+    if (this.index !== before || tool) {
+      this.write();
+      const p = PROJECTS[this.index];
+      this.status.textContent = `${p.name}. ${p.summary}`;
     }
-    return set;
+    this.refresh();
   }
 
-  point(node) {
-    this.hover = node;
-    this.lead = node || this.selected;
-    this.near = this.family(this.lead);
-    this.wake();
+  pick(tool) {
+    this.tool = tool;
+    this.write();
+    if (tool) this.status.textContent = `${tool}, used in ${usedBy(tool).map(i => PROJECTS[i].name).join(', ')}`;
+    this.refresh();
   }
 
-  turnTo(node) {
-    const [x, y, z] = node.p, flat = Math.hypot(x, z);
-    let yaw = (flat < .12 ? this.yaw : -Math.atan2(x, z)) - this.yaw;
-    yaw -= Math.round(yaw / TAU) * TAU;
-    const pitch = clamp(Math.atan2(y, flat) * .55, -.5, .5) - this.pitch;
-    this.spin = 0;
-    if (this.reduced.matches) { this.yaw += yaw; this.pitch += pitch; this.draw(); return; }
-    this.turn = {yaw, pitch, from: [this.yaw, this.pitch], at: 0};
-    this.wake();
+  refresh() { if (this.reduced.matches) this.paint?.(); }
+
+  /** How brightly a lantern burns, 0 … 1. */
+  level(i) {
+    const tool = this.tool || this.over;
+    if (tool && this.tools.get(tool).el.hidden === false) return this.tools.get(tool).uses.includes(i) ? 1 : .16;
+    return i === this.index || i === this.hover ? 1 : .66;
   }
 
-  select(node, move = true) {
-    this.selected?.el.removeAttribute('aria-current');
-    this.selected = node;
-    this.chosen = true;
-    this.free = false;
-    node.el.setAttribute('aria-current', 'true');
-    this.flash = 1;
-    this.point(node);
-    this.write(node);
-    if (move) {
-      this.turnTo(node);
-      this.status.textContent = node.project ? `${node.project.name}. ${node.project.summary}` : `${node.name}, used in ${node.uses.map(i => PROJECTS[i].name).join(', ')}`;
-    }
-  }
-
-  write(node) {
-    const {note} = this, p = node.project, text = (selector, value) => { note.querySelector(selector).textContent = value; };
+  write() {
+    const {note, tool} = this, p = tool ? null : PROJECTS[this.index], uses = tool ? usedBy(tool) : [];
+    const text = (selector, value) => { note.querySelector(selector).textContent = value; };
+    this.links.forEach(({el}, i) => i === this.index ? el.setAttribute('aria-current', 'true') : el.removeAttribute('aria-current'));
+    this.count.textContent = `${this.index + 1} of ${PROJECTS.length}`;
     note.classList.toggle('is-tool', !p);
     note.style.setProperty('--ink', p ? p.ink : '#a5441a');
-    text('h3', p ? p.name : node.name);
-    text('.note-kind', p ? p.kind : `Used in ${node.uses.length} ${node.uses.length > 1 ? 'projects' : 'project'}`);
+    text('h3', p ? p.name : tool);
+    text('.note-kind', p ? p.kind : `Used in ${uses.length} ${uses.length > 1 ? 'projects' : 'project'}`);
     text('.note-text', p ? p.summary : '');
-    const list = note.querySelector('.note-ties');
-    list.replaceChildren(...(p ? p.tools : node.uses.map(i => PROJECTS[i].short || PROJECTS[i].name)).map(name => {
-      const li = document.createElement('li'), pick = document.createElement('button');
-      pick.type = 'button'; pick.dataset.pick = name; pick.textContent = name;
-      li.append(pick);
+    note.querySelector('.note-ties').replaceChildren(...(p ? p.tools.map(name => [name, name]) : uses.map(i => [PROJECTS[i].slug, PROJECTS[i].short || PROJECTS[i].name])).map(([key, name]) => {
+      const li = document.createElement('li'), button = document.createElement('button');
+      button.type = 'button'; button.dataset.pick = key; button.textContent = name;
+      li.append(button);
       return li;
     }));
-    const photo = note.querySelector('.note-photo img'), icon = note.querySelector('.note-icon');
     if (p) {
+      const photo = note.querySelector('.note-photo img'), open = note.querySelector('.note-open');
       photo.onerror = p.fallback ? () => { photo.onerror = null; photo.src = p.fallback; } : null;
       if (photo.getAttribute('src') !== p.image) photo.src = p.image;
       photo.alt = p.alt;
-      const open = note.querySelector('.note-open');
       open.href = p.slug + '.html';
       open.setAttribute('aria-label', `Open the ${p.name} project`);
     } else {
-      icon.hidden = !TOOL_ICONS[node.name];
-      if (!icon.hidden) icon.querySelector('img').src = `assets/skills/${TOOL_ICONS[node.name]}.svg`;
+      const icon = note.querySelector('.note-icon');
+      icon.hidden = !TOOL_ICONS[tool];
+      if (!icon.hidden) icon.querySelector('img').src = `assets/skills/${TOOL_ICONS[tool]}.svg`;
     }
-    if (this.lit && !this.reduced.matches) note.querySelector('.note-sheet').animate([{rotate: '5deg', translate: '26px 22px', opacity: .2}, {rotate: '0deg', translate: '0 0', opacity: 1}], {duration: 520, easing: 'cubic-bezier(.2, 1.3, .4, 1)'});
+    if (this.festival && !this.reduced.matches) note.querySelector('.note-sheet').animate([{rotate: '5deg', translate: '26px 22px', opacity: .2}, {rotate: '0deg', translate: '0 0', opacity: 1}], {duration: 520, easing: 'cubic-bezier(.2, 1.3, .4, 1)'});
   }
 
-  wake() {
-    if (this.frame || document.hidden || !this.visible) return;
-    if (this.reduced.matches) { this.open = 1; this.draw(); return; }
-    this.last = performance.now();
-    this.frame = requestAnimationFrame(now => this.tick(now));
-  }
-
-  tick(now) {
-    this.frame = 0;
-    if (document.hidden || !this.visible || this.reduced.matches) return;
-    this.step(Math.min(.05, (now - this.last) / 1000));
-    this.last = now;
-    this.draw();
-    this.frame = requestAnimationFrame(next => this.tick(next));
-  }
-
-  step(dt) {
-    this.time += dt;
-    if (this.lit) this.open = Math.min(1, this.open + dt / 2.1);
-    this.flash = Math.max(0, (this.flash || 0) - dt / .9);
-    const t = this.turn;
-    if (t) {
-      t.at = Math.min(1, t.at + dt / 1.15);
-      const k = 1 - Math.pow(1 - t.at, 4);
-      this.yaw = t.from[0] + t.yaw * k;
-      this.pitch = t.from[1] + t.pitch * k;
-      if (t.at === 1) this.turn = null;
-      return;
+  /** Advances the turn; returns its speed so the lanterns can swing with it. */
+  step(delta, near) {
+    this.near = near;
+    if (!near) this.shift = 0;
+    this.time += delta;
+    if (!this.drag || !this.dragged) {
+      // A soft spring, so it leans past the project slightly and settles.
+      for (let left = Math.min(delta, .1); left > 0; left -= .012) {
+        const dt = Math.min(left, .012);
+        this.speed += ((this.goal - this.turn) * 21 - this.speed * 7) * dt;
+        this.turn += this.speed * dt;
+      }
     }
-    if (this.drag) return;
-    this.yaw += this.spin * dt;
-    this.spin *= Math.exp(-dt * 1.9);
-    // Drift on until something is picked; pointing at a lantern holds the web still.
-    const drift = (!this.chosen || this.free) && !this.hover ? .13 : 0;
-    this.tip += (drift - this.tip) * (1 - Math.exp(-dt * 3));
-    this.yaw += this.tip * dt;
-  }
-
-  project([x, y, z]) {
-    const [sy, cy, sp, cp] = this.turned, x1 = x * cy + z * sy, z1 = z * cy - x * sy, y1 = y * cp - z1 * sp, z2 = z1 * cp + y * sp;
-    const k = EYE / (EYE - z2);
-    return [this.width / 2 + x1 * k * this.radius, this.height * (this.small ? .47 : .485) - y1 * k * this.rise, z2, k];
+    const settled = Math.abs(this.goal - this.turn) < STEP * .45 && !this.dragged && near > .9;
+    this.reveal = clamp(this.reveal + (settled ? delta / 1.1 : -delta / .3));
+    return this.speed;
   }
 
   draw() {
-    const {c, nodes, near, lead, time} = this;
-    if (!this.width) return;
-    const sway = this.reduced.matches ? 0 : 1, yaw = this.yaw + (this.chosen && !this.free ? Math.sin(time * .5) * .05 * sway : 0);
-    this.turned = [Math.sin(yaw), Math.cos(yaw), Math.sin(this.pitch), Math.cos(this.pitch)];
+    const on = this.near > .35, {c} = this;
+    if (!on && !this.wasOn) return;
+    this.wasOn = on;
     c.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     c.clearRect(0, 0, this.width, this.height);
-    nodes.forEach((node, i) => {
-      // They unfurl from the middle, one after another.
-      const o = ease(clamp(this.open * 1.9 - (node.project ? i * .1 : .45 + i % 9 * .05))), bob = Math.sin(time * 1.1 + i * 2.1) * .014 * sway;
-      const [x, y, z, k] = this.project([node.p[0] * o, node.p[1] * o + bob, node.p[2] * o]);
-      node.x = x; node.y = y; node.z = z; node.k = k; node.o = o;
-      node.light = clamp(.32 + (z + 1) * .36, .3, 1) * o;
-      node.on = near.has(node);
+    if (!on) { for (const item of [...this.links, ...this.tools.values()]) this.name(item, false); return; }
+    const box = this.web.getBoundingClientRect();
+    // On phones a long note scrolls this area up. The scene is told, so the lanterns go with it.
+    this.shift = clamp(this.web.offsetTop + this.panel.offsetTop - box.top, 0, innerHeight * .4);
+    const time = this.time, moving = this.reduced.matches ? 0 : 1;
+    const lamps = this.festival.locate().map(l => ({...l.screen, x: l.screen.x - box.left, y: l.screen.y - box.top}));
+    const lead = lamps[this.index], unit = clamp(lead.unit * lead.half * 1.35, 56, 118), show = this.reduced.matches ? 1 : this.reveal;
+    if (this.burst && show > .02) { this.burst = false; if (moving) this.spark(lead); }
+
+    // The front project's tools hang either side of it, like the branches of a small tree.
+    const names = PROJECTS[this.index].tools, left = Math.ceil(names.length / 2), active = this.tool || this.over;
+    const reach = this.small ? Math.min(unit * 1.55, lead.x - 74, this.width - lead.x - 74) : unit * 1.95;
+    const ties = names.map((name, i) => {
+      const side = i < left ? -1 : 1, many = side < 0 ? left : names.length - left, k = side < 0 ? i : i - left;
+      const v = many === 1 ? .1 : k / (many - 1) * 2 - 1, o = ease(clamp(show * 1.9 - i * .14));
+      const x = lead.x + side * reach * (1 - v * v * .16) * (.35 + .65 * o), y = lead.y + (v * .92 + .06) * unit * (.35 + .65 * o) + Math.sin(time * 1.2 + i * 1.8) * 2.5 * moving;
+      return {...this.tools.get(name), x, y, o, side};
     });
 
-    c.globalCompositeOperation = 'lighter';
-    for (const e of this.embers) {
-      const [x, y, z, k] = this.project(e), a = this.open * (.16 + .5 * Math.max(0, Math.sin(time * .9 + e[3])) ** 2) * clamp(.5 + z * .3);
-      if (a < .03) continue;
-      const s = 9 * k * this.scale;
-      c.globalAlpha = a; c.drawImage(this.halo, x - s, y - s, s * 2, s * 2);
-      c.fillStyle = '#fff0c4'; c.fillRect(x - .9, y - .9, 1.8, 1.8);
-    }
-
-    // Strings hang a little, like fairy lights.
-    c.globalCompositeOperation = 'source-over';
     c.lineCap = 'round';
-    for (const [i, j] of this.links) {
-      const a = nodes[i], b = nodes[j], tied = a === lead || b === lead, o = Math.min(a.o, b.o);
-      if (o < .02) continue;
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + Math.hypot(a.x - b.x, a.y - b.y) * .16 + 6;
-      c.globalAlpha = o * (tied ? 1 : .2 + .42 * clamp((a.z + b.z) / 2 * .5 + .5));
-      c.strokeStyle = tied ? '#ffe2a6' : '#ffe9cb';
-      c.lineWidth = tied ? 2.1 : 1.2;
-      c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(mx, my, b.x, b.y); c.stroke();
-      if (!tied) continue;
-      const from = a === lead ? a : b, to = from === a ? b : a;
-      c.globalCompositeOperation = 'lighter';
-      for (let n = 0; n < 3; n++) {
-        const t = ((time * .42 + n / 3 + i * .13 + j * .07) % 1), u = 1 - t;
-        const x = u * u * from.x + 2 * u * t * mx + t * t * to.x, y = u * u * from.y + 2 * u * t * my + t * t * to.y, s = 9 * this.scale;
-        c.globalAlpha = Math.sin(t * Math.PI) * o;
-        c.drawImage(this.halo, x - s, y - s, s * 2, s * 2);
-        c.fillStyle = '#fffbe0'; c.beginPath(); c.arc(x, y, 1.9, 0, TAU); c.fill();
-      }
-      c.globalCompositeOperation = 'source-over';
+    for (const tie of ties) {
+      if (tie.o < .01) continue;
+      const loud = active === tie.name, hush = active && !loud;
+      for (const i of tie.uses) if (i !== this.index) this.string(tie, lamps[i], tie.o * lamps[i].open * (loud ? .95 : hush ? .05 : .2), loud ? 2 : 1.1, loud);
+      this.string({x: lead.x + tie.side * lead.wide * lead.unit * .8, y: lead.y}, tie, tie.o * (hush ? .25 : .95), 2, !hush);
     }
-
-    const order = [...nodes].sort((a, b) => a.z - b.z);
-    order.forEach((node, depth) => {
-      const lit = node === lead, quiet = node.on ? 1 : .72, s = node.k * this.scale * node.size * (.3 + .7 * node.o) * (lit ? 1.16 : 1);
-      node.s = s;
-      if (node.project) {
-        const flicker = 1 + Math.sin(time * 6 + depth) * .03 * sway + Math.sin(time * 9.7 + depth * 2) * .02 * sway, r = (lit ? 92 + this.flash * 46 : 62) * s * flicker;
-        c.globalCompositeOperation = 'lighter';
-        c.globalAlpha = node.light * quiet * (lit ? .95 : .62);
-        c.drawImage(node.halo, node.x - r, node.y - r, r * 2, r * 2);
-        c.globalCompositeOperation = 'source-over';
-        c.save(); c.translate(node.x, node.y - 24 * s); c.rotate(Math.sin(time * 1.3 + depth) * .035 * sway); c.translate(0, 24 * s);
-        c.globalAlpha = clamp(node.light * 1.3) * (node.on ? 1 : .86);
-        c.drawImage(node.art, -32 * s, -44 * s, 64 * s, 96 * s);
-        c.restore();
-      } else {
-        const g = 20 * s * (node.on ? 1.5 : 1), l = 13 * s;
-        c.globalCompositeOperation = 'lighter';
-        c.globalAlpha = node.light * (node.on ? .9 : .4);
-        c.drawImage(this.halo, node.x - g, node.y - g, g * 2, g * 2);
-        c.globalCompositeOperation = 'source-over';
-        c.save(); c.translate(node.x, node.y); c.rotate(node.name.length * .7 + Math.sin(time * .9 + node.name.length) * .2 * sway);
-        c.globalAlpha = node.light * quiet;
-        c.drawImage(node.art, -l, -l, l * 2, l * 2);
-        c.restore();
-      }
-    });
+    for (const tie of ties) {
+      const loud = active === tie.name, s = (loud ? 21 : 16) * (this.small ? .8 : 1) * (.4 + .6 * tie.o), g = s * (loud ? 3 : 2);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = tie.o * (loud ? 1 : .6);
+      c.drawImage(this.glow, tie.x - g, tie.y - g, g * 2, g * 2);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = tie.o * (active && !loud ? .5 : 1);
+      c.save(); c.translate(tie.x, tie.y); c.rotate(tie.side * .7 + Math.sin(time * 1.1 + tie.name.length) * .16 * moving);
+      c.drawImage(tie.leaf, -s, -s, s * 2, s * 2);
+      c.restore();
+    }
+    this.fly(lead, moving);
     c.globalAlpha = 1;
-    this.label(order);
+
+    // Names: the lead first, then its tools, then whichever lanterns have room.
+    const placed = [];
+    const place = (item, x, y, wanted) => {
+      if (!item.w) { item.w = item.label.offsetWidth; item.h = item.label.offsetHeight; }
+      const cx = clamp(x, item.w / 2 + 2, this.width - item.w / 2 - 2), b = [cx - item.w / 2 - 5, y - 3, cx + item.w / 2 + 5, y + item.h + 3];
+      const clear = wanted && !placed.some(p => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]);
+      if (clear) placed.push(b);
+      item.el.style.transform = `translate(${cx.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      this.name(item, clear);
+    };
+    const under = l => l.y + (l.half + .43) * l.unit;
+    const grab = (el, l) => { el.style.setProperty('--grab-w', (l.wide * 2.2 * l.unit).toFixed(0) + 'px'); el.style.setProperty('--grab-h', ((l.half * 2 + .5) * l.unit).toFixed(0) + 'px'); el.style.zIndex = Math.round((l.front + 2) * 20); };
+    grab(this.links[this.index].el, lead);
+    place(this.links[this.index], lead.x, under(lead), lead.open > .7);
+    placed.push([lead.x - lead.wide * lead.unit, lead.y - lead.half * lead.unit, lead.x + lead.wide * lead.unit, under(lead)]);
+    for (const {el} of this.tools.values()) if (!names.includes(el.firstChild.textContent) && !el.hidden) { el.hidden = true; }
+    for (const tie of ties) {
+      const item = this.tools.get(tie.name);
+      if (item.el.hidden) item.el.hidden = false;
+      place(item, tie.x, tie.y + (this.small ? 13 : 17), tie.o > .75);
+    }
+    lamps.map((l, i) => [l, i]).filter(([, i]) => i !== this.index).sort((a, b) => b[0].front - a[0].front).forEach(([l, i]) => {
+      grab(this.links[i].el, l);
+      place(this.links[i], l.x, under(l), l.open > .7 && l.x > 0 && l.x < this.width && (l.front > -.75 || this.hover === i));
+    });
   }
 
-  // Labels give way to whatever is nearer the front, so they never pile up.
-  label(order) {
-    const placed = [], rank = node => (node === this.lead ? 100 : 0) + (node.project ? 40 : 0) + (node.on ? 20 : 0) + node.z;
-    for (const node of [...order].sort((a, b) => rank(b) - rank(a))) {
-      const {el} = node, lift = (node.project ? 41 : 11) * node.s, w = node.w + 8, h = node.h + 4;
-      const x = clamp(node.x, w / 2, this.width - w / 2), box = [x - w / 2, node.y + lift, x + w / 2, node.y + lift + h];
-      const wanted = node.o > .8 && (node === this.lead || node.on || (node.project ? node.z > -.5 : !this.small && node.z > .1));
-      const clear = wanted && (node === this.lead || !placed.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]));
-      if (clear) placed.push(box);
-      if (node.project) { const r = 24 * node.s; placed.push([node.x - r, node.y - r, node.x + r, node.y + r]); }
-      el.style.transform = `translate(${node.x.toFixed(1)}px, ${(node.y + lift).toFixed(1)}px)`;
-      el.style.setProperty('--slide', (x - node.x).toFixed(1) + 'px');
-      el.style.setProperty('--grab', (node.project ? 78 * node.s : 30).toFixed(0) + 'px');
-      el.style.zIndex = Math.round((node.z + 2) * 20) + (node.project ? 1 : 0);
-      if (node.shown !== clear) { node.shown = clear; el.classList.toggle('is-named', clear); }
+  name(item, shown) { if (item.shown !== shown) { item.shown = shown; item.el.classList.toggle('is-named', shown); } }
+
+  string(a, b, alpha, thick, lights) {
+    const {c} = this, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + Math.abs(a.x - b.x) * .2 + 5;
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = alpha; c.strokeStyle = '#ffe0a3'; c.lineWidth = thick;
+    c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(mx, my, b.x, b.y); c.stroke();
+    if (!lights || this.reduced.matches) return;
+    c.globalCompositeOperation = 'lighter';
+    for (let n = 0; n < 2; n++) {
+      const t = (this.time * .5 + n / 2 + b.x * .003) % 1, u = 1 - t, x = u * u * a.x + 2 * u * t * mx + t * t * b.x, y = u * u * a.y + 2 * u * t * my + t * t * b.y;
+      c.globalAlpha = alpha * Math.sin(t * Math.PI);
+      c.drawImage(this.glow, x - 10, y - 10, 20, 20);
+      c.fillStyle = '#fffbe0'; c.beginPath(); c.arc(x, y, 1.8, 0, TAU); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  spark({x, y, unit}) {
+    for (let i = 0; i < 34; i++) {
+      const a = i * 2.39996, v = unit * (.35 + (i * .618 % 1) * .9);
+      this.sparks.push({x: x + Math.cos(a) * unit * .42, y: y + Math.sin(a) * unit * .4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - unit * .4, life: 1, fade: .45 + (i * .37 % 1) * .5, turn: i % 2 ? 1 : -1});
+    }
+  }
+
+  // Sparks when a lantern arrives, and two moths that cannot leave it alone.
+  fly(lead, moving) {
+    const {c, time} = this, dt = Math.min(.05, time - (this.flown ?? time));
+    this.flown = time;
+    if (!moving) return;
+    c.globalCompositeOperation = 'lighter';
+    this.sparks = this.sparks.filter(s => (s.life -= dt * s.fade) > 0);
+    for (const s of this.sparks) {
+      const drag = Math.exp(-dt * 2.2);
+      s.vx = s.vx * drag + Math.sin(time * 5 + s.fade * 40) * 26 * dt * s.turn; s.vy = s.vy * drag - 34 * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      const r = 8 * s.life + 3;
+      c.globalAlpha = s.life; c.drawImage(this.glow, s.x - r, s.y - r, r * 2, r * 2);
+    }
+    c.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 2; i++) {
+      const t = time * (1.25 + i * .32) + i * 2.6, r = lead.unit * (.62 + .16 * Math.sin(t * 1.7)), x = lead.x + Math.cos(t) * r, y = lead.y - lead.unit * .1 + Math.sin(t * 1.55) * r * .62;
+      const flap = Math.abs(Math.sin(time * 17 + i)) * .85 + .15, s = this.small ? 4 : 5.5;
+      c.globalAlpha = .92 * this.near * lead.open; c.fillStyle = '#fff0cf';
+      c.save(); c.translate(x, y); c.rotate(Math.sin(t * 2) * .6);
+      for (const side of [-1, 1]) { c.beginPath(); c.ellipse(side * s * .55 * flap, -s * .2, s * .62 * flap, s * .8, side * .5, 0, TAU); c.fill(); }
+      c.restore();
     }
   }
 }

@@ -297,22 +297,34 @@ html.seasons #main-content .notes-projects { display: grid; grid-template-column
 .notes-projects .label { --lean: -2deg; position: absolute !important; z-index: 90; top: 0; left: 0; }
 .lantern-web { position: relative; align-self: stretch; margin: 0 0 0 -3vw; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .lantern-web.is-dragging, .lantern-web.is-dragging * { cursor: grabbing !important; }
-.lantern-web canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lantern-web canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lantern-web:not(.is-ready) { display: flex; flex-wrap: wrap; place-content: center; cursor: auto; } .lantern-web:not(.is-ready) canvas { display: none; }
+html.seasons #main-content .lantern-web:not(.is-ready) .web-lantern > span { display: block; padding: 9px 16px 8px; font-size: 16px; opacity: 1; }
 html.seasons #main-content .lantern-web :is(.web-lantern, .web-tool) { position: absolute; top: 0; left: 0; display: block; width: 0; height: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none !important; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .lantern-web:not(.is-ready) .web-lantern { position: static !important; width: auto !important; height: auto !important; margin: 12px !important; }
 /* The part you can press: the lantern or leaf above its name. */
-.is-ready :is(.web-lantern, .web-tool)::before { content: ''; position: absolute; left: calc(var(--grab, 44px) * -.42); bottom: -4px; width: calc(var(--grab, 44px) * .84); height: calc(var(--grab, 44px) * 1.12); cursor: pointer; }
-.is-ready :is(.web-lantern, .web-tool) > span { position: absolute; top: 0; left: 0; translate: calc(-50% + var(--slide, 0px)) 0; white-space: nowrap; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .3s ease; }
+.is-ready :is(.web-lantern, .web-tool)::before { content: ''; position: absolute; left: calc(var(--grab-w, 44px) * -.5); bottom: -4px; width: var(--grab-w, 44px); height: var(--grab-h, 44px); cursor: pointer; }
+.is-ready .web-tool { z-index: 70 !important; }
+html.seasons #main-content .web-tool[hidden] { display: none; }
+.is-ready :is(.web-lantern, .web-tool) > span { position: absolute; top: 0; left: 0; translate: -50% 0; white-space: nowrap; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .3s ease; }
 .is-ready .is-named > span { opacity: 1; pointer-events: auto; }
 html.seasons #main-content .web-lantern > span { padding: 5px 10px 3px; background: #fbf3df; color: #40240f; font: 700 14px/1.2 var(--type); letter-spacing: -.02em; box-shadow: 0 3px 7px rgb(20 8 4 / .4); rotate: -1.2deg; }
 .web-lantern:nth-of-type(2n) > span { rotate: 1.3deg !important; }
-html.seasons #main-content .web-lantern[aria-current] > span { background: var(--season-soft); }
+html.seasons #main-content .web-lantern:not([aria-current]) > span { padding: 3px 8px 2px; font-size: 12.5px; opacity: 0; }
+html.seasons #main-content .web-lantern.is-named:not([aria-current]) > span { opacity: .88; }
+html.seasons #main-content .web-lantern[aria-current] > span { padding: 7px 16px 6px; background: var(--season-soft); font: 400 21px/1.1 var(--display); letter-spacing: 0; }
 html.seasons #main-content .web-tool > span { padding: 1px 5px; color: #ffeed2; font: 700 13.5px/1.2 var(--type); text-shadow: 0 0 5px rgb(36 18 24 / .95), 0 1px 2px rgb(36 18 24 / .9), 0 0 12px rgb(36 18 24 / .7); }
 html.seasons #main-content .web-tool[aria-current] > span { color: #fff; font-size: 16px; }
 .web-lantern:focus-visible, .web-tool:focus-visible { outline: none; }
 .is-ready :is(.web-lantern, .web-tool):focus-visible::before { outline: 3px solid #fff3d0; border-radius: 14px; }
 .is-ready :focus-visible > span { opacity: 1; }
-html.seasons #main-content .web-hint { position: absolute; z-index: 60; left: 0; bottom: 0; margin: 0; padding: 0; color: #fff2d8 !important; font-size: 25px; text-shadow: 0 1px 8px rgb(36 18 24 / .9); pointer-events: none; }
+html.seasons #main-content .web-steps { position: absolute; z-index: 75; left: 35%; bottom: 0; display: grid; grid-template-columns: 50px auto 50px; align-items: center; gap: 0 16px; translate: calc(-50% - 1vw) 0; text-align: center; }
+html.seasons #main-content .web-steps button { display: grid; place-items: center; width: 50px; height: 50px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #fbf3df !important; color: #40240f; box-shadow: 0 4px 0 #cda56c, 0 8px 14px rgb(20 8 4 / .4) !important; cursor: pointer; transition: scale .4s var(--settle); }
+.web-steps button:hover { scale: 1.09; } .web-steps button:active { translate: 0 3px; }
+.web-steps button:focus-visible { outline: 3px solid #fff3d0; outline-offset: 3px; }
+html.seasons #main-content :is(.web-steps > span, .web-hint) { margin: 0; color: #fff2d8 !important; font-size: 29px; text-shadow: 0 1px 8px rgb(36 18 24 / .9); white-space: nowrap; }
+html.seasons #main-content .web-hint { grid-column: 1 / -1; margin-top: 7px; font-size: 21px; opacity: .85; }
+.lantern-web:not(.is-ready) + .web-steps { display: none !important; }
 
 .notes-projects .lantern-note { --lean: 2deg; --wait: .5s; z-index: 80; justify-self: center; width: 100%; }
 .note-sheet { position: relative; padding: 16px 18px 30px; background: linear-gradient(rgb(255 255 255 / .22), transparent 40%), var(--paper) !important; box-shadow: inset 0 0 40px rgb(170 120 60 / .16); }
@@ -350,6 +362,12 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
 @media (max-width: 1080px) and (min-width: 768px) {
   html.seasons #main-content .notes.notes { width: 82vw; }
   html.seasons #main-content .notes.notes-projects { width: 100%; grid-template-columns: minmax(0, 1fr) 270px; }
+}
+@media (min-width: 768px) and (max-aspect-ratio: 9/10) {
+  html.seasons #main-content .notes.notes-projects { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .lantern-web { height: 50svh; margin: 0 -6vw; }
+  html.seasons #main-content .web-steps { position: relative; left: 50%; width: max-content; margin: 0 0 26px; translate: -50% 0; }
+  .notes-projects .lantern-note { width: 430px; } .note-photo > img { aspect-ratio: 16 / 7; }
 }
 @media (max-width: 767px) {
   
@@ -394,8 +412,15 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
   .notes-skills .note-page ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .leaf-ruled { margin-top: 0; }
   html.seasons #main-content .notes-projects { grid-template-columns: minmax(0, 1fr); gap: 0; height: auto; max-height: none; min-height: 0; }
-  .lantern-web { height: 118vw; max-height: 62svh; min-height: 380px; margin: 52px -14px 0; }
-  html.seasons #main-content .web-hint { position: static; margin: -4px 0 20px; font-size: 22px; text-align: center; }
+  html.seasons #main-content .stop[data-stop='projects'] > .stop-view { align-items: flex-start; }
+  .lantern-web { height: clamp(250px, 41svh, 346px); margin: 0 -14px; }
+  html.seasons #main-content .web-steps { position: relative; left: 50%; width: max-content; margin: 0 0 20px; translate: -50% 0; }
+  html.seasons #main-content .web-steps button { width: 46px; height: 46px; }
+  html.seasons #main-content .web-hint { display: none; }
+  html.seasons #main-content .web-lantern[aria-current] > span { padding: 6px 12px 5px; font-size: 17px; }
+  .note-sheet { padding: 15px 15px 26px; } .note-photo { float: right; width: 41%; margin: 0 0 8px 12px; padding: 5px; rotate: 2deg; } .note-photo > img { aspect-ratio: 1.15; } .notes-projects .note-photo .tape { width: 70px; height: 24px; margin-left: -35px; top: -15px; }
+  html.seasons #main-content .note-text { font-size: 14px; } html.seasons #main-content .note-all { position: absolute; left: 6px; bottom: -20px; margin: 0; background: #e6c896; font-size: 20px; }
+  .notes-projects .label { top: -8px; } .notes-projects .label h2 { padding: 9px 24px 11px 20px; font-size: 30px !important; }
   html.seasons #main-content .web-lantern > span { padding: 4px 7px 2px; font-size: 12.5px; } html.seasons #main-content .web-tool > span { font-size: 12.5px; }
   .notes-projects .lantern-note { width: 94%; }
 }

@@ -51,10 +51,10 @@
 <link href="upgrade.css?v=9" rel="stylesheet"/>
 <script defer="" src="upgrade.js?v=9"></script>
 <link href="studio.css?v=9" rel="stylesheet"/><script defer="" src="studio.js?v=9"></script><link href="project-refinement.css?v=9" rel="stylesheet"/><script defer="" src="project-refinement.js?v=9"></script><meta content="Karthik Portfolio · AI &amp; Data Engineering" property="og:title"/><meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." property="og:description"/><meta content="website" property="og:type"/><meta content="https://karthik-portfolio-8hzt.onrender.com/" property="og:url"/><meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="Karthik — AI &amp; Data Engineering. A flowing abstract wave on a midnight blue background." property="og:image:alt"/><meta content="image/png" property="og:image:type"/><meta content="summary_large_image" name="twitter:card"/><meta content="Karthik Portfolio · AI &amp; Data Engineering" name="twitter:title"/><meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." name="twitter:description"/><meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" name="twitter:image"/><link href="adaptive-performance.css?v=9" rel="stylesheet"/>
-<link href="seasons/seasons.css?v=12" rel="stylesheet"/>
+<link href="seasons/seasons.css?v=13" rel="stylesheet"/>
 <link as="font" crossorigin="" href="assets/caprasimo.woff2" rel="preload" type="font/woff2"/>
 <link href="seasons/vendor/three.min.js" rel="modulepreload"/>
-<script src="seasons/home.js?v=11" type="module"></script></head>
+<script src="seasons/home.js?v=12" type="module"></script></head>
 <body>
 <div aria-hidden="true" class="season-stage"><canvas id="season-canvas"></canvas></div>
 <button class="season-skip" type="button">Skip</button>
@@ -193,7 +193,12 @@
 <a class="web-lantern" data-project="iot-sustainable-living" href="iot-sustainable-living.html"><span>Smart household</span></a>
 <a class="web-lantern" data-project="engineering-exploration" href="engineering-exploration.html"><span>Tri-star wheel</span></a>
 </div>
-<p class="web-hint hand">Drag to spin it, tap a lantern to open it</p>
+<div class="web-steps">
+<button aria-label="Previous project" data-step="-1" type="button"><svg aria-hidden="true" height="22" viewBox="0 0 24 24" width="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/></svg></button>
+<span class="hand">1 of 7</span>
+<button aria-label="Next project" data-step="1" type="button"><svg aria-hidden="true" height="22" viewBox="0 0 24 24" width="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/></svg></button>
+<p class="web-hint hand">drag to walk around the tree</p>
+</div>
 <div class="scrap lantern-note">
 <div class="note-sheet">
 <figure class="note-photo"><i aria-hidden="true" class="tape"></i><img alt="The lunar outpost in the game" decoding="async" height="552" loading="lazy" src="assets/outpost-07-cover.svg" width="1000"/></figure>
