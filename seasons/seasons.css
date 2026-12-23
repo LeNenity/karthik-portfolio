@@ -1,5 +1,8 @@
 /* Seasonal home page. Loaded last, and only by index.html. */
 @font-face { font-family: Caprasimo; src: url('../assets/caprasimo.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Courier Prime'; src: url('../assets/courier-prime.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Courier Prime'; src: url('../assets/courier-prime-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Caveat; src: url('../assets/caveat.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 @property --season-accent { syntax: '<color>'; inherits: true; initial-value: #2c6424; }
 @property --season-soft { syntax: '<color>'; inherits: true; initial-value: #dcebcf; }
 
@@ -42,8 +45,8 @@ html.seasons body::before, html.seasons body::after,
 html.seasons #portfolio::before, html.seasons #portfolio::after { content: none !important; }
 
 /* The page scrolls as usual, without a visible bar. */
-html.seasons { scrollbar-width: none; }
-html.seasons::-webkit-scrollbar { display: none; width: 0; height: 0; }
+html.seasons.seasons { scrollbar-width: none !important; scrollbar-gutter: auto !important; }
+html.seasons.seasons::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 
 /* ------------------------------------------------------------- the scene */
 .season-stage {
@@ -188,78 +191,92 @@ html.seasons #main-content .stop-panel :is(a, button):focus-visible { outline: 2
 .planter { position: absolute; left: 26px; right: 26px; bottom: calc(100% - 4px); width: calc(100% - 52px); height: 74px; pointer-events: none; transform-origin: 50% 100%; animation: planter-sway 7s ease-in-out infinite alternate; }
 [data-theme='dark'] .planter { filter: brightness(.74) saturate(.88); }
 @keyframes planter-sway { from { transform: skewX(-1.6deg); } to { transform: skewX(1.8deg); } }
-html.seasons .leaf-button {
-  display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 20px; box-sizing: border-box; border-radius: 15px;
-  background: var(--ui-raised); color: var(--ui-text); border-bottom: 4px solid color-mix(in oklab, var(--ui-raised), #3a2a12 24%);
-  font-weight: 650; font-size: 15.5px; text-decoration: none; transition: transform .45s var(--settle), background-color .25s ease;
+
+/* ------------------------------------------------------------- field notes: about and skills */
+/* Loose finds on the hillside: photo, torn pages, stamps, stickers. Nothing sits in a box. */
+html.seasons #main-content .notes {
+  --paper: #fbf3df; --ink-black: #332c22; --ink-soft: #5f5443; --type: 'Courier Prime', 'Courier New', monospace; --pen: Caveat, 'Segoe Print', cursive;
+  padding: 0; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; color: var(--ink-black);
+  transform: none; transition: opacity .35s ease, visibility 0s .5s;
 }
-html.seasons .leaf-button iconify-icon { font-size: 18px; color: var(--ui-accent); }
-html.seasons .leaf-button.is-main { background: var(--ui-accent); color: var(--ui-on-accent); border-bottom-color: color-mix(in oklab, var(--ui-accent), #1a1206 34%); }
-html.seasons .leaf-button.is-main iconify-icon { color: inherit; }
-html.seasons .leaf-button:hover { transform: translateY(-3px); }
-html.seasons .leaf-button:active { transform: translateY(2px); }
+html.seasons[data-theme='dark'] #main-content .notes { --paper: #e6d9bc; }
+html.seasons #main-content .stop.is-active > .stop-view > .notes { transition: opacity .2s ease, visibility 0s; }
+html.seasons #main-content .notes :is(h2, h3, p, li, a, span, b, em) { color: inherit; }
+/* Each piece is dropped onto the page in turn. --lean is its resting tilt. */
+.scrap { position: relative; rotate: var(--lean, 0deg); translate: 0 60px; opacity: 0; filter: drop-shadow(0 12px 14px rgb(24 20 12 / .28)); transition: translate .4s ease, opacity .3s ease, rotate .7s var(--settle); }
+.is-active .scrap { translate: none; opacity: 1; transition: translate .9s var(--settle) var(--wait, 0s), opacity .35s ease var(--wait, 0s), rotate .7s var(--settle); }
+[data-theme='dark'] .scrap { filter: brightness(.93) drop-shadow(0 12px 16px rgb(4 6 12 / .5)); }
+.hand { font: 600 27px/1.1 var(--pen); }
+html.seasons #main-content .notes .inked { color: var(--season-accent) !important; filter: url(#ink); }
+.ink-source { position: absolute; }
 
-/* ------------------------------------------------------------- about: the story */
-html.seasons #main-content .story { width: min(56vw, 830px); padding: clamp(24px, 2.2vw, 36px); }
-.story-top { display: grid; grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); gap: clamp(22px, 2.4vw, 40px); }
-/* An arched garden window. */
-html.seasons .story .story-window { position: relative; width: 100%; max-width: none; height: 100%; min-height: 318px; margin: 0; overflow: hidden; border: 0; border-radius: 150px 150px 26px 26px; background: var(--season-soft) !important; }
-html.seasons[data-theme='dark'] .story .story-window { background: color-mix(in oklab, rgb(var(--season-night)), var(--season-glow) 34%) !important; }
-html.seasons .story-window::before { content: none; }
-html.seasons .story .story-window #selected-photo { position: absolute; z-index: 1; left: 50%; bottom: 0; width: auto; min-width: 100%; max-width: none; height: 88%; translate: -50% 0; object-fit: cover; object-position: 50% 0; }
-.story-window figcaption { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; display: grid; padding: 9px 10px; border-radius: 15px; background: rgb(var(--season-tint)); color: #2a2620; text-align: center; font-size: 13.5px; font-weight: 700; line-height: 1.3; }
-[data-theme='dark'] .story-window figcaption { background: rgb(var(--season-night)); color: #fdf6e6; }
-.story-window figcaption > :not(.sr-only) { grid-area: 1 / 1; }
-.story-window .role-sizing { visibility: hidden; }
-.story-window br { display: none; }
-.story-window .role-character { display: inline-block; }
-.story-words p { margin: 12px 0 0; font-size: clamp(14.5px, 1.08vw, 16.5px); line-height: 1.6; color: var(--ui-muted); }
-.story-words .story-lead { margin-top: 6px; font-size: clamp(18px, 1.5vw, 23px); line-height: 1.32; font-weight: 650; color: var(--ui-text); text-wrap: balance; }
-.story-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-/* Achievements as pressed flowers. */
-.story-medals { display: flex; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
-.story-medals li { flex: 1; min-width: 0; }
-.story-medals :is(a, div) { display: flex; align-items: center; gap: 9px; color: var(--ui-text); text-decoration: none; font-size: 13px; font-weight: 650; line-height: 1.25; }
-.story-medals b { flex: none; display: grid; place-items: center; width: 50px; height: 50px; background: var(--ui-accent); color: var(--ui-on-accent); font: 400 16px/1 var(--display);
-  clip-path: polygon(50% 0, 61% 9%, 75% 7%, 80% 20%, 93% 25%, 91% 39%, 100% 50%, 91% 61%, 93% 75%, 80% 80%, 75% 93%, 61% 91%, 50% 100%, 39% 91%, 25% 93%, 20% 80%, 7% 75%, 9% 61%, 0 50%, 9% 39%, 7% 25%, 20% 20%, 25% 7%, 39% 9%); transition: rotate .7s var(--settle); }
-.story-medals iconify-icon { font-size: 21px; }
-.story-medals a:hover b { rotate: 30deg; }
-/* The journey: a seed, a sprout, a flower, along one line of soil. */
-.story-vine { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; }
-.story-vine li, .story-vine a { display: grid; align-content: start; color: var(--ui-text); text-decoration: none; }
-.story-vine li { position: relative; font-size: 13.5px; line-height: 1.35; }
-.story-vine li > span:not(.vine-node), .story-vine a > span:not(.vine-node), .story-vine time { color: var(--ui-muted); }
-.story-vine time { font-variant-numeric: tabular-nums; font-size: 13px; }
-.story-vine strong { margin-top: 9px; font: 400 17px/1.25 var(--display); }
-.vine-node { position: relative; display: flex; align-items: flex-end; height: 58px; border-bottom: 5px solid #a97a4a; }
-.vine-node::after { content: ''; position: absolute; right: -10px; bottom: -5px; width: 10px; height: 5px; background: #a97a4a; }
-.story-vine li:last-child .vine-node::after { content: none; }
-.vine-node svg { width: 58px; height: 58px; margin: 0 0 -1px -4px; overflow: visible; transform-origin: 50% 100%; transition: transform .7s var(--settle); }
-.story-vine li:hover svg { transform: scale(1.12) rotate(-3deg); }
-.vine-node svg .soil { fill: none; stroke: none; }
-.vine-node .seed { fill: #b27a42; translate: 0 13px; }
-.story-vine li:first-child .stem { translate: 0 13px; }
-.vine-node .stem { fill: none; stroke: #5b9a3a; stroke-width: 4; stroke-linecap: round; }
-.vine-node .leaf { fill: #5b9a3a; } .vine-node .two { fill: #7dbb4c; }
-.vine-node .petal { fill: #f08bb0; } .vine-node .eye { fill: #f7c343; }
+html.seasons #main-content .notes-about { display: grid; grid-template-columns: 31% 1fr; grid-template-rows: auto auto; width: min(57vw, 850px); }
+.notes-about .snapshot { --lean: -4deg; z-index: 3; grid-area: 1 / 1; align-self: start; margin: 26px -34px 0 0 !important; }
+html.seasons .notes .portrait-frame.snapshot { width: auto; max-width: none; height: auto; aspect-ratio: auto; overflow: visible; padding: 12px 12px 10px; border: 0; border-radius: 3px; background: #fffdf6 !important; }
+html.seasons .notes .snapshot::before { content: none; }
+.snapshot-print { position: relative; overflow: hidden; aspect-ratio: 1 / 1.06; background: linear-gradient(#a9d2ee, #fbe3ea 72%, #b7d98a 72.5%) !important; }
+html.seasons .notes .snapshot #selected-photo { position: absolute; left: 50%; bottom: -14%; width: 100%; max-width: none; height: auto; translate: -50% 0; }
+.snapshot figcaption { display: grid; margin-top: 9px; font: 600 23px/1.1 var(--pen); text-align: center; white-space: nowrap; }
+.snapshot figcaption > :not(.sr-only) { grid-area: 1 / 1; }
+.snapshot .role-sizing { visibility: hidden; } .snapshot br { display: none; } .snapshot .role-character { display: inline-block; }
+.tape { position: absolute; z-index: 4; top: -15px; left: 50%; width: 104px; height: 32px; margin-left: -52px; rotate: 3deg; background: repeating-linear-gradient(90deg, rgb(255 255 255 / .22) 0 6px, transparent 6px 12px), var(--season-soft) !important; opacity: .92; clip-path: polygon(0 0, 3% 14%, 0 28%, 3% 42%, 0 57%, 3% 71%, 0 85%, 2% 100%, 98% 100%, 100% 85%, 97% 71%, 100% 57%, 97% 42%, 100% 28%, 97% 14%, 100% 0); }
+.notes-about .journal { --lean: .8deg; --wait: .1s; z-index: 1; grid-area: 1 / 2; }
+.journal-page { padding: 34px 40px 46px 66px; background: var(--paper); clip-path: polygon(0.0% 0.0%,2.9% 0.0%,5.9% 0.0%,8.8% 0.0%,11.8% 0.0%,14.7% 0.0%,17.6% 0.0%,20.6% 0.0%,23.5% 0.0%,26.5% 0.0%,29.4% 0.0%,32.4% 0.0%,35.3% 0.0%,38.2% 0.0%,41.2% 0.0%,44.1% 0.0%,47.1% 0.0%,50.0% 0.0%,52.9% 0.0%,55.9% 0.0%,58.8% 0.0%,61.8% 0.0%,64.7% 0.0%,67.6% 0.0%,70.6% 0.0%,73.5% 0.0%,76.5% 0.0%,79.4% 0.0%,82.4% 0.0%,85.3% 0.0%,88.2% 0.0%,91.2% 0.0%,94.1% 0.0%,97.1% 0.0%,99.3% 0.0%,99.2% 2.9%,99.1% 5.9%,99.0% 8.8%,99.2% 11.8%,99.0% 14.7%,100.0% 17.6%,99.5% 20.6%,99.0% 23.5%,99.3% 26.5%,99.0% 29.4%,99.9% 32.4%,99.5% 35.3%,99.7% 38.2%,99.4% 41.2%,99.4% 44.1%,100.0% 47.1%,99.8% 50.0%,99.7% 52.9%,99.0% 55.9%,99.2% 58.8%,99.8% 61.8%,99.1% 64.7%,99.8% 67.6%,99.3% 70.6%,99.9% 73.5%,100.0% 76.5%,99.0% 79.4%,99.8% 82.4%,99.8% 85.3%,98.9% 88.2%,99.0% 91.2%,99.7% 94.1%,98.9% 97.1%,100.0% 99.4%,97.1% 99.3%,94.1% 99.8%,91.2% 99.0%,88.2% 99.2%,85.3% 98.9%,82.4% 99.0%,79.4% 99.7%,76.5% 99.6%,73.5% 99.8%,70.6% 99.8%,67.6% 99.9%,64.7% 99.7%,61.8% 99.3%,58.8% 100.0%,55.9% 99.3%,52.9% 99.6%,50.0% 99.7%,47.1% 99.1%,44.1% 99.5%,41.2% 99.7%,38.2% 99.5%,35.3% 99.2%,32.4% 99.9%,29.4% 98.9%,26.5% 100.0%,23.5% 99.2%,20.6% 99.1%,17.6% 100.0%,14.7% 99.1%,11.8% 99.6%,8.8% 99.4%,5.9% 100.0%,2.9% 99.9%,0.0% 100.0%,0.0% 97.1%,0.0% 94.1%,0.0% 91.2%,0.0% 88.2%,0.0% 85.3%,0.0% 82.4%,0.0% 79.4%,0.0% 76.5%,0.0% 73.5%,0.0% 70.6%,0.0% 67.6%,0.0% 64.7%,0.0% 61.8%,0.0% 58.8%,0.0% 55.9%,0.0% 52.9%,0.0% 50.0%,0.0% 47.1%,0.0% 44.1%,0.0% 41.2%,0.0% 38.2%,0.0% 35.3%,0.0% 32.4%,0.0% 29.4%,0.0% 26.5%,0.0% 23.5%,0.0% 20.6%,0.0% 17.6%,0.0% 14.7%,0.0% 11.8%,0.0% 8.8%,0.0% 5.9%,0.0% 2.9%); }
+.journal-page > p:not(.hand) { max-width: 47ch; margin: 13px 0 0; font: 400 clamp(14.5px, 1.1vw, 16.5px)/1.55 var(--type); }
+.journal-page .hand { margin: 5px 0 0; font-size: clamp(24px, 2vw, 31px); }
+/* Achievements as postage: the perforations are cut out of the paper. */
+.postage { display: flex; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+.postage li { flex: 0 1 128px; rotate: -2deg; } .postage li:nth-child(2) { rotate: 1.5deg; translate: 0 5px; } .postage li:nth-child(3) { rotate: -1deg; }
+.postage :is(a, div) { display: block; padding: 8px; text-decoration: none; background: #fffdf6; -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 10px) calc(100% - 10px) no-repeat, radial-gradient(circle at 5px 5px, transparent 2.7px, #000 3.1px) -5px -5px / 10px 10px; mask: linear-gradient(#000 0 0) center / calc(100% - 10px) calc(100% - 10px) no-repeat, radial-gradient(circle at 5px 5px, transparent 2.7px, #000 3.1px) -5px -5px / 10px 10px; transition: scale .5s var(--settle); }
+.postage a:hover { scale: 1.07; }
+.postage-face { display: grid; align-content: center; justify-items: center; gap: 3px; min-height: 70px; padding: 7px 5px; text-align: center; font: 700 12.5px/1.2 var(--type); background: #cfe3f2; }
+.postage li:nth-child(2) .postage-face { background: #f8cfdc; } .postage li:nth-child(3) .postage-face { background: #f7dfa0; }
+.postage b { font: 400 23px/1 var(--display); } .postage iconify-icon { font-size: 24px; }
+.notes-about .clipped { --lean: 5deg; --wait: .22s; z-index: 4; grid-area: 2 / 1; justify-self: center; width: 66%; margin-top: -8px; color: var(--ink-black); text-decoration: none; }
+.clipped img { display: block; width: 100%; height: auto; border: 5px solid #fffdf6; box-sizing: border-box; }
+.clipped .hand { position: absolute; left: 50%; bottom: -12px; padding: 3px 13px 5px; translate: -50% 0; rotate: -7deg; white-space: nowrap; background: var(--season-soft); font-size: 25px; }
+.clipped .clip { position: absolute; z-index: 1; top: -17px; left: 17%; width: 21px; height: 53px; color: #8a8f98; rotate: -4deg; }
+.clipped:is(:hover, :focus-visible) { rotate: 1deg; scale: 1.05; }
+.notes-about .route { --lean: -1.4deg; --wait: .3s; z-index: 2; grid-area: 2 / 2; margin: -22px -14px 0 -26px; }
+.route-stops { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 26px 34px 24px 58px; list-style: none; background: radial-gradient(circle at 20% 30%, rgb(255 255 255 / .3), transparent 45%), #d9b888 !important; clip-path: polygon(0.0% 0.6%,2.5% 3.2%,5.0% 0.7%,7.5% 2.6%,10.0% 3.2%,12.5% 3.2%,15.0% 1.2%,17.5% 1.2%,20.0% 1.8%,22.5% 2.6%,25.0% 0.4%,27.5% 2.5%,30.0% 2.7%,32.5% 2.9%,35.0% 0.1%,37.5% 3.2%,40.0% 0.3%,42.5% 1.2%,45.0% 2.1%,47.5% 3.1%,50.0% 1.2%,52.5% 3.1%,55.0% 1.9%,57.5% 1.1%,60.0% 1.1%,62.5% 0.6%,65.0% 0.3%,67.5% 0.5%,70.0% 2.3%,72.5% 3.4%,75.0% 0.5%,77.5% 0.2%,80.0% 3.4%,82.5% 1.8%,85.0% 1.4%,87.5% 0.8%,90.0% 2.0%,92.5% 2.8%,95.0% 1.5%,97.5% 1.4%,99.9% 0.0%,99.0% 2.5%,100.0% 5.0%,99.5% 7.5%,99.1% 10.0%,99.9% 12.5%,99.2% 15.0%,99.0% 17.5%,99.3% 20.0%,99.1% 22.5%,99.9% 25.0%,99.5% 27.5%,99.8% 30.0%,99.1% 32.5%,99.7% 35.0%,99.5% 37.5%,98.9% 40.0%,99.1% 42.5%,98.9% 45.0%,99.5% 47.5%,99.5% 50.0%,99.2% 52.5%,99.5% 55.0%,99.7% 57.5%,99.6% 60.0%,99.8% 62.5%,99.6% 65.0%,98.9% 67.5%,98.9% 70.0%,99.3% 72.5%,99.5% 75.0%,99.6% 77.5%,99.9% 80.0%,99.7% 82.5%,99.1% 85.0%,99.0% 87.5%,99.6% 90.0%,99.1% 92.5%,99.1% 95.0%,99.2% 97.5%,100.0% 97.7%,97.5% 97.4%,95.0% 98.8%,92.5% 97.6%,90.0% 99.0%,87.5% 98.3%,85.0% 97.4%,82.5% 97.7%,80.0% 99.0%,77.5% 96.8%,75.0% 97.8%,72.5% 98.0%,70.0% 100.0%,67.5% 98.1%,65.0% 99.1%,62.5% 97.7%,60.0% 98.4%,57.5% 97.2%,55.0% 97.8%,52.5% 97.3%,50.0% 98.8%,47.5% 97.8%,45.0% 97.5%,42.5% 97.2%,40.0% 98.8%,37.5% 97.1%,35.0% 97.0%,32.5% 97.7%,30.0% 96.7%,27.5% 96.7%,25.0% 98.2%,22.5% 98.2%,20.0% 99.4%,17.5% 97.2%,15.0% 96.8%,12.5% 98.4%,10.0% 97.6%,7.5% 97.6%,5.0% 97.5%,2.5% 99.4%,0.9% 100.0%,0.6% 97.5%,0.7% 95.0%,0.5% 92.5%,0.7% 90.0%,0.9% 87.5%,0.7% 85.0%,0.8% 82.5%,0.0% 80.0%,0.2% 77.5%,0.5% 75.0%,0.7% 72.5%,0.2% 70.0%,0.8% 67.5%,0.7% 65.0%,0.0% 62.5%,0.5% 60.0%,0.2% 57.5%,0.1% 55.0%,0.1% 52.5%,0.3% 50.0%,0.2% 47.5%,0.2% 45.0%,0.0% 42.5%,0.5% 40.0%,0.4% 37.5%,0.7% 35.0%,0.6% 32.5%,0.3% 30.0%,1.0% 27.5%,0.0% 25.0%,0.4% 22.5%,0.3% 20.0%,0.5% 17.5%,0.1% 15.0%,0.9% 12.5%,0.4% 10.0%,0.0% 7.5%,0.7% 5.0%,0.1% 2.5%); }
+/* A dotted trail joins the three stamps. */
+.route-stops { position: relative; }
+.route-stops::before { content: ''; position: absolute; left: 90px; right: 80px; top: 52%; height: 0; border-top: 4px dotted rgb(70 45 20 / .5); }
+.route-stops li { position: relative; flex: 1 1 0; display: grid; justify-items: center; rotate: var(--turn); }
+.route-stops li, html.seasons #main-content .route-stops a { color: var(--ink) !important; }
+.route-stops a { display: block; }
+.stamp { display: block; width: auto; height: 136px; max-width: 100%; overflow: visible; filter: url(#ink); mix-blend-mode: multiply; background: radial-gradient(closest-side, #dfc296 82%, transparent) !important; }
+.is-active .stamp { animation: stamp-down .42s cubic-bezier(.3, 1.5, .5, 1) backwards calc(.75s + var(--nth, 0) * .24s); }
+.route-stops li:nth-child(2) { --nth: 1; } .route-stops li:nth-child(3) { --nth: 2; }
+.route-stops a:hover .stamp { rotate: -5deg; }
+@keyframes stamp-down { from { opacity: 0; scale: 1.7; } 60% { opacity: 1; scale: .95; } }
+.stamp text { font-family: var(--type); font-weight: 700; }
+.stamp .st-s { font-size: 14px; letter-spacing: .3px; } .stamp .st-m { font-size: 16.5px; } .stamp .st-l { font: 400 36px var(--display); }
 
-/* ------------------------------------------------------------- skills: the garden */
-html.seasons #main-content .garden { width: min(52vw, 780px); padding: clamp(22px, 2.1vw, 34px); }
-.garden-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.garden-head p { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 14.5px; font-weight: 600; color: var(--ui-muted); }
-.growing { width: 17px; height: 17px; color: #4f9a35; }
-[data-theme='dark'] .garden-head .growing { color: #a9d873; }
-.garden-beds { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.bed { padding: 15px 12px 13px; border-radius: 24px; background: var(--ui-raised); }
-html.seasons #main-content .bed h3 { margin: 0 6px 11px; font: 400 19px/1.2 var(--display); color: var(--ui-text); }
-.bed ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px 6px; margin: 0; padding: 0; list-style: none; }
-.bed li { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--ui-text); }
-/* Each icon rests on a leaf. */
-.skill-leaf { position: relative; display: grid; place-items: center; width: 62px; height: 58px; border-radius: 28px 9px 28px 9px; background: #fffdf5; border-bottom: 4px solid #dccfae; box-sizing: border-box; transition: transform .55s var(--settle), border-radius .55s var(--settle); }
-.skill-leaf img { width: 34px; height: 34px; object-fit: contain; }
-.bed li:hover .skill-leaf { transform: translateY(-5px) rotate(-5deg); border-radius: 9px 28px 9px 28px; }
-.skill-leaf .growing { position: absolute; right: -5px; top: -7px; width: 20px; height: 20px; }
-.is-growing .skill-leaf { border-bottom-color: #9ccb74; }
+html.seasons #main-content .notes-skills { display: grid; grid-template-columns: 1.02fr 1fr; width: min(54vw, 810px); }
+.notes-skills .label { --lean: -2deg; z-index: 5; grid-column: 1 / -1; justify-self: start; margin: 0 0 -20px 26px; }
+.notes-skills .label h2 { position: relative; padding: 13px 34px 15px 28px; }
+.notes-skills .label::before { content: ''; position: absolute; inset: 0; background: var(--paper); clip-path: polygon(0.0% 0.0%,7.1% 0.0%,14.3% 0.0%,21.4% 0.0%,28.6% 0.0%,35.7% 0.0%,42.9% 0.0%,50.0% 0.0%,57.1% 0.0%,64.3% 0.0%,71.4% 0.0%,78.6% 0.0%,85.7% 0.0%,92.9% 0.0%,98.4% 0.0%,99.0% 7.1%,98.3% 14.3%,97.1% 21.4%,97.5% 28.6%,98.7% 35.7%,97.6% 42.9%,98.1% 50.0%,98.9% 57.1%,99.6% 64.3%,98.2% 71.4%,98.3% 78.6%,97.1% 85.7%,97.1% 92.9%,100.0% 100.0%,92.9% 100.0%,85.7% 100.0%,78.6% 100.0%,71.4% 100.0%,64.3% 100.0%,57.1% 100.0%,50.0% 100.0%,42.9% 100.0%,35.7% 100.0%,28.6% 100.0%,21.4% 100.0%,14.3% 100.0%,7.1% 100.0%,1.8% 100.0%,1.1% 92.9%,2.7% 85.7%,0.0% 78.6%,0.3% 71.4%,1.7% 64.3%,1.8% 57.1%,0.4% 50.0%,1.9% 42.9%,2.7% 35.7%,1.1% 28.6%,1.3% 21.4%,0.7% 14.3%,0.9% 7.1%); }
+.note-page { height: 100%; box-sizing: border-box; padding: 34px 26px 30px 30px; background: var(--paper); }
+html.seasons #main-content .note-page h3 { width: fit-content; margin: 0 0 13px; padding: 5px 11px 3px; border: 2.5px solid currentColor; border-radius: 6px; rotate: -1.5deg; color: var(--ink); font: 700 16.5px/1.2 var(--type); filter: url(#ink); }
+.leaf-ruled { --ink: #2d5c96; } .leaf-grid { --ink: #a83266; } .leaf-kraft { --ink: #2f6a2a; } .leaf-plain { --ink: #a5441a; }
+.note-page ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px 6px; margin: 0; padding: 0; list-style: none; }
+.leaf-ruled { --lean: -2.4deg; --wait: .08s; z-index: 2; margin: 0 -10px 0 0; }
+.leaf-ruled .note-page { background: linear-gradient(90deg, transparent 17px, rgb(205 80 80 / .45) 17px 18.500px, transparent 18.500px), repeating-linear-gradient(transparent 0 25px, rgb(80 120 170 / .22) 25px 26px), var(--paper) !important; clip-path: polygon(0.0% 0.0%,2.9% 0.0%,5.9% 0.0%,8.8% 0.0%,11.8% 0.0%,14.7% 0.0%,17.6% 0.0%,20.6% 0.0%,23.5% 0.0%,26.5% 0.0%,29.4% 0.0%,32.4% 0.0%,35.3% 0.0%,38.2% 0.0%,41.2% 0.0%,44.1% 0.0%,47.1% 0.0%,50.0% 0.0%,52.9% 0.0%,55.9% 0.0%,58.8% 0.0%,61.8% 0.0%,64.7% 0.0%,67.6% 0.0%,70.6% 0.0%,73.5% 0.0%,76.5% 0.0%,79.4% 0.0%,82.4% 0.0%,85.3% 0.0%,88.2% 0.0%,91.2% 0.0%,94.1% 0.0%,97.1% 0.0%,100.0% 0.0%,100.0% 2.9%,100.0% 5.9%,100.0% 8.8%,100.0% 11.8%,100.0% 14.7%,100.0% 17.6%,100.0% 20.6%,100.0% 23.5%,100.0% 26.5%,100.0% 29.4%,100.0% 32.4%,100.0% 35.3%,100.0% 38.2%,100.0% 41.2%,100.0% 44.1%,100.0% 47.1%,100.0% 50.0%,100.0% 52.9%,100.0% 55.9%,100.0% 58.8%,100.0% 61.8%,100.0% 64.7%,100.0% 67.6%,100.0% 70.6%,100.0% 73.5%,100.0% 76.5%,100.0% 79.4%,100.0% 82.4%,100.0% 85.3%,100.0% 88.2%,100.0% 91.2%,100.0% 94.1%,100.0% 97.1%,100.0% 98.2%,97.1% 99.3%,94.1% 98.3%,91.2% 98.4%,88.2% 98.9%,85.3% 99.5%,82.4% 98.2%,79.4% 99.1%,76.5% 99.3%,73.5% 99.4%,70.6% 98.2%,67.6% 99.1%,64.7% 99.5%,61.8% 99.1%,58.8% 99.8%,55.9% 98.9%,52.9% 99.2%,50.0% 99.5%,47.1% 98.6%,44.1% 98.5%,41.2% 100.0%,38.2% 99.0%,35.3% 99.5%,32.4% 98.3%,29.4% 98.6%,26.5% 99.6%,23.5% 99.5%,20.6% 99.7%,17.6% 98.2%,14.7% 99.5%,11.8% 98.9%,8.8% 99.1%,5.9% 98.8%,2.9% 98.9%,0.0% 100.0%,0.0% 97.1%,0.0% 94.1%,0.0% 91.2%,0.0% 88.2%,0.0% 85.3%,0.0% 82.4%,0.0% 79.4%,0.0% 76.5%,0.0% 73.5%,0.0% 70.6%,0.0% 67.6%,0.0% 64.7%,0.0% 61.8%,0.0% 58.8%,0.0% 55.9%,0.0% 52.9%,0.0% 50.0%,0.0% 47.1%,0.0% 44.1%,0.0% 41.2%,0.0% 38.2%,0.0% 35.3%,0.0% 32.4%,0.0% 29.4%,0.0% 26.5%,0.0% 23.5%,0.0% 20.6%,0.0% 17.6%,0.0% 14.7%,0.0% 11.8%,0.0% 8.8%,0.0% 5.9%,0.0% 2.9%); }
+.leaf-grid { --lean: 2.3deg; --wait: .16s; z-index: 1; margin: 16px 0 0 -4px; }
+.leaf-grid .note-page { background: linear-gradient(rgb(60 120 110 / .15) 1px, transparent 1px) 0 0 / 19px 19px, linear-gradient(90deg, rgb(60 120 110 / .15) 1px, transparent 1px) 0 0 / 19px 19px, #f3f3e2 !important; }
+.leaf-kraft { --lean: 1.9deg; --wait: .24s; z-index: 3; margin: -16px 4px 0 14px; }
+.leaf-kraft .note-page { background: #d9b888; clip-path: polygon(0.0% 1.5%,2.9% 0.2%,5.9% 1.5%,8.8% 0.6%,11.8% 1.1%,14.7% 0.7%,17.6% 0.6%,20.6% 1.1%,23.5% 0.9%,26.5% 0.7%,29.4% 1.5%,32.4% 1.2%,35.3% 0.1%,38.2% 0.5%,41.2% 0.9%,44.1% 1.8%,47.1% 1.8%,50.0% 1.1%,52.9% 0.0%,55.9% 1.6%,58.8% 0.9%,61.8% 1.2%,64.7% 1.4%,67.6% 1.3%,70.6% 1.0%,73.5% 1.8%,76.5% 0.8%,79.4% 0.8%,82.4% 1.7%,85.3% 0.4%,88.2% 0.6%,91.2% 1.7%,94.1% 0.1%,97.1% 1.7%,99.2% 0.0%,99.5% 2.9%,99.7% 5.9%,99.1% 8.8%,99.0% 11.8%,99.8% 14.7%,99.5% 17.6%,99.4% 20.6%,99.5% 23.5%,99.6% 26.5%,99.8% 29.4%,99.4% 32.4%,99.1% 35.3%,99.9% 38.2%,99.7% 41.2%,99.1% 44.1%,99.1% 47.1%,99.3% 50.0%,100.0% 52.9%,99.2% 55.9%,98.9% 58.8%,98.9% 61.8%,99.2% 64.7%,99.9% 67.6%,99.1% 70.6%,99.8% 73.5%,99.3% 76.5%,99.0% 79.4%,99.2% 82.4%,99.9% 85.3%,99.7% 88.2%,99.0% 91.2%,99.8% 94.1%,99.3% 97.1%,100.0% 99.2%,97.1% 99.7%,94.1% 98.8%,91.2% 99.9%,88.2% 99.8%,85.3% 99.2%,82.4% 99.9%,79.4% 99.9%,76.5% 98.8%,73.5% 98.5%,70.6% 98.2%,67.6% 99.7%,64.7% 99.1%,61.8% 99.4%,58.8% 98.8%,55.9% 99.0%,52.9% 98.1%,50.0% 99.3%,47.1% 99.9%,44.1% 98.6%,41.2% 99.7%,38.2% 98.7%,35.3% 99.0%,32.4% 98.2%,29.4% 98.9%,26.5% 98.8%,23.5% 99.5%,20.6% 98.9%,17.6% 99.5%,14.7% 98.5%,11.8% 99.0%,8.8% 99.7%,5.9% 99.5%,2.9% 99.3%,0.0% 100.0%,0.0% 97.1%,0.0% 94.1%,0.0% 91.2%,0.0% 88.2%,0.0% 85.3%,0.0% 82.4%,0.0% 79.4%,0.0% 76.5%,0.0% 73.5%,0.0% 70.6%,0.0% 67.6%,0.0% 64.7%,0.0% 61.8%,0.0% 58.8%,0.0% 55.9%,0.0% 52.9%,0.0% 50.0%,0.0% 47.1%,0.0% 44.1%,0.0% 41.2%,0.0% 38.2%,0.0% 35.3%,0.0% 32.4%,0.0% 29.4%,0.0% 26.5%,0.0% 23.5%,0.0% 20.6%,0.0% 17.6%,0.0% 14.7%,0.0% 11.8%,0.0% 8.8%,0.0% 5.9%,0.0% 2.9%); }
+.leaf-plain { --lean: -1.9deg; --wait: .32s; z-index: 2; margin: -12px 0 0 -8px; }
+.leaf-plain .note-page { background: #dfeaf0; clip-path: polygon(0.0% 0.0%,3.3% 0.0%,6.7% 0.0%,10.0% 0.0%,13.3% 0.0%,16.7% 0.0%,20.0% 0.0%,23.3% 0.0%,26.7% 0.0%,30.0% 0.0%,33.3% 0.0%,36.7% 0.0%,40.0% 0.0%,43.3% 0.0%,46.7% 0.0%,50.0% 0.0%,53.3% 0.0%,56.7% 0.0%,60.0% 0.0%,63.3% 0.0%,66.7% 0.0%,70.0% 0.0%,73.3% 0.0%,76.7% 0.0%,80.0% 0.0%,83.3% 0.0%,86.7% 0.0%,90.0% 0.0%,93.3% 0.0%,96.7% 0.0%,99.2% 0.0%,99.8% 3.3%,99.2% 6.7%,99.3% 10.0%,99.9% 13.3%,99.3% 16.7%,99.9% 20.0%,99.9% 23.3%,99.3% 26.7%,99.7% 30.0%,99.0% 33.3%,99.5% 36.7%,99.6% 40.0%,99.1% 43.3%,100.0% 46.7%,99.2% 50.0%,99.9% 53.3%,99.8% 56.7%,99.0% 60.0%,99.3% 63.3%,99.8% 66.7%,99.9% 70.0%,98.9% 73.3%,99.3% 76.7%,99.1% 80.0%,99.8% 83.3%,99.3% 86.7%,99.6% 90.0%,99.7% 93.3%,99.6% 96.7%,100.0% 98.8%,96.7% 99.3%,93.3% 99.3%,90.0% 99.7%,86.7% 98.4%,83.3% 98.8%,80.0% 98.5%,76.7% 99.2%,73.3% 98.4%,70.0% 99.0%,66.7% 98.9%,63.3% 98.9%,60.0% 98.6%,56.7% 99.2%,53.3% 99.8%,50.0% 99.9%,46.7% 99.6%,43.3% 99.9%,40.0% 98.3%,36.7% 99.1%,33.3% 98.6%,30.0% 100.0%,26.7% 99.1%,23.3% 98.3%,20.0% 98.8%,16.7% 99.2%,13.3% 99.1%,10.0% 99.8%,6.7% 99.7%,3.3% 99.7%,0.0% 100.0%,0.0% 96.7%,0.0% 93.3%,0.0% 90.0%,0.0% 86.7%,0.0% 83.3%,0.0% 80.0%,0.0% 76.7%,0.0% 73.3%,0.0% 70.0%,0.0% 66.7%,0.0% 63.3%,0.0% 60.0%,0.0% 56.7%,0.0% 53.3%,0.0% 50.0%,0.0% 46.7%,0.0% 43.3%,0.0% 40.0%,0.0% 36.7%,0.0% 33.3%,0.0% 30.0%,0.0% 26.7%,0.0% 23.3%,0.0% 20.0%,0.0% 16.7%,0.0% 13.3%,0.0% 10.0%,0.0% 6.7%,0.0% 3.3%); }
+[data-theme='dark'] .leaf-grid .note-page { background-color: #dcdcc4 !important; } [data-theme='dark'] .leaf-plain .note-page { background: #c5d3dc; } [data-theme='dark'] .leaf-kraft .note-page { background: #c7a473; }
+.note-page li { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; font: 700 13px/1.15 var(--type); }
+/* Die-cut stickers, no two quite straight. */
+.sticker { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(40 30 15 / .28) !important; rotate: -6deg; transition: scale .5s var(--settle), rotate .5s var(--settle); }
+.sticker img { width: 35px; height: 35px; object-fit: contain; }
+.note-page li:nth-child(2n) .sticker { rotate: 5deg; border-radius: 17px; } .note-page li:nth-child(3n) .sticker { rotate: -3deg; border-radius: 46% 54% 50% 50% / 56% 50% 50% 44%; } .note-page li:nth-child(5) .sticker { rotate: 8deg; }
+.note-page li:hover .sticker { scale: 1.16; rotate: 0deg; }
+.note-page em { position: absolute; top: -6px; right: -2px; padding: 0 6px 2px; rotate: 9deg; background: #ffe27a; font-size: 16px; font-style: normal; line-height: 1.15; }
 
 /* ------------------------------------------------------------- projects */
 html.seasons #projects .projects-panel {
@@ -288,8 +305,9 @@ html.seasons #projects .project-sphere { border: 0; }
 }
 @media (min-width: 1081px) and (max-height: 760px) {
   html.seasons #main-content .stop:not(.season-title) > .stop-view { padding-top: 80px; padding-bottom: 18px; }
-  html.seasons #main-content .story { zoom: .8; width: min(70vw, 900px); }
-  html.seasons #main-content .garden { zoom: .82; width: min(62vw, 800px); }
+  html.seasons #main-content .notes { zoom: .8; }
+  html.seasons #main-content .notes-about { width: min(70vw, 890px); }
+  html.seasons #main-content .notes-skills { width: min(66vw, 830px); }
   .planter { height: 50px; }
   html.seasons #projects .projects-panel { padding-block: 18px; }
   html.seasons #projects .project-carousel { zoom: .72; }
@@ -299,7 +317,7 @@ html.seasons #projects .project-sphere { border: 0; }
   .season-farewell .season-mail button { width: 46px; height: 46px; }
 }
 @media (max-width: 1080px) and (min-width: 768px) {
-  html.seasons #main-content :is(.story, .garden) { width: 80vw; }
+  html.seasons #main-content .notes.notes { width: 82vw; }
   html.seasons #projects .projects-panel { width: 84vw; }
 }
 @media (max-width: 767px) {
@@ -327,19 +345,22 @@ html.seasons #projects .project-sphere { border: 0; }
   .season-mail a { font-size: min(5vw, 21px); }
   .season-mail button { width: 46px; height: 46px; margin-left: 11px; font-size: 18px; }
   .planter { height: 56px; left: 16px; right: 16px; width: calc(100% - 32px); }
-  .story-top { grid-template-columns: 1fr; gap: 18px; }
-  html.seasons .story .story-window { height: 270px; min-height: 0; width: min(100%, 236px); margin: 0 auto; }
-  .story-window figcaption { left: 8px; right: 8px; font-size: 12.5px; white-space: nowrap; letter-spacing: -.01em; }
-  .garden-head { flex-direction: column; gap: 4px; }
-  .story-medals { gap: 8px; }
-  .story-medals :is(a, div) { flex-direction: column; text-align: center; font-size: 12.5px; }
-  .story-vine { grid-template-columns: 1fr; gap: 0; }
-  .story-vine li, .story-vine a { grid-template-columns: 66px 1fr; column-gap: 12px; }
-  .story-vine li:has(a) { display: block; }
-  .vine-node { grid-row: 1 / 4; height: 66px; margin-bottom: 14px; }
-  .vine-node::after { content: none; }
-  .story-vine strong { margin-top: 0; }
-  .garden-beds { grid-template-columns: 1fr; }
+  html.seasons #main-content .notes.notes { padding: 0; }
+  html.seasons #main-content .notes-about { grid-template-columns: 58% 1fr; grid-template-rows: auto; }
+  .notes-about .snapshot { z-index: 3; grid-area: 1 / 1; margin: 14px 0 0 !important; }
+  .snapshot figcaption { justify-content: start; font-size: 18.5px; letter-spacing: -.01em; }
+  .notes-about .clipped { grid-area: 1 / 2; width: 88%; align-self: start; justify-self: end; margin: 26px 0 0; }
+  .notes-about .journal { grid-area: 2 / 1 / 3 / 3; margin: -14px 0 0; }
+  .journal-page { padding: 40px 24px 40px; }
+  .notes-about .route { grid-area: 3 / 1 / 4 / 3; margin: -16px 0 0; }
+  .route-stops { padding: 24px 14px 22px; gap: 4px; }
+  .stamp { height: 104px; }
+  .postage { gap: 8px; }
+  .postage-face { min-height: 66px; padding: 6px 3px; font-size: 12px; }
+  html.seasons #main-content .notes-skills { grid-template-columns: 1fr; }
+  .notes-skills .label { margin-left: 12px; }
+  .notes-skills > section { margin: -8px 0 0; }
+  .leaf-ruled { margin-top: 0; }
   html.seasons .projects-body { grid-template-columns: 1fr; }
   html.seasons #projects .project-sphere { height: 400px; }
   html.seasons #projects .project-carousel { zoom: 1; }
@@ -348,5 +369,6 @@ html.seasons #projects .project-sphere { border: 0; }
   html.seasons #main-content .stop-panel, html.seasons #main-content .stop.is-active > .stop-view > .stop-panel { transform: none; transition: opacity .3s ease; }
   .season-title :is(a, button), .season-title iconify-icon { transition: none !important; }
   #season-canvas { transition: none; }
-  .planter { animation: none; }
+  .planter, .is-active .stamp { animation: none; }
+  .scrap, .is-active .scrap { translate: none; transition: opacity .3s ease; }
 }

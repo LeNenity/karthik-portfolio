@@ -85,3 +85,4 @@ No performance controls or settings UI have been added. The website automaticall
 - `seasons/vendor/three.min.js` is Three.js 0.188.0 (MIT, see `THREE-LICENSE.txt`), tree-shaken to the classes used. To add another Three.js class, rebuild that file with esbuild.
 - The scene uses JavaScript modules, so preview through a local server rather than opening the file directly.
 - The GitHub glyph is from Simple Icons (CC0).
+- Field-note typefaces: Courier Prime and Caveat (OFL, `assets/field-notes-fonts-LICENSE.txt`).

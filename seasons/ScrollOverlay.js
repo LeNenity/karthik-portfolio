@@ -32,7 +32,7 @@ export class ScrollOverlay {
       for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, () => { moved = true; }, {passive: true, once: true, signal});
       const settle = () => { if (!moved) { this.measure(); dispatchEvent(new HashChangeEvent('hashchange')); } };
       if (document.readyState === 'complete') settle();
-      else addEventListener('load', settle, {once: true, signal});
+      else addEventListener('load', () => document.fonts.ready.then(() => setTimeout(settle, 80)), {once: true, signal});
     }
   }
 

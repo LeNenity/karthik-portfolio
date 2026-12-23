@@ -84,9 +84,10 @@ export const SEASONS = {
 export const STOPS = [
   {id: 'hero',     season: 'summer', azimuth: 0,   distance: 29,   height: .2,  look: 7.05, mobileLift: -.15, tree: 0,    sun: -25, key: -60},
   {id: 'about',    season: 'spring', azimuth: 55,  distance: 21.5, height: .5,  tree: .52,  sun: 24,  key: 105},
-  {id: 'skills',   season: 'autumn', azimuth: 125, distance: 20.5, height: .9,  tree: -.52, sun: -24, key: -100},
-  {id: 'projects', season: 'autumn', azimuth: 200, distance: 24,   height: .4,  tree: .66,  sun: 27,  key: 80},
-  {id: 'contact',  season: 'winter', azimuth: 285, distance: 33.5, height: .2,  look: 7.9, mobileLift: -.24, tree: 0,    sun: -26, key: -75}
+  {id: 'skills',   season: 'autumn', azimuth: 135, distance: 20.5, height: .9,  tree: -.52, sun: -24, key: -100},
+  {id: 'projects', season: 'autumn', azimuth: 235, distance: 24,   height: .4,  tree: .66,  sun: 27,  key: 80},
+  // A full turn: winter ends on the same view of the tree that the page opened with.
+  {id: 'contact',  season: 'winter', azimuth: 360, distance: 33.5, height: .2,  look: 7.9, mobileLift: -.24, tree: 0,    sun: -26, key: -75}
 ];
 
 export const MOTION = {
