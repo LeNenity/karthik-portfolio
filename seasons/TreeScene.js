@@ -6,6 +6,7 @@ import {
   MeshDepthMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, RGBADepthPacking, Scene,
   ShaderMaterial, SphereGeometry, BackSide, Vector3, WebGLRenderer
 } from './vendor/three.min.js';
+import {Landscape, PATH_GLSL, pathMask} from './Landscape.js';
 import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, NIGHT} from './seasons.js';
 
 const TAU = Math.PI * 2;
@@ -378,7 +379,7 @@ export class TreeScene {
     this.renderer.shadowMap.autoUpdate = false;
     this.scene = new Scene();
     this.scene.fog = new FogExp2('#ffffff', .01);
-    this.camera = new PerspectiveCamera(CAMERA.fov, 1, .3, 160);
+    this.camera = new PerspectiveCamera(CAMERA.fov, 1, .3, 240);
 
     const c = () => new Color();
     this.shared = {
@@ -395,6 +396,7 @@ export class TreeScene {
     this.buildGround(random);
     this.buildSprites(random);
     this.buildPlanting(seeded(77));
+    this.landscape = new Landscape(this.scene, this.shared, SWEEP, seeded(41), thing => this.keep(thing), this.nodes);
     this.setQuality(level);
     this.update(0);
   }
@@ -626,6 +628,7 @@ export class TreeScene {
       for (let i = 4 + Math.floor(random() * 15); i--;) {
         const b = random() * TAU, e = Math.sqrt(random()) * spread;
         const x = Math.cos(a) * d + Math.cos(b) * e, z = Math.sin(a) * d + Math.sin(b) * e;
+        if (pathMask(x, z) > .05) continue;
         // A few strays from other drifts keep the edges loose.
         list.push([x, hill(x, z) - .03, z, random() < .12 ? Math.floor(random() * 4) : kind]);
       }
@@ -726,7 +729,9 @@ export class TreeScene {
       const tip = tips[Math.floor(random() * tips.length)];
       const r = .62 + random() * .6;
       const out = Math.hypot(tip.x / 5, (tip.y - 4.1) / 3.2, tip.z / 5);
-      if (out < .6 && random() < .8) continue;
+      if (out > .99 || (out < .6 && random() < .8)) continue;
+      // Keep the middle of the underside open so the great limbs show.
+      if (tip.y < 3.3 && Math.hypot(tip.x, tip.z) < 2.5) continue;
       if (clumps.some(q => Math.hypot(q.x - tip.x, (q.y - tip.y) * 1.15, q.z - tip.z) < (q.r + r) * .43)) continue;
       clumps.push({x: tip.x, y: tip.y, z: tip.z, r, seed: random()});
     }
@@ -790,7 +795,7 @@ export class TreeScene {
     g.setIndex(index);
     g.computeVertexNormals();
     if (g.attributes.normal.getY(400) < 0) { for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]]; g.setIndex(index); g.computeVertexNormals(); }
-    const FIELD = `uniform vec3 uRootA, uRootB, uTipA, uTipB; uniform float uSnowA, uSnowB; varying vec3 vGround; ${SWEEP} ${PHASE}
+    const FIELD = `uniform vec3 uRootA, uRootB, uTipA, uTipB; uniform float uSnowA, uSnowB; varying vec3 vGround; ${SWEEP} ${PHASE} ${PATH_GLSL}
       float gh(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(gh(i), gh(i + vec2(1., 0.)), f.x), mix(gh(i + vec2(0., 1.)), gh(i + 1.), f.x), f.y); }\n`;
@@ -805,6 +810,9 @@ export class TreeScene {
         vec3 field = mix(root, tip, .25 + patches * .5);
         vec3 cover = mix(root, tip, .62 + patches * .38);
         diffuseColor.rgb = mix(field, cover, snow);
+        float worn = pathMask(vGround.xz) * (.72 + gn(vGround.xz * 6.) * .5);
+        vec3 earth = mix(vec3(.2, .125, .065), vec3(.42, .29, .165), gn(vGround.xz * 9.) * .6 + patches * .4);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(earth, cover * .86, snow * .9), clamp(worn, 0., 1.));
         diffuseColor.rgb *= 1. - .35 * exp(-length(vGround.xz) * 1.5);`
     }));
     ground.receiveShadow = true;
@@ -825,7 +833,11 @@ export class TreeScene {
     const count = this.mobile ? 13000 : QUALITY[0].grass;
     const spot = new Float32Array(count * 4), vary = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      const a = random() * TAU, d = .3 + Math.pow(random(), .56) * 25, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      let x, z, d;
+      do {
+        const a = random() * TAU;
+        d = .3 + Math.pow(random(), .56) * 25; x = Math.cos(a) * d; z = Math.sin(a) * d;
+      } while (pathMask(x, z) > .25 + random() * .6);
       spot.set([x, hill(x, z) - .02, z, random() * TAU], i * 4);
       vary.set([.2 + random() * .2, random(), 1 + clamp((d - 9) / 14) * .5], i * 3);
     }
@@ -1011,6 +1023,7 @@ export class TreeScene {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, QUALITY[this.level].pixelRatio));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.title?.paint();
     this.renderer.shadowMap.needsUpdate = true;
   }
 
@@ -1062,6 +1075,8 @@ export class TreeScene {
     s.uKeyColor.value.copy(this.key.color).multiplyScalar(this.key.intensity * .3);
     s.uAmbient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .4);
     s.uBounce.value.copy(this.hemi.groundColor).multiplyScalar(this.hemi.intensity * .35);
+    this.landscape.season(a, b, t, this.night);
+    this.landscape.cloudUniforms.uShade.value.copy(sky.uMid.value);
     this.scene.fog.color.copy(s.uHorizon.value);
     this.scene.fog.density = s.uFog.value = num(a.fog, b.fog);
 
@@ -1107,7 +1122,13 @@ export class TreeScene {
     d.uCell.value = on.blossom ? 1 : 2;
     this.litter.visible = a.litter + b.litter > 0;
     for (const [name, mesh] of Object.entries(this.air)) {
-      const w = this.still ? 0 : num(a.particles[name], b.particles[name]);
+      let w = this.still ? 0 : num(a.particles[name], b.particles[name]);
+      // After dark the pollen layer becomes fireflies, in every season but winter.
+      if (name === 'pollen' && !this.still) {
+        w = Math.max(w, this.night * (1 - num(a.snow, b.snow)));
+        mesh.material.uniforms.uSize.value = mix(.034, .06, this.night);
+        mesh.material.uniforms.uC1.value.set('#ffdf94').lerp(pair.x.set('#e6ff6a'), this.night);
+      }
       mesh.material.uniforms.uWeight.value = w;
       mesh.visible = w > .002;
     }
@@ -1138,11 +1159,15 @@ export class TreeScene {
   }
 
   render() {
+    this.landscape.update(this.time, this.still ? 0 : MOTION.windStrength);
+    this.camera.updateMatrixWorld();
+    this.title?.update(this.camera, this.canvas);
     if (this.frameCount++ % QUALITY[this.level].shadowEvery === 0 || this.still) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
+    this.title?.dispose();
     for (const thing of this.trash) thing.dispose();
     this.key.shadow.map?.dispose();
     this.renderer.dispose();

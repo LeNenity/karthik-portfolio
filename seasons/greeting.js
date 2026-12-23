@@ -12,8 +12,8 @@ export function greet(art, reduced) {
   // Each heading rolls in once, the first time its stop comes into view.
   const play = () => {
     if (!reduced.matches) letters.forEach(({node}, i) => node.animate([
-      {opacity: 0, transform: 'translateY(.62em) rotate(7deg)'},
-      {opacity: 1, transform: 'translateY(-.07em) rotate(-1.2deg)', offset: .62},
+      {opacity: 0, transform: 'translateY(.5em)'},
+      {opacity: 1, transform: 'translateY(-.05em)', offset: .62},
       {opacity: 1, transform: 'none'}
     ], {duration: 1150, delay: 180 + i * 48, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'backwards'}));
   };

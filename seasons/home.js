@@ -61,6 +61,8 @@ async function start() {
     root.classList.add('season-static');
     return;
   }
+  const {SceneTitle} = await import('./SceneTitle.js');
+  scene.title = new SceneTitle(scene, document.querySelector('.season-name'));
   window.treeScene = scene;
   scene.goTo(overlay.position, true);
   paint();
