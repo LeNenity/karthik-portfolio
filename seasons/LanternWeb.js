@@ -43,10 +43,11 @@ export class LanternWeb {
     this.status = panel.querySelector('.lantern-status');
     this.count = panel.querySelector('.web-steps span');
     this.turn = this.goal = this.speed = this.time = this.reveal = 0;
-    this.index = 0; this.leaving = -1; this.tool = null; this.hover = -1; this.sparks = [];
+    this.index = 0; this.leaving = -1; this.waited = 0; this.held = false; this.auto = false; this.tool = null; this.hover = -1; this.sparks = [];
     this.glow = glowSprite();
     this.leaves = ['#ffb03b', '#ff7f3a', '#f2593c', '#ffd15c'].map(leafSprite);
-    panel.querySelector('.note-all').textContent = `see all ${ALL.length} projects`;
+    panel.querySelector('.note-all span').textContent = `See all ${ALL.length} projects`;
+    this.steps = panel.querySelector('.web-steps');
     this.build();
     this.write();
     this.listen();
@@ -102,6 +103,13 @@ export class LanternWeb {
 
   listen() {
     const {web} = this;
+    // Left alone, the ring turns by itself. It waits while you are reading or reaching for something.
+    for (const part of [web, this.note, this.steps]) {
+      part.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') this.held = true; });
+      part.addEventListener('pointerleave', () => { this.held = false; });
+    }
+    const wait = () => { this.waited = -13; this.auto = false; };
+    this.panel.addEventListener('pointerdown', wait); this.panel.addEventListener('keydown', wait);
     web.addEventListener('pointerdown', event => {
       if (event.button || !this.festival) return;
       this.dragged = false;
@@ -182,7 +190,7 @@ export class LanternWeb {
     if (this.index !== before || tool) {
       this.write();
       const p = PROJECTS[this.index];
-      this.status.textContent = `${p.name}. ${p.summary}`;
+      if (!this.auto) this.status.textContent = `${p.name}. ${p.summary}`;
     }
     this.refresh();
   }
@@ -237,13 +245,16 @@ export class LanternWeb {
   /** Advances the turn; returns its speed so the lanterns can swing with it. */
   step(delta, near) {
     this.near = near;
+    if (near > .92 && !this.held && !this.drag && !this.tool && !this.reduced.matches && !this.panel.querySelector(':focus-visible')) {
+      if ((this.waited += delta) > 5.2) { this.waited = 0; this.auto = true; this.next(1); }
+    } else if (near < .5) this.waited = 0;
     if (!near) this.shift = 0;
     this.time += delta;
     if (!this.drag || !this.dragged) {
       // A soft spring, so it leans past the project slightly and settles.
       for (let left = Math.min(delta, .1); left > 0; left -= .012) {
         const dt = Math.min(left, .012);
-        this.speed += ((this.goal - this.turn) * 21 - this.speed * 7) * dt;
+        this.speed += ((this.goal - this.turn) * (this.auto ? 6 : 21) - this.speed * (this.auto ? 4.3 : 7)) * dt;
         this.turn += this.speed * dt;
       }
     }
@@ -307,15 +318,25 @@ export class LanternWeb {
       this.name(item, clear);
     };
     const under = l => l.y + (l.half + .43) * l.unit;
+    // The arrows stay right under the lantern they turn.
+    if (!this.small) { const y = Math.min(this.panel.clientHeight - 92, this.web.offsetTop + under(lead) + 50); this.steps.style.transform = `translate(calc(${(this.web.offsetLeft + lead.x).toFixed(1)}px - 50%), ${y.toFixed(1)}px)`; } else this.steps.style.transform = '';
     const grab = (el, l) => { el.style.setProperty('--grab-w', (l.wide * 2.2 * l.unit).toFixed(0) + 'px'); el.style.setProperty('--grab-h', ((l.half * 2 + .5) * l.unit).toFixed(0) + 'px'); el.style.zIndex = Math.round((l.front + 2) * 20); };
     grab(this.links[this.index].el, lead);
     place(this.links[this.index], lead.x, under(lead), lead.open > .7);
     placed.push([lead.x - lead.wide * lead.unit, lead.y - lead.half * lead.unit, lead.x + lead.wide * lead.unit, under(lead)]);
     for (const {el} of this.tools.values()) if (!names.includes(el.firstChild.textContent) && !el.hidden) { el.hidden = true; }
+    // Each tool's label tries below its leaf, then beside it, then above, keeping off the other lanterns if it can.
+    const others = lamps.filter((l, i) => i !== this.index && l.open > .5).map(l => [l.x - l.wide * l.unit, l.y - (l.half + .12) * l.unit, l.x + l.wide * l.unit, l.y + (l.half + .3) * l.unit]);
+    const apart = (a, b) => a[0] >= b[2] || a[2] <= b[0] || a[1] >= b[3] || a[3] <= b[1];
     for (const tie of ties) {
       const item = this.tools.get(tie.name);
       if (item.el.hidden) item.el.hidden = false;
-      place(item, tie.x, tie.y + (this.small ? 14 : 19), tie.o > .75);
+      if (!item.w) { item.w = item.label.offsetWidth; item.h = item.label.offsetHeight; }
+      const drop = this.small ? 14 : 19, spots = [[tie.x, tie.y + drop], [tie.x + tie.side * (item.w / 2 + drop), tie.y - item.h / 2], [tie.x, tie.y - drop - item.h], [tie.x + tie.side * (item.w / 2 + drop), tie.y + drop], [tie.x + tie.side * (item.w / 2 + drop), tie.y - drop - item.h]];
+      const boxAt = ([x, y]) => [x - item.w / 2 - 3, y - 2, x + item.w / 2 + 3, y + item.h + 2], fits = b => b[0] > 0 && b[2] < this.width && placed.every(p => apart(b, p));
+      // Stay where it was if that still works, so labels do not hop about.
+      const order = item.at ? [spots[item.at], ...spots] : spots, best = order.find(q => { const b = boxAt(q); return fits(b) && others.every(o => apart(b, o)); }) || order.find(q => fits(boxAt(q))) || spots[0];
+      item.at = spots.indexOf(best); place(item, best[0], best[1], tie.o > .75);
     }
     lamps.map((l, i) => [l, i]).filter(([, i]) => i !== this.index).sort((a, b) => b[0].front - a[0].front).forEach(([l, i]) => {
       grab(this.links[i].el, l);

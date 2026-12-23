@@ -11,6 +11,7 @@ import {Seedling} from './Seedling.js';
 import {Landscape, PATH_GLSL, pathMask} from './Landscape.js';
 import {SKY_FRAGMENT} from './Sky.js';
 import {Life} from './Life.js';
+import {Snowmen} from './Snowmen.js';
 import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, DAWN} from './seasons.js';
 
 const TAU = Math.PI * 2;
@@ -336,7 +337,7 @@ export class TreeScene {
   constructor(canvas, {level = 0, mobile = false, still = false} = {}) {
     this.canvas = canvas;
     this.level = level;
-    this.mobile = mobile;
+    this.light = this.mobile = mobile;   // light: smaller planting budgets; mobile: how it is framed now
     this.still = still;
     this.position = this.target = 0;
     this.dawn = 0;   // 1 at the first light of the opening scene
@@ -344,7 +345,7 @@ export class TreeScene {
     this.frameCount = 0;
     this.trash = [];
 
-    this.renderer = new WebGLRenderer({canvas, antialias: level < 2 || devicePixelRatio < 2, powerPreference: 'high-performance'});
+    this.renderer = new WebGLRenderer({canvas, antialias: level < 2, powerPreference: 'high-performance'});
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -369,6 +370,7 @@ export class TreeScene {
     this.buildSprites(random);
     this.buildPlanting(seeded(77));
     this.life = new Life(this.scene, thing => this.keep(thing), this.shared, seeded(31), hill, this.mobile);
+    this.snowmen = new Snowmen(this.scene, thing => this.keep(thing), hill, mobile);
     this.landscape = new Landscape(this.scene, thing => this.keep(thing), this.nodes, this.shared);
     this.setQuality(level);
     this.update(0);
@@ -709,7 +711,7 @@ export class TreeScene {
   }
 
   buildCanopy(random) {
-    const total = this.mobile ? 9000 : QUALITY[0].leaves;
+    const total = this.light ? 9000 : QUALITY[0].leaves;
     const crown = new Vector3(.1, 3.9, 0);
     const tips = this.nodes.filter(n => n.tip && n.y > 1.9);
     // Rounded clumps around the outer twigs give the crown its billowing outline.
@@ -821,7 +823,7 @@ export class TreeScene {
       tall.push(0, 0, .55, .55, 1);
       tris.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 2, o + 3, o + 4);
     }
-    const count = this.mobile ? 13000 : QUALITY[0].grass;
+    const count = this.light ? 13000 : QUALITY[0].grass;
     const spot = new Float32Array(count * 4), vary = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       let x, z, d;
@@ -915,7 +917,7 @@ export class TreeScene {
       at.set([x, hill(x, z) + lift, z], i * 3);
       rnd.set([random(), random(), random(), random()], i * 4);
     };
-    this.flowers = sprite(this.mobile ? 420 : QUALITY[0].flowers, onHill(.5, 21, .2, 3), {uCell: {value: 0}, uA: {value: 0}, uB: {value: 0}}, `
+    this.flowers = sprite(this.light ? 420 : QUALITY[0].flowers, onHill(.5, 21, .2, 3), {uCell: {value: 0}, uA: {value: 0}, uB: {value: 0}}, `
       uniform float uA, uB, uBloomed;
       void main() {
         float grown = mix(uA, uB, sweep(aRandom.x)) * step(.02, mix(uA, uB, sweep(aRandom.x))) * clamp((uBloomed - length(aAt.xz) - aRandom.w) / 2., 0., 1.);
@@ -929,7 +931,7 @@ export class TreeScene {
         vUv = uv; vTint = vec3(1.); vFade = 1.; vDistance = -view.z;
         gl_Position = projectionMatrix * view;
       }`, 1);
-    this.litter = sprite(this.mobile ? 800 : QUALITY[0].litter, onHill(.62, 12, .13), {
+    this.litter = sprite(this.light ? 800 : QUALITY[0].litter, onHill(.62, 12, .13), {
       uCell: {value: 1}, uA: {value: 0}, uB: {value: 0}, uPinch: {value: 1},
       uC1: {value: new Color()}, uC2: {value: new Color()}
     }, `
@@ -972,7 +974,7 @@ export class TreeScene {
         vUv = uv; vTint = mix(uC1, uC2, aRandom.w);
         gl_Position = projectionMatrix * view;
       }`;
-    const layer = (count, cell, c1, c2, o) => sprite(Math.round(count * (this.mobile ? .5 : 1)), air, {
+    const layer = (count, cell, c1, c2, o) => sprite(Math.round(count * (this.light ? .5 : 1)), air, {
       uCell: {value: cell}, uWeight: {value: 0}, uC1: {value: new Color(c1)}, uC2: {value: new Color(c2)},
       uFall: {value: o.fall}, uDrift: {value: o.drift}, uSize: {value: o.size}, uSpin: {value: o.spin},
       uCurl: {value: o.curl}, uFlat: {value: o.flat || 0}, uLit: {value: o.lit ?? 1}
@@ -989,14 +991,14 @@ export class TreeScene {
   setQuality(level) {
     this.level = level;
     const q = QUALITY[level];
-    const share = this.mobile ? .72 : 1;
+    const share = this.light ? .72 : 1;
     this.leaves.geometry.instanceCount = Math.round(q.leaves * share);
-    this.grass.geometry.instanceCount = Math.round(Math.min(q.grass, this.mobile ? 13000 : 1e9) * share);
-    this.flowers.geometry.instanceCount = Math.round(q.flowers * (this.mobile ? .6 : 1));
-    this.plants.geometry.instanceCount = Math.round(q.plants * (this.mobile ? .7 : 1));
+    this.grass.geometry.instanceCount = Math.round(Math.min(q.grass, this.light ? 13000 : 1e9) * share);
+    this.flowers.geometry.instanceCount = Math.round(q.flowers * (this.light ? .6 : 1));
+    this.plants.geometry.instanceCount = Math.round(q.plants * (this.light ? .7 : 1));
     this.bushes.geometry.instanceCount = Math.round(q.bushes * share);
     this.bushBoost = Math.pow(QUALITY[0].bushes / this.bushes.geometry.instanceCount, .45);
-    this.litter.geometry.instanceCount = Math.round(q.litter * (this.mobile ? .5 : 1));
+    this.litter.geometry.instanceCount = Math.round(q.litter * (this.light ? .5 : 1));
     for (const m of Object.values(this.air)) m.geometry.instanceCount = Math.round(m.userData.total * q.particles);
     // Fewer clusters, each a little larger, keeps the crown full on slower devices.
     this.leafBoost = Math.pow(QUALITY[0].leaves / this.leaves.geometry.instanceCount, .3);
@@ -1012,6 +1014,7 @@ export class TreeScene {
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.width = w; this.height = h;
+    this.mobile = w < 768;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2, QUALITY[this.level].pixelRatio));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
@@ -1067,6 +1070,7 @@ export class TreeScene {
   }
 
   update(delta) {
+    this.delta = (this.delta || 0) + delta;
     if (this.still) {
       this.position = this.target;
     } else {
@@ -1091,6 +1095,9 @@ export class TreeScene {
     const num = (x, y) => mix(x, y, t);
     const s = this.shared, sky = this.skyUniforms;
     s.uMix.value = t;
+    this.winter = num(a.snow, b.snow);
+    const dust = this.landscape.dust, lies = (season, part) => part * ((SEASONS[season] === a ? 1 - t : 0) + (SEASONS[season] === b ? t : 0));
+    for (const season in dust) { const amount = clamp(lies(season, 1) * 1.6 - .6); dust[season].visible = amount > .01; dust[season].scale.setScalar(Math.max(.01, amount)); }
     s.uEvening.value = num(a.sky.evening || 0, b.sky.evening || 0);
     blend(sky.uTop.value, a.sky.top, b.sky.top).lerp(pair.x.set(DAWN.top), dawn);
     blend(sky.uMid.value, a.sky.mid, b.sky.mid).lerp(pair.x.set(DAWN.mid), dawn);
@@ -1183,6 +1190,8 @@ export class TreeScene {
     // The camera swings a little wide between stops, like a crane move.
     distance += Math.sin(t * Math.PI) * 1.6 * (a === b ? 0 : 1);
     if (m) distance *= CAMERA.mobile.distance;
+    // On squarer windows step back a little, so the whole ring of lanterns fits beside the note.
+    else distance *= 1 + Math.max(0, 1.68 / (this.width / this.height) - 1) * mix(a.wide || 0, b.wide || 0, t);
     const x = Math.sin(angle) * distance, z = Math.cos(angle) * distance;
     const y = Math.max(mix(a.height, b.height, t), hill(x, z) + 1.1);
     if (this.opening) {
@@ -1211,7 +1220,9 @@ export class TreeScene {
   }
 
   render() {
-    this.landscape.update(this.time, this.still ? 0 : MOTION.windStrength);
+    const wind = this.still ? 0 : MOTION.windStrength, delta = this.delta || 0; this.delta = 0;
+    this.landscape.update(this.time, wind, delta);
+    this.snowmen.update(this.winter, this.time, delta, wind);
     this.camera.updateMatrixWorld();
     this.title?.update(this.camera, this.canvas);
     if (this.frameCount++ % QUALITY[this.level].shadowEvery === 0 || this.still) this.renderer.shadowMap.needsUpdate = true;

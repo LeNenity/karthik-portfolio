@@ -8,8 +8,7 @@ const root = document.documentElement;
 const canvas = document.getElementById('season-canvas');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 767px)');
-const storm = window.leafStorm;
-const cores = navigator.hardwareConcurrency || 8, memory = navigator.deviceMemory || 8;
+const storm = window.leafStorm, site = window.siteTier;
 
 let scene, frame = 0, last = 0;
 
@@ -40,24 +39,20 @@ function paint() {
   scene.render();
 }
 
-// Step down within a second or two on machines that cannot keep up. Quality only ever moves down.
-let watched = 0, slow = 0;
-function watch(ms) {
-  if (++watched <= 20 || ms > 250) return;
-  slow += ms > 24 ? 1 : 0;
-  if (watched < 90) return;
-  if (slow > 35 && scene.level < 2) scene.setQuality(scene.level + 1);
-  watched = slow = 0;
-}
-
+// The page watches its own frame times and steps the quality down on machines that cannot keep up.
+const watch = site.watch();
+let half = false;
 function tick(now) {
   frame = requestAnimationFrame(tick);
-  watch(now - last);
+  // The slowest machines draw every other frame: steady and even beats fast and uneven.
+  if (site.level > 2 && !scene.opening && (half = !half)) return;
+  if (!scene.opening) watch(now - last);
   const delta = Math.min(scene.opening ? .2 : .05, (now - last) / 1000);
   last = now;
   scene.update(delta);
   scene.render();
 }
+document.addEventListener('tier-change', () => { if (scene) { scene.setQuality(site.level); if (!frame) paint(); } });
 
 function sync() {
   cancelAnimationFrame(frame);
@@ -72,7 +67,7 @@ async function start() {
   try {
     const {TreeScene} = await import('./TreeScene.js');
     scene = new TreeScene(canvas, {
-      level: memory <= 2 || cores <= 2 ? 2 : memory <= 4 || cores <= 4 ? 1 : 0, mobile: narrow.matches, still: reduced.matches
+      level: site.level, mobile: narrow.matches, still: reduced.matches
     });
   } catch (error) {
     // Without WebGL the page keeps a painted hill and sky, and all its content.
@@ -101,7 +96,9 @@ async function start() {
   requestAnimationFrame(() => storm.release());
   sync();
 
-  addEventListener('resize', () => { scene.resize(); if (!frame) paint(); }, {passive: true});
+  let sized = 0;
+  addEventListener('resize', () => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => { scene.resize(); if (!frame) paint(); }); }, {passive: true});
+  playWith();
   document.addEventListener('visibilitychange', sync);
   reduced.addEventListener('change', () => { scene.still = reduced.matches; sync(); });
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; root.classList.remove('season-ready'); });
@@ -111,6 +108,25 @@ async function start() {
     cancelAnimationFrame(frame);
     overlay.dispose();
     scene.dispose();
+  });
+}
+
+// The swing takes a push, and the snowmen notice you.
+function playWith() {
+  const free = event => !event.target.closest?.('a, button, input, .scrap, .lantern-web, .bar, .vine');
+  const seat = scene.landscape.seat, spot = seat.position.clone(), {camera} = scene;
+  const near = event => { seat.getWorldPosition(spot); const p = spot.project(camera), dx = (p.x + 1) / 2 * scene.width - event.clientX, dy = (1 - p.y) / 2 * scene.height - event.clientY; return p.z < 1 && Math.abs(dx) < 62 && dy < 46 && dy > -80; };
+  let over = false;
+  addEventListener('pointermove', event => {
+    if (scene.still || scene.opening || event.pointerType === 'touch') return;
+    const open = free(event), swing = open && near(event), snow = root.dataset.at === 'contact' && scene.snowmen.touch(camera, scene.width, scene.height, event.clientX, event.clientY) && open;
+    if (swing) scene.landscape.push(Math.max(-22, Math.min(22, event.movementX)) * .012);
+    if (over !== (swing || snow)) root.classList.toggle('can-touch', over = swing || snow);
+  }, {passive: true});
+  addEventListener('click', event => {
+    if (scene.still || scene.opening || !free(event)) return;
+    if (near(event)) scene.landscape.push(scene.landscape.angle < 0 ? -1.3 : 1.3);
+    else if (root.dataset.at === 'contact') scene.snowmen.touch(camera, scene.width, scene.height, event.clientX, event.clientY, true);
   });
 }
 

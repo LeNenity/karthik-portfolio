@@ -95,13 +95,12 @@ body:not([data-page='iot-sustainable-living'], [data-page='certificates']) artic
 /* Seven lanterns to choose from. */
 .row { display: flex; justify-content: center; align-items: flex-start; min-height: 0; margin-top: -116px; cursor: default; }
 .row::before { content: ''; position: absolute; top: 0; left: -40px; right: -40px; height: 0; }
-.row a { position: relative; flex: 0 1 92px; margin: 0 -5px; padding-top: calc(var(--n) * 0px); transform-origin: 50% 0; color: #fff; text-align: center; text-decoration: none; animation: sway 5s ease-in-out calc(var(--n) * -.9s) infinite alternate; }
+.row a { position: relative; flex: 0 1 92px; margin: 0 -5px; padding-top: calc(var(--n) * 0px); transform-origin: 50% 0; color: #fff; text-align: center; text-decoration: none; }
 .row a:nth-child(even) { margin-top: 74px; } .row a:nth-child(3n) { margin-top: 26px; }
-.row svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 17px color-mix(in srgb, var(--hue) 65%, transparent)); transition: filter .35s, scale .5s var(--settle), opacity .35s; transform-origin: 50% 0; }
-.row a:is(:hover, :focus-visible) { z-index: 3; } .row a:is(:hover, :focus-visible, .is-lit) svg { scale: 1.12; filter: brightness(1.13) drop-shadow(0 0 34px var(--hue)); } .row a.is-dim svg { opacity: .42; filter: grayscale(.55) brightness(.8); } .lamp .fire { transition: opacity .5s ease; } .row a.is-dim .fire { opacity: 0; }
+.row svg { transition: scale .5s var(--settle), opacity .35s; } .row .halo { width: 170%; left: -35%; top: 34%; opacity: .55; }
+.row a:is(:hover, :focus-visible) { z-index: 3; } .row a:is(:hover, :focus-visible, .is-lit) svg { scale: 1.12; } .row a:is(:hover, :focus-visible, .is-lit) .halo { opacity: 1; } .row a.is-dim svg { opacity: .4; } .row a.is-dim .halo { opacity: 0; } .lamp .fire { transition: opacity .5s ease; } .row a.is-dim .fire { opacity: 0; }
 .moves .row a svg { animation: lower .9s var(--settle) calc(var(--n) * .13s + .1s) backwards; } .moves .row .fire { animation: kindle .7s ease calc(var(--n) * .16s + .75s) backwards; }
 @keyframes lower { from { translate: 0 -130%; } } @keyframes kindle { 0% { opacity: 0; } 35% { opacity: .9; } 50% { opacity: .35; } }
-.silk { transform-box: fill-box; transform-origin: 50% 0; animation: sway 2.6s ease-in-out infinite alternate; }
 .row span { position: absolute; z-index: 4; top: calc(100% + 14px); left: 50%; width: max-content; max-width: 210px; padding: 7px 13px 6px; translate: -50% 6px; background: #fbf3df; color: #40240f; font: 400 17px/1.15 var(--display); opacity: 0; pointer-events: none; transition: opacity .2s, translate .3s var(--settle); } .row a:is(:hover, :focus-visible) span { opacity: 1; translate: -50% 0; }
 @keyframes sway { from { rotate: -3deg; } to { rotate: 3deg; } }
 .quote { font: 400 clamp(25px, 2.6vw, 32px)/1.3 var(--display); color: var(--ink); }
@@ -189,26 +188,37 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
 .finder input { width: 100%; height: 48px; border: 0; background: none; color: inherit; font: 400 17px/1 var(--text); outline: none; } .finder input::placeholder { color: var(--soft); opacity: 1; }
 .empty { padding: 44px 0; } .empty .tag { margin-top: 18px; }
 
-/* The end of a project: the next lantern along, in its own sky. */
-.onward { position: relative; display: grid; justify-items: center; overflow: clip; padding: 0 max(28px, (100vw - 1080px) / 2) 58px; background: var(--sky); }
-.onward::before, .onward::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; height: 15px; background: var(--paper); clip-path: polygon(0 0, 100% 0, 100% 40%, 97% 78%, 94% 46%, 90% 92%, 86% 52%, 81% 84%, 77% 40%, 72% 90%, 68% 55%, 63% 82%, 58% 38%, 53% 88%, 48% 50%, 43% 94%, 38% 45%, 34% 80%, 29% 52%, 24% 92%, 19% 42%, 14% 84%, 10% 48%, 6% 90%, 3% 50%, 0 82%); }
-.onward::before { top: -1px; } .onward::after { bottom: -1px; rotate: 180deg; }
+/* The end of every page: the next lanterns, a few links, and the train, all in the page's own sky. */
+.foot { --on-sky: #2f2a22; position: relative; overflow: clip; padding-top: 12px; background: var(--sky); color: var(--on-sky); }
+.foot::before { content: ''; position: absolute; z-index: 3; left: 0; right: 0; top: -1px; height: 15px; background: var(--paper); clip-path: polygon(0 0, 100% 0, 100% 40%, 97% 78%, 94% 46%, 90% 92%, 86% 52%, 81% 84%, 77% 40%, 72% 90%, 68% 55%, 63% 82%, 58% 38%, 53% 88%, 48% 50%, 43% 94%, 38% 45%, 34% 80%, 29% 52%, 24% 92%, 19% 42%, 14% 84%, 10% 48%, 6% 90%, 3% 50%, 0 82%); }
+[data-page='outpost-07'] .foot { --on-sky: #f3ecff; background: radial-gradient(1.6px 1.6px at 12% 22%, #fff, transparent), radial-gradient(1.3px 1.3px at 27% 9%, #fff, transparent), radial-gradient(1.8px 1.8px at 44% 31%, #ffe9b8, transparent), radial-gradient(1.3px 1.3px at 58% 13%, #fff, transparent), radial-gradient(1.6px 1.6px at 73% 27%, #fff, transparent), radial-gradient(1.4px 1.4px at 88% 11%, #fff, transparent), radial-gradient(1.3px 1.3px at 94% 41%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 52%, #fff, transparent), var(--sky); }
+.onward { position: relative; display: grid; justify-items: center; padding: 0 max(28px, (100vw - 1080px) / 2) 10px; margin-top: -12px; }
 .onward-row { display: grid; grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); align-items: start; gap: clamp(20px, 6vw, 90px); width: 100%; }
 .hang { position: relative; display: grid; align-items: start; color: inherit; text-decoration: none; }
-.hang .lamp { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 0; animation: sway 4.6s ease-in-out infinite alternate; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--hue) 55%, transparent)); transition: filter .4s ease; }
-.hang:is(:hover, :focus-visible) .lamp { filter: brightness(1.1) drop-shadow(0 0 36px var(--hue)); animation-duration: 1.5s; }
-.hang .name { position: relative; display: grid; gap: 4px; padding: 16px 20px 19px; background: var(--scrap); box-shadow: 0 14px 30px -16px rgb(30 16 4 / .6); transition: rotate .5s var(--settle), translate .5s var(--settle); }
+/* The swing comes from sway.js; only whole layers move, nothing is repainted. */
+.lamp { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 0; will-change: rotate; }
+.halo { position: absolute; pointer-events: none; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hue) 70%, #ffe9b0), transparent); opacity: .5; transition: opacity .45s ease; }
+.hang:is(:hover, :focus-visible) .halo { opacity: .95; }
+.hang .name { position: relative; display: grid; gap: 4px; padding: 16px 20px 19px; background: var(--scrap); box-shadow: 0 14px 30px -16px rgb(30 16 4 / .6); transform-origin: 30% 0; will-change: rotate; transition: translate .6s var(--settle); }
 .hang small { display: flex; align-items: center; gap: 9px; color: var(--soft); font-size: 24px; } .hang .go { color: var(--ink); transition: translate .45s var(--settle); }
 .hang b { color: var(--ink); font: 400 22px/1.15 var(--display); } .hang .says { color: var(--words); font-size: 16.5px; line-height: 1.5; }
-.prev { width: min(100%, 250px); justify-self: end; } .prev .lamp { width: 112px; margin: -20px auto -6px; } .prev .name { rotate: -1.4deg; } .prev b { font-size: 18.5px; }
-.next { grid-template-columns: 196px minmax(0, 1fr); gap: 0 14px; width: min(100%, 590px); } .next .lamp { margin-top: -30px; animation-delay: -2s; } .next .name { margin-top: 62px; rotate: 1deg; } .next b { font-size: clamp(25px, 2.5vw, 32px); }
+.prev { width: min(100%, 250px); justify-self: end; } .prev .lamp { width: 112px; margin: -20px auto -6px; } .prev .halo { width: 190px; left: calc(50% - 95px); top: 28px; } .prev .name { rotate: -1.4deg; } .prev b { font-size: 18.5px; }
+.next { grid-template-columns: 196px minmax(0, 1fr); gap: 0 14px; width: min(100%, 590px); } .next .lamp { margin-top: -30px; } .next .halo { width: 330px; left: -67px; top: 66px; } .next .name { margin-top: 62px; rotate: 1deg; } .next b { font-size: clamp(25px, 2.5vw, 32px); }
 .next img { width: 100%; height: auto; aspect-ratio: 16 / 8.4; object-fit: cover; margin-bottom: 9px; border: 6px solid #fff; box-shadow: 0 3px 9px rgb(40 26 8 / .24); rotate: -1.2deg; transition: rotate .5s var(--settle), scale .5s var(--settle); }
-.hang:hover .name { rotate: 0deg; translate: 0 -4px; } .next:hover img { rotate: 0deg; scale: 1.02; } .next:hover .go { translate: 7px 0; } .prev:hover .go { translate: -7px 0; }
-.hang:focus-visible { outline-offset: -2px; } .onward > .tag { z-index: 2; margin-top: 34px; }
+.hang:hover .name { translate: 0 -4px; } .next:hover img { rotate: 0deg; scale: 1.02; } .next:hover .go { translate: 7px 0; } .prev:hover .go { translate: -7px 0; }
+.hang:focus-visible { outline-offset: -2px; } .onward > .tag { z-index: 2; margin-top: 30px; }
 
-.onward + .foot, main:has(> .onward) + .foot { border-top: 0; }
-.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 30px; padding: 30px max(28px, (100vw - 1120px) / 2) 38px; border-top: 2px dashed var(--line); }
-.foot nav { display: flex; flex-wrap: wrap; gap: 6px 24px; } .foot a { padding: 8px 0; color: var(--words); font-size: 16.5px; }
+.foot-row { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 26px clamp(36px, 6vw, 96px); max-width: 1120px; margin: 0 auto; padding: 58px 28px 0; box-sizing: content-box; }
+.foot-row b { display: block; font: 400 34px/1 var(--display); } .foot-row p { margin-top: 11px; max-width: 24em; font-size: 16.5px; line-height: 1.5; } .foot-row .hand { font-size: 27px; }
+.foot-row h2 { margin-bottom: 8px; color: inherit; font-size: 21px; }
+.foot-row nav { display: grid; align-content: start; } .foot-row nav a { padding: 5px 0; color: inherit; font-size: 16.5px; font-weight: 500; text-decoration: none; } .foot-row nav a:hover { text-decoration: underline 2px; }
+.foot-row > .tag { grid-column: 2 / -1; justify-self: end; font-size: 21px; } .foot :focus-visible { outline-color: var(--on-sky); }
+/* The bridge is painted once; the train has a layer of its own above it. */
+.rails { position: relative; height: 440px; margin-top: -160px; overflow: hidden; contain: strict; }
+.rails canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cars a, .rails button { position: absolute; left: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.cars span { position: absolute; left: 50%; bottom: calc(100% + 5px); padding: 5px 12px 6px; translate: -50% 8px; background: #fff6e0; color: #40240f; font: 700 15px/1.2 var(--type); white-space: nowrap; box-shadow: 0 3px 8px rgb(30 14 4 / .35); opacity: 0; pointer-events: none; transition: opacity .2s ease, translate .4s var(--settle); }
+.cars a:hover span { opacity: 1; translate: -50% 0; }
 
 .viewer { width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; background: rgb(22 17 12 / .93); color: #f6eddb; }
 .viewer[open] { display: grid; grid-template-columns: 88px minmax(0, 1fr) 88px; align-items: center; justify-items: center; }
@@ -259,7 +269,7 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
   body { font-size: 17.5px; line-height: 1.68; }
   .title { padding: 104px 18px 72px; gap: 44px; } .title-paper { padding: 24px 22px 40px; } .title h1 { font-size: clamp(33px, 9.6vw, 44px); overflow-wrap: break-word; } .title .back { right: 16px; }
   .show { min-height: 330px; } .row { min-height: 0; margin-top: -30px; } .row a { flex-basis: 60px; } .mark { width: 46px; height: 46px; top: 14px; right: 14px; } .story > div:nth-child(2) { margin-top: 0; }
-  .sheet { padding: 34px 20px 64px; } .onward { padding-inline: 18px; } .onward-row { grid-template-columns: minmax(0, 1fr); gap: 0; } .next { order: -1; grid-template-columns: 116px minmax(0, 1fr); } .next .name { margin-top: 44px; padding: 13px 15px 16px; } .prev { grid-template-columns: 74px minmax(0, 1fr); justify-self: start; width: min(100%, 330px); margin-top: 30px; } .prev .lamp { width: 74px; margin: 0; } .stats { gap: 20px 26px; } .stats div { flex-basis: 40%; }
+  .sheet { padding: 34px 20px 64px; } .onward { padding-inline: 18px; } .foot-row { grid-template-columns: 1fr 1fr; padding: 40px 20px 0; } .foot-me { grid-column: 1 / -1; } .foot-row > .tag { grid-column: 1 / -1; justify-self: start; } .rails { height: 330px; margin-top: -112px; } .next .halo { width: 200px; left: -42px; top: 40px; } .prev .halo { width: 130px; left: -28px; top: 14px; } .onward-row { grid-template-columns: minmax(0, 1fr); gap: 0; } .next { order: -1; grid-template-columns: 116px minmax(0, 1fr); } .next .name { margin-top: 44px; padding: 13px 15px 16px; } .prev { grid-template-columns: 74px minmax(0, 1fr); justify-self: start; width: min(100%, 330px); margin-top: 30px; } .prev .lamp { width: 74px; margin: 0; } .stats { gap: 20px 26px; } .stats div { flex-basis: 40%; }
   article > section + section { margin-top: 58px; } .story, .verdict, .photos, .mechanism, .facts, .wall, .wall.wide { grid-template-columns: minmax(0, 1fr); } .facts { gap: 18px; } .wall { gap: 46px; }
   .photo.side { float: none; width: 100%; margin: 20px 0 26px !important; } .steps li { padding-left: 57px; } .dots { gap: 6px; }
   .viewer[open] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; padding: 0 12px 18px; } .viewer figure { grid-column: 1 / -1; } .viewer figure img { max-height: 70dvh; border-width: 6px; } .viewer-prev { grid-column: 1; grid-row: 2; } .viewer-next { grid-column: 2; grid-row: 2; }

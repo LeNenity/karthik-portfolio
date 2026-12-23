@@ -36,8 +36,8 @@ export const SKY_FRAGMENT = `
     // Light is laid over the paint like a glaze, so it can never burn out to a flat patch.
     vec3 glow = uSunColor * (uGlow * (pow(s, 5.) * .16 + pow(s, 26.) * .3 + pow(s, 150.) * .34) + uRays * max(beams, 0.) * (pow(s, 13.) - pow(s, 700.)) * .2);
     col = 1. - (1. - min(col, .995)) * (1. - clamp(glow, 0., .92));
-    float disc = smoothstep(.9986, .99965, s) * clamp(uGlow * 1.5, 0., 1.);
-    col = mix(col, mix(uSunColor, vec3(1.), .86) * 1.03, disc);
+    float disc = smoothstep(.9989, .99985, s) * clamp(uGlow * 1.5, 0., 1.);
+    col = mix(col, mix(uSunColor, vec3(1.), .35 + .6 * smoothstep(.9994, .99995, s)) * 1.03, disc * .94);
 
     if (uEvening > .01) {
       vec3 cell = floor(d * 170.);
@@ -106,8 +106,9 @@ export function buildClouds(scene, keep, shared) {
     vertexShader: `attribute vec4 aCloud; attribute float aStrong; uniform float uTime, uCover; uniform vec3 uSunDirection;
       varying vec2 vUv, vAt; varying float vStrong, vNear, vSeed, vFlip; varying vec2 vSun;
       void main() {
-        // They sail slowly back and forth, so they never wander behind the words.
-        float a = aCloud.x + sin(uTime * .016 + aCloud.x * 3.) * .06, e = aCloud.y + sin(uTime * .05 + aCloud.x * 5.) * .003 - (1. - uCover) * .05;
+        // They all sail round with the wind, the near ones faster. Towards the name they keep low, so it is never crossed.
+        float a = mod(aCloud.x - uTime * mix(.0042, .0088, smoothstep(.5, 1., aStrong)), 6.28318), name = smoothstep(.95, .3, abs(a - 3.14159));
+        float e = aCloud.y * mix(1., .44, name) + sin(uTime * .05 + aCloud.x * 5.) * .003 - (1. - uCover) * .05;
         vec3 dir = vec3(sin(a) * cos(e), sin(e), cos(a) * cos(e));
         vec4 view = viewMatrix * vec4(cameraPosition + dir * 105., 1.);
         vec3 sun = (viewMatrix * vec4(uSunDirection, 0.)).xyz, here = normalize(view.xyz);
@@ -127,9 +128,9 @@ export function buildClouds(scene, keep, shared) {
       ${NOISE}
       void main() {
         vec2 p = vAt * vec2(7., 3.5) + vSeed * 7.;
-        float brush = fbm(p + vec2(uTime * .014, -uTime * .006)), fine = fbm(p * 4.2 - uTime * .012);
+        float brush = fbm(p + vec2(uTime * .05, -uTime * .026)), fine = fbm(p * 4.2 + vec2(uTime * .05, -uTime * .07));
         // The outline slowly breathes, and frays where the cloud is thin.
-        vec2 uv = vUv + (vec2(brush, fine) - .5) * vec2(.008, .009);
+        vec2 uv = vUv + (vec2(brush, fine) - .5) * vec2(.016, .017);
         float solid = texture2D(uMap, uv).g, a = smoothstep(.02, .8, solid * (1.12 + (fine - .5) * .9 * (1. - solid) + (brush - .5) * .5));
         a *= uCover * uReady * mix(.5, .98, vStrong);
         if (a < .006) discard;

@@ -22,8 +22,7 @@
   const HOME = {'#about': 'spring', '#skills': 'spring', '#projects': 'autumn', '#contact': 'winter'};
   const slug = url => url.pathname.split('/').pop().replace(/\.html$/, '') || 'index';
   const kindOf = url => { const s = slug(url); return s === 'index' ? HOME[url.hash] || 'summer' : s === 'certificates' ? 'spring' : s === 'all-projects' ? 'autumn' : KINDS[s] ? s : 'summer'; };
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-
+  
   // ---- one leaf, drawn about the origin, a little under one unit long
   const SHAPES = {
     leaf(c) { c.moveTo(-.5, 0); c.bezierCurveTo(-.3, -.32, .16, -.34, .5, 0); c.bezierCurveTo(.16, .34, -.3, .32, -.5, 0); },
@@ -73,124 +72,154 @@
     return sprites[kind] = {sharp, soft};
   }
 
-  let canvas, c, W, H, flock, kind, phase = 'none', frame = 0, began = 0, onEnd;
-  // The same viewport always gives the same storm, so the one that leaves a page meets the one that arrives.
-  function gather(name) {
-    kind = name;
-    let seed = 20011;
-    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const small = W < 768, weak = (navigator.hardwareConcurrency || 8) <= 4;
-    flock = [];
-    const add = (x, y, size, layer) => flock.push({x, y, size, layer, n: Math.floor(random() * 5), turn: random() * TAU, spin: (random() - .5) * 9, tip: .72 + random() * .28, roll: random() * TAU, lift: (random() - .5) * H * .5, late: random(), wave: random() * TAU});
-    const far = (small ? 150 : 620) * (weak ? .5 : 1);
-    for (let i = 0; i < far; i++) add(random() * W, random() * H, 15 + random() * 24, 0);
-    const step = (small ? 58 : 60) * (weak ? 1.25 : 1);
-    for (let layer = 0; layer < 2; layer++) for (let y = -step * .4 * layer; y < H + step; y += step * .86) for (let x = -step * .5 * layer; x < W + step; x += step) add(x + (random() - .5) * step * .55, y + (random() - .5) * step * .55, step * (2 + random() * .85), 1);
-    for (let i = 0; i < 120; i++) add(random() * W, random() * H, 26 + random() * 40, 1);
-    for (let i = 0; i < (small ? 9 : 22); i++) add(random() * W, random() * H, (small ? 130 : 230) + random() * (small ? 110 : 260), 2);
-  }
-  function stage() {
-    canvas?.remove();
-    canvas = document.createElement('canvas');
-    canvas.setAttribute('aria-hidden', 'true');
-    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483000;pointer-events:none;margin:0;max-width:none';
-    W = innerWidth; H = innerHeight;
-    const ratio = Math.min(devicePixelRatio || 1, W < 768 ? 1.6 : 1.25);
-    canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
-    c = canvas.getContext('2d');
-    c.scale(ratio, ratio);
-    root.append(canvas);
-  }
-
-  // way: -1 blowing in, 0 covering, 1 blowing out. k runs from 0 to 1, rustle is seconds spent waiting.
-  function draw(way, k, rustle = 0) {
-    const {sharp, soft} = paint(kind), ratio = canvas.width / W;
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.clearRect(0, 0, W, H);
-    const back = way < 0 ? clamp((k - .86) / .14) : way > 0 ? 1 - clamp(k / .1) : 1;
-    if (back) { c.globalAlpha = back; c.fillStyle = KINDS[kind][1]; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    const calm = Math.min(1, rustle);
-    for (const l of flock) {
-      const across = clamp(l.x / W);
-      // Leaves with the farthest to go set off first; on the way out the left side clears first.
-      const wait = way < 0 ? (1 - across) * .26 + (l.layer === 0 ? l.late * l.late * .2 : l.late * .24) : across * .22 + l.late * l.late * .34;
-      const t = clamp((k - wait) / (1 - (way < 0 ? .5 : .56))), gone = way < 0 ? Math.pow(1 - t, 1.9) : way > 0 ? Math.pow(t, 1.9) : 0;
-      const reach = W + l.size * 2.4 + 40, x = l.x + way * gone * reach;
-      if (x < -l.size || x > W + l.size) continue;
-      const y = l.y + l.lift * gone * (way < 0 ? 1 : .8) + Math.sin(gone * 5 + l.wave) * 26 * Math.min(1, gone * 3) + Math.sin(rustle * 2.4 + l.wave) * 3 * calm;
-      const turn = l.turn + way * gone * l.spin + Math.sin(rustle * 2 + l.wave) * .09 * calm, tip = gone ? l.tip + (Math.cos(gone * 9 + l.roll) - l.tip) * Math.min(1, gone * 4) : l.tip;
-      const cos = Math.cos(turn) * l.size * ratio, sin = Math.sin(turn) * l.size * ratio;
-      c.setTransform(cos, sin, -sin * tip, cos * tip, x * ratio, y * ratio);
-      c.globalAlpha = l.layer === 2 ? .94 : 1;
-      c.drawImage((l.layer === 2 ? soft : sharp)[l.n], -.5, -.5, 1, 1);
+  // ---- how much this device can take: 0 full, 1 balanced, 2 light, 3 bare. It only ever goes down, and
+  // the next page starts from what the last one learned.
+  const net = navigator.connection || {}, cores = navigator.hardwareConcurrency || 8, memory = navigator.deviceMemory || 8;
+  let tier = memory <= 1 || cores <= 1 ? 3 : memory <= 2 || cores <= 2 ? 2 : memory <= 4 || cores <= 4 ? 1 : 0;
+  try { tier = Math.max(tier, Number(sessionStorage.getItem('karthik:tier')) || 0); } catch {}
+  root.dataset.tier = tier;
+  const site = window.siteTier = {
+    get level() { return tier; },
+    get lean() { return !!net.saveData || /2g/.test(net.effectiveType || ''); },
+    /** Pixels per CSS pixel worth drawing at. */
+    ratio(max) { return Math.min(devicePixelRatio || 1, [max, Math.min(max, 1.25), 1, .75][tier]); },
+    lower() {
+      if (tier > 2) return;
+      root.dataset.tier = ++tier;
+      try { sessionStorage.setItem('karthik:tier', tier); } catch {}
+      document.dispatchEvent(new Event('tier-change'));
+    },
+    /** Feed it frame times; it steps down after about two poor seconds. */
+    watch() {
+      let seen = 0, slow = 0;
+      return ms => {
+        if (ms > 250) { seen = Math.min(seen, 20); return; }
+        if (++seen <= 24) return;
+        if (ms > (tier > 1 ? 45 : 25)) slow++;
+        if (seen < 110) return;
+        if (slow > 38) this.lower();
+        seen = slow = 0;
+      };
     }
-    c.globalAlpha = 1;
-  }
+  };
 
-  function run(way, time, done, early) {
-    cancelAnimationFrame(frame);
-    began = 0;
-    const step = now => {
-      began ||= now;
-      const k = clamp((now - began) / time);
-      draw(way, k);
-      if (early && k > .3) { early(); early = null; }
-      if (k < 1) frame = requestAnimationFrame(step); else done();
-    };
-    frame = requestAnimationFrame(step);
+  // ---- the storm: three wide drifts of leaves, painted once and then only slid across, with loose leaves
+  // tumbling in front. Sliding is done by the graphics chip, so it keeps moving while a page is busy loading.
+  let stage, drifts = [], loose = [], kind, phase = 'none', W, H;
+  const prepared = {};
+  function carpet(name) {
+    if (prepared[name]) return prepared[name];
+    const {sharp} = paint(name), S = 520, tile = document.createElement('canvas'), c = tile.getContext('2d');
+    let seed = 4409; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    tile.width = tile.height = S;
+    // A square of leaves whose edges meet, so it can be laid like a carpet.
+    const step = 47, n = Math.round(S / step);
+    for (let pass = 0; pass < 2; pass++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const px = ((x + .5 * pass + random() * .7) * S / n) % S, py = ((y + .5 * pass + random() * .7) * S / n) % S, size = 74 + random() * 46, turn = random() * TAU, tip = .66 + random() * .34, leaf = sharp[Math.floor(random() * 5)];
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+        if (px + ox < -size || px + ox > S + size || py + oy < -size || py + oy > S + size) continue;
+        c.setTransform(Math.cos(turn) * size, Math.sin(turn) * size, -Math.sin(turn) * size * tip, Math.cos(turn) * size * tip, px + ox, py + oy); c.drawImage(leaf, -.5, -.5, 1, 1);
+      }
+    }
+    return prepared[name] = tile;
   }
-  function wait() {
-    phase = 'covering';
-    began = 0;
-    const step = now => { began ||= now; draw(0, 1, (now - began) / 1000); frame = requestAnimationFrame(step); };
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(step);
+  function gather(name) {
+    stage?.remove();
+    kind = name; W = innerWidth; H = innerHeight;
+    stage = document.createElement('div');
+    stage.setAttribute('aria-hidden', 'true');
+    stage.style.cssText = `position:fixed;inset:0;z-index:2147483000;overflow:hidden;contain:strict;pointer-events:none`;
+    const {sharp, soft} = paint(name), tile = carpet(name), small = W < 768, scale = [1, .85, .62, .5][tier], many = tier > 1 ? 2 : 3;
+    let seed = 20011; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const back = document.createElement('i'); back.style.cssText = `position:absolute;inset:0;background:${KINDS[name][1]}`; stage.append(back);
+    drifts = Array.from({length: many}, (_, k) => {
+      // Solid across the middle, with leaves thinning out ahead of it and behind it.
+      const edge = W * (small ? .7 : .42), wide = W * 1.14 + edge * 2, tall = H * 1.16, canvas = document.createElement('canvas'), c = canvas.getContext('2d'), z = (small ? .72 : 1) * (.86 + k * .22);
+      canvas.width = Math.ceil(wide * scale); canvas.height = Math.ceil(tall * scale);
+      canvas.style.cssText = `position:absolute;left:${-edge - W * .07}px;top:${-H * .08}px;width:${wide}px;height:${tall}px;max-width:none;will-change:transform`;
+      const pattern = c.createPattern(tile, 'repeat'), x0 = edge + (k - 1) * 34, x1 = wide - edge - (k - 1) * 58;
+      c.setTransform(scale, 0, 0, scale, 0, 0);
+      // The solid part ends in a ragged line, cut along where leaves will cover the cut.
+      c.save(); c.beginPath(); c.moveTo(x0, 0);
+      for (let y = 0; y <= tall + 60; y += 60) c.lineTo(x1 + (random() - .5) * 90, y);
+      for (let y = tall + 60; y >= -60; y -= 60) c.lineTo(x0 + (random() - .5) * 90, y);
+      c.clip(); c.translate(k * 173, k * 97); c.rotate(k * .4); c.scale(z, z); c.fillStyle = pattern;
+      const far = (wide + tall) / z; c.fillRect(-far, -far, far * 2, far * 2); c.restore();
+      const drop = (x, y, size, tip) => { const turn = random() * TAU, cos = Math.cos(turn) * size * scale, sin = Math.sin(turn) * size * scale; c.setTransform(cos, sin, -sin * tip, cos * tip, x * scale, y * scale); c.drawImage(sharp[Math.floor(random() * 5)], -.5, -.5, 1, 1); };
+      // Leaves overlap the cut in a loose fringe, so there is never a straight edge.
+      for (const side of [x0, x1]) for (let y = -20; y < tall + 40; y += 17 * z) drop(side + (random() + random() - 1) * 170 * z + (side === x0 ? 20 : -20), y + random() * 20, (70 + random() * 56) * z, .55 + random() * .45);
+      const count = Math.round((small ? 70 : 150) * [1, .8, .55, .4][tier]);
+      for (let i = 0; i < count; i++) for (const side of [-1, 1]) {
+        const away = Math.pow(random(), 1.9), x = side < 0 ? x0 + 46 - away * (edge + 20) : x1 - 46 + away * (edge + 20), size = (52 + random() * 62) * z * (1 - away * .35);
+        drop(x, random() * tall, size, .4 + random() * .6);
+      }
+      stage.append(canvas);
+      return {canvas, reach: W * 1.07 + edge * 2 + 30, lean: [-2.2, 1.6, -1][k], late: k * .09};
+    });
+    loose = Array.from({length: Math.round((small ? 18 : 42) * [1, .7, .35, 0][tier])}, (_, i) => {
+      const near = i % 4 === 0, size = near ? (small ? 90 : 170) + random() * (small ? 80 : 190) : 34 + random() * 60, leaf = (near ? soft : sharp)[i % 5], canvas = document.createElement('canvas');
+      canvas.width = canvas.height = near ? 96 : 80; canvas.getContext('2d').drawImage(leaf, 0, 0, canvas.width, canvas.height);
+      canvas.style.cssText = `position:absolute;left:0;top:0;width:${size}px;height:${size}px;will-change:transform;opacity:0`;
+      stage.append(canvas);
+      return {canvas, size, x: random() * W, y: random() * H, lift: (random() - .5) * H * .6, turn: random() * 360, spin: (random() < .5 ? -1 : 1) * (240 + random() * 420), late: random(), axis: random()};
+    });
+    root.append(stage);
+    return {back};
   }
+  let parts;
+  const fly = (el, frames, options) => el.animate(frames, {fill: 'both', ...options});
+  const tumble = (l, from, to) => {
+    // Three points on a curve, turning over as it goes.
+    const at = (k, x, y) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${(l.turn + l.spin * k).toFixed(0)}deg) rotateX(${(k * 420 * (l.axis - .3)).toFixed(0)}deg)`, h = l.size / 2;
+    return [0, .35, .7, 1].map(k => ({transform: at(k, from + (to - from) * k - h, l.y + l.lift * (k - .5) + Math.sin(k * 5 + l.axis * 6) * 34 - h), offset: k}));
+  };
+  function blowIn() {
+    fly(parts.back, [{opacity: 0}, {opacity: 0, offset: .8}, {opacity: 1}], {duration: IN});
+    const last = drifts.map(d => fly(d.canvas, [{transform: `translate3d(${-d.reach}px,${H * .05}px,0) rotate(${d.lean}deg)`}, {transform: 'translate3d(0,0,0) rotate(0deg)'}], {duration: IN * (1 - d.late), delay: IN * d.late, easing: 'cubic-bezier(.3, .3, .25, 1)'}));
+    for (const l of loose) { l.canvas.style.opacity = 1; fly(l.canvas, tumble(l, -l.size, W + l.size), {duration: IN * (.75 + l.late * .4), delay: l.late * IN * .45, easing: 'linear'}); }
+    return Promise.all(last.map(a => a.finished));
+  }
+  function rustle() {
+    drifts.forEach((d, i) => { const way = i % 2 ? 1 : -1; d.canvas.animate([{transform: 'translate3d(0,0,0) rotate(0deg)'}, {transform: `translate3d(${way * 9}px,${5 - i * 4}px,0) rotate(${way * .35}deg)`}], {duration: 1500 + i * 400, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', fill: 'both'}); });
+  }
+  function blowOut() {
+    fly(parts.back, [{opacity: 1}, {opacity: 0}], {duration: 170});
+    drifts.forEach((d, i) => fly(d.canvas, [{transform: getComputedStyle(d.canvas).transform}, {transform: `translate3d(${d.reach}px,${-H * .06}px,0) rotate(${-d.lean}deg)`}], {duration: OUT * (.8 + i * .1), delay: (drifts.length - 1 - i) * 55, easing: 'cubic-bezier(.45, .02, .75, .75)'}));
+    const flights = loose.map(l => { l.canvas.style.opacity = 1; return fly(l.canvas, tumble(l, l.x * .5 - W * .35, W + l.size), {duration: OUT * (.8 + l.late * .7), delay: l.late * 260, easing: 'cubic-bezier(.4, .2, .8, .9)'}).finished; });
+    return Promise.all([...flights, new Promise(resolve => setTimeout(resolve, OUT + 120))]);
+  }
+  const clearStage = () => { stage?.remove(); stage = null; drifts = []; loose = []; phase = 'none'; };
 
   let parted, isParted = false;
   const clear = new Promise(resolve => { parted = () => { isParted = true; root.classList.remove('is-covered'); root.classList.add('is-parted'); resolve(); }; });
   const storm = window.leafStorm = {
     /** Resolves once the page can be seen: at once, or as the leaves start to thin. */
-    clear,
+    clear, paint,
     get covering() { return phase === 'covering'; },
     /** The page calls this when it has something to show. */
     release() {
-      if (phase === 'covering') { phase = 'parting'; run(1, OUT, () => { canvas.remove(); canvas = null; phase = 'none'; }, parted); }
+      if (phase === 'covering') { phase = 'parting'; const mine = stage; blowOut().then(() => { if (stage === mine) clearStage(); }); setTimeout(parted, OUT * .32); }
       else if (!isParted) parted();
     },
+    /** Paints a kind of leaf ahead of time, while nothing else is happening. */
+    prepare(name) { if (!reduced.matches && KINDS[name]) (window.requestIdleCallback || setTimeout)(() => carpet(name)); },
     /** Blows across and then follows the address. */
     leave(url, name = kindOf(url)) {
       if (phase === 'leaving') return;
       const go = () => { try { sessionStorage.setItem(KEY, JSON.stringify({url: url.href, kind: name, time: Date.now()})); } catch {} location.href = url.href; };
       if (reduced.matches) { root.style.transition = 'opacity .16s'; root.style.opacity = 0; setTimeout(go, 170); setTimeout(() => { root.style.opacity = ''; }, 3000); return; }
       phase = 'leaving';
-      stage(); gather(name); canvas.style.pointerEvents = 'auto';
-      run(-1, IN, () => { wait(); go(); setTimeout(() => { if (phase === 'covering' && !document.hidden) storm.release(); }, 7000); });
+      document.dispatchEvent(new Event('leaf-cover'));
+      parts = gather(name); stage.style.pointerEvents = 'auto';
+      blowIn().then(() => { phase = 'covering'; rustle(); go(); setTimeout(() => { if (phase === 'covering' && !document.hidden) storm.release(); }, 7000); });
     },
     /** A few loose leaves past the lens, for the opening scene. */
-    gust(name, count = 26) {
-      if (phase !== 'none' || reduced.matches) return;
-      stage(); gather(name);
-      flock = flock.filter((l, i) => l.layer !== 1 && i % 7 === 0).slice(-count * 2).map((l, i) => ({...l, x: W * 1.1 + i * 5, size: l.layer === 2 ? l.size * .55 : l.size * 1.5, late: (i % count) / count}));
-      phase = 'gust';
-      const {sharp, soft} = paint(kind), all = flock;
-      began = 0;
-      const step = now => {
-        began ||= now;
-        const k = (now - began) / 1900, ratio = canvas.width / W;
-        c.setTransform(ratio, 0, 0, ratio, 0, 0); c.clearRect(0, 0, W, H);
-        for (const l of all) {
-          const t = (k - l.late * .45) / .55; if (t <= 0 || t >= 1) continue;
-          const x = -l.size + t * (W + l.size * 2), y = l.y * .8 + H * .1 + Math.sin(t * 4 + l.wave) * H * .12 - t * H * .1, turn = l.turn + t * l.spin, tip = Math.cos(t * 8 + l.roll);
-          c.save(); c.translate(x, y); c.rotate(turn); c.scale(l.size, l.size * tip); c.drawImage((l.layer === 2 ? soft : sharp)[l.n], -.5, -.5, 1, 1); c.restore();
-        }
-        if (phase !== 'gust') return;
-        if (k < 1) frame = requestAnimationFrame(step); else { canvas.remove(); canvas = null; phase = 'none'; }
-      };
-      frame = requestAnimationFrame(step);
-    },
-    /** For tests: draws one frame of the storm. */
-    still(name, way, k) { stage(); gather(name); draw(way, k); return flock.length; }
+    gust(name) {
+      if (phase !== 'none' || reduced.matches || tier > 2) return;
+      phase = 'gust'; gather(name); stage.firstChild.remove(); for (const d of drifts) d.canvas.remove();
+      const mine = stage;
+      Promise.all(loose.map(l => { l.canvas.style.opacity = 1; return fly(l.canvas, tumble(l, -l.size, W + l.size), {duration: 1150 + l.axis * 500, delay: l.late * 700, easing: 'linear'}).finished; })).then(() => { if (stage === mine) clearStage(); });
+    }
   };
 
   // ---- arriving
@@ -200,8 +229,8 @@
   const bare = url => url.split('#')[0];
   if (!reduced.matches && (note && bare(note.url) === bare(location.href) && Date.now() - note.time < 15000 && arrival !== 'reload' || arrival === 'back_forward')) {
     root.classList.add('is-covered');
-    stage(); gather(KINDS[note?.kind] && arrival !== 'back_forward' ? note.kind : kindOf(location));
-    draw(0, 1); wait();
+    parts = gather(KINDS[note?.kind] && arrival !== 'back_forward' ? note.kind : kindOf(location));
+    phase = 'covering'; rustle();
     // Whatever happens, never leave anyone looking at leaves.
     setTimeout(() => storm.release(), 8000);
   }
@@ -225,11 +254,13 @@
     document.dispatchEvent(new CustomEvent('leaf-leave', {detail}));
     setTimeout(() => storm.leave(url), reduced.matches ? 0 : detail.wait);
   });
-  // Fetch the next page while the pointer is still on its way.
+  // Fetch the next page, and paint its leaves, while the pointer is still on its way.
   const fetched = new Set();
   const ahead = event => {
-    const url = inside(event.target.closest?.('a[href]')), net = navigator.connection;
-    if (!url || fetched.has(url.pathname) || net?.saveData || /2g/.test(net?.effectiveType || '')) return;
+    const link = event.target.closest?.('a[href]'), url = inside(link);
+    if (!url) return;
+    storm.prepare(kindOf(url));
+    if (fetched.has(url.pathname) || site.lean) return;
     fetched.add(url.pathname);
     document.head.append(Object.assign(document.createElement('link'), {rel: 'prefetch', href: bare(url.href)}));
   };

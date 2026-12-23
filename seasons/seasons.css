@@ -19,6 +19,7 @@ body { margin: 0; color: var(--ui-text); font: 400 16px/1.5 var(--text); -webkit
 img { max-width: 100%; }
 .icon { display: block; flex: none; }
 main:focus { outline: none; }
+.can-touch { cursor: grab; }
 
 /* ------------------------------------------------------------- the scene */
 .season-stage { position: fixed; inset: 0; height: 100lvh; z-index: 0; pointer-events: none; }
@@ -45,7 +46,7 @@ html.seasons #main-content .stop.season-title { min-height: 150svh; }
 html.seasons #main-content .stop.season-farewell { min-height: 118svh; }
 html.seasons #main-content .stop-view {
   position: sticky !important; top: 0; min-height: 100svh; display: flex; align-items: center;
-  padding: 88px clamp(28px, 6vw, 104px) 40px; box-sizing: border-box; transform: none; opacity: 1;
+  padding: 104px clamp(28px, 6vw, 104px) 36px; box-sizing: border-box; transform: none; opacity: 1;
 }
 html.seasons #main-content [data-side='right'] > .stop-view { justify-content: flex-end; }
 html.seasons #main-content .stop-panel {
@@ -72,10 +73,10 @@ html.seasons #main-content .season-title .stop-view {
   flex-direction: column; justify-content: flex-end; text-align: center; color: #fff;
   padding: 36px 24px 46svh;
 }
-html.seasons #main-content .season-farewell .stop-view { padding: 84px 24px 41svh; }
+html.seasons #main-content .season-farewell .stop-view { padding: 100px 24px 41svh; }
 .season-title .stop-view > * { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
 .season-title.is-active .stop-view > * { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .6s ease; }
-.season-hello { margin: 0; font: 400 clamp(56px, min(9vw, 17vh), 158px)/1 var(--display); letter-spacing: -.005em; }
+.season-hello { margin: 0; font: 400 clamp(52px, min(8.4vw, 14.6vh), 150px)/1 var(--display); letter-spacing: -.005em; }
 html.seasons #main-content .season-hello, html.seasons #main-content .season-hello span:not(.sr-only) { color: #fff !important; }
 .season-hello-art { display: block; width: fit-content; margin-inline: auto; cursor: default; }
 .season-hello-art > span { white-space: nowrap; }
@@ -210,14 +211,22 @@ html.seasons .notes .snapshot #selected-photo { position: absolute; left: 50%; b
 .clipped:is(:hover, :focus-visible) { rotate: 1deg; scale: 1.05; }
 .notes-about .route { --lean: -1.4deg; --wait: .3s; z-index: 2; grid-area: 2 / 2; margin: -22px -14px 0 -26px; }
 .route-stops { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 26px 34px 24px 58px; list-style: none; background: radial-gradient(circle at 20% 30%, rgb(255 255 255 / .3), transparent 45%), #d9b888 !important; clip-path: polygon(0.0% 0.6%,2.5% 3.2%,5.0% 0.7%,7.5% 2.6%,10.0% 3.2%,12.5% 3.2%,15.0% 1.2%,17.5% 1.2%,20.0% 1.8%,22.5% 2.6%,25.0% 0.4%,27.5% 2.5%,30.0% 2.7%,32.5% 2.9%,35.0% 0.1%,37.5% 3.2%,40.0% 0.3%,42.5% 1.2%,45.0% 2.1%,47.5% 3.1%,50.0% 1.2%,52.5% 3.1%,55.0% 1.9%,57.5% 1.1%,60.0% 1.1%,62.5% 0.6%,65.0% 0.3%,67.5% 0.5%,70.0% 2.3%,72.5% 3.4%,75.0% 0.5%,77.5% 0.2%,80.0% 3.4%,82.5% 1.8%,85.0% 1.4%,87.5% 0.8%,90.0% 2.0%,92.5% 2.8%,95.0% 1.5%,97.5% 1.4%,99.9% 0.0%,99.0% 2.5%,100.0% 5.0%,99.5% 7.5%,99.1% 10.0%,99.9% 12.5%,99.2% 15.0%,99.0% 17.5%,99.3% 20.0%,99.1% 22.5%,99.9% 25.0%,99.5% 27.5%,99.8% 30.0%,99.1% 32.5%,99.7% 35.0%,99.5% 37.5%,98.9% 40.0%,99.1% 42.5%,98.9% 45.0%,99.5% 47.5%,99.5% 50.0%,99.2% 52.5%,99.5% 55.0%,99.7% 57.5%,99.6% 60.0%,99.8% 62.5%,99.6% 65.0%,98.9% 67.5%,98.9% 70.0%,99.3% 72.5%,99.5% 75.0%,99.6% 77.5%,99.9% 80.0%,99.7% 82.5%,99.1% 85.0%,99.0% 87.5%,99.6% 90.0%,99.1% 92.5%,99.1% 95.0%,99.2% 97.5%,100.0% 97.7%,97.5% 97.4%,95.0% 98.8%,92.5% 97.6%,90.0% 99.0%,87.5% 98.3%,85.0% 97.4%,82.5% 97.7%,80.0% 99.0%,77.5% 96.8%,75.0% 97.8%,72.5% 98.0%,70.0% 100.0%,67.5% 98.1%,65.0% 99.1%,62.5% 97.7%,60.0% 98.4%,57.5% 97.2%,55.0% 97.8%,52.5% 97.3%,50.0% 98.8%,47.5% 97.8%,45.0% 97.5%,42.5% 97.2%,40.0% 98.8%,37.5% 97.1%,35.0% 97.0%,32.5% 97.7%,30.0% 96.7%,27.5% 96.7%,25.0% 98.2%,22.5% 98.2%,20.0% 99.4%,17.5% 97.2%,15.0% 96.8%,12.5% 98.4%,10.0% 97.6%,7.5% 97.6%,5.0% 97.5%,2.5% 99.4%,0.9% 100.0%,0.6% 97.5%,0.7% 95.0%,0.5% 92.5%,0.7% 90.0%,0.9% 87.5%,0.7% 85.0%,0.8% 82.5%,0.0% 80.0%,0.2% 77.5%,0.5% 75.0%,0.7% 72.5%,0.2% 70.0%,0.8% 67.5%,0.7% 65.0%,0.0% 62.5%,0.5% 60.0%,0.2% 57.5%,0.1% 55.0%,0.1% 52.5%,0.3% 50.0%,0.2% 47.5%,0.2% 45.0%,0.0% 42.5%,0.5% 40.0%,0.4% 37.5%,0.7% 35.0%,0.6% 32.5%,0.3% 30.0%,1.0% 27.5%,0.0% 25.0%,0.4% 22.5%,0.3% 20.0%,0.5% 17.5%,0.1% 15.0%,0.9% 12.5%,0.4% 10.0%,0.0% 7.5%,0.7% 5.0%,0.1% 2.5%); }
-/* A dotted trail joins the three stamps. */
-.route-stops { position: relative; }
-.route-stops::before { content: ''; position: absolute; left: 90px; right: 80px; top: 52%; height: 0; border-top: 4px dotted rgb(70 45 20 / .5); }
+/* A dotted trail runs from stamp to stamp, never through the words. */
+.route-stops li:not(:last-child)::after { content: ''; position: absolute; left: calc(50% + var(--gap, 82px)); top: 50%; width: calc(100% - var(--gap, 82px) * 2 + 8px); min-width: 12px; border-top: 4px dotted rgb(70 45 20 / .5); }
+.route-stops li:nth-child(2) { --gap: 90px; }
 .route-stops li { position: relative; flex: 1 1 0; display: grid; justify-items: center; rotate: var(--turn); }
 .route-stops li, html.seasons #main-content .route-stops a { color: var(--ink) !important; }
 .route-stops a { position: relative; display: block; text-decoration: none; }
+/* Two quick scribbles that point at what opens. They draw themselves once everything has landed, then nudge now and then. */
+.scribble { position: absolute; z-index: 6; overflow: visible; pointer-events: none; color: #3a2a1c; }
+.scribble path { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.is-active .scribble path { animation: scribble .75s cubic-bezier(.5, .1, .3, 1) var(--from, 1.9s) forwards; } .is-active .scribble path + path { animation-duration: .25s; animation-delay: calc(var(--from, 1.9s) + .65s); }
+.is-active .scribble { animation: nudge 5.5s ease-in-out calc(var(--from, 1.9s) + 1.6s) infinite; }
+@keyframes scribble { to { stroke-dashoffset: 0; } }
+@keyframes nudge { 0%, 78%, 100% { translate: 0 0; } 84% { translate: var(--by); } 89% { translate: 0 0; } 94% { translate: var(--by); } }
+.to-resume { --by: -7px 3px; left: 26%; bottom: -34px; width: 116px; color: #fffaf0; filter: drop-shadow(0 1px 3px rgb(20 50 10 / .65)); } .to-internship { --from: 2.1s; --by: 3px -6px; left: calc(50% - 84px); bottom: -13px; width: 54px; transform: scaleX(-1); }
 /* The same handwritten tag marks everything on this page that opens. */
-.route-stops .hand { position: absolute; left: 50%; bottom: -17px; padding: 2px 13px 5px; translate: -50% 0; rotate: -6deg; white-space: nowrap; background: var(--season-soft); color: var(--ink-black) !important; font-size: 24px; line-height: 1.15; box-shadow: 0 2px 4px rgb(60 35 10 / .25); transition: scale .5s var(--settle); }
+.route-stops .hand { position: absolute; left: calc(50% + 28px); bottom: -17px; padding: 2px 13px 5px; translate: -50% 0; rotate: -6deg; white-space: nowrap; background: var(--season-soft); color: var(--ink-black) !important; font-size: 24px; line-height: 1.15; box-shadow: 0 2px 4px rgb(60 35 10 / .25); transition: scale .5s var(--settle); }
 .route-stops a:is(:hover, :focus-visible) .hand { scale: 1.08; }
 .is-active .route-stops .hand { animation: tag-on .4s var(--settle) 1.45s backwards; }
 @keyframes tag-on { from { opacity: 0; scale: .6; } }
@@ -256,7 +265,7 @@ html.seasons #main-content .note-page h3 { width: fit-content; margin: 0 0 13px;
 .note-page em { position: absolute; top: -6px; right: -2px; padding: 0 6px 2px; rotate: 9deg; background: #ffe27a; font-size: 16px; font-style: normal; line-height: 1.15; }
 
 /* ------------------------------------------------------------- projects: a web of lanterns */
-html.seasons #main-content .notes-projects { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 25vw, 370px); align-items: center; gap: 0 clamp(8px, 2vw, 34px); width: 100%; height: calc(100svh - 104px); min-height: 520px; max-height: 1000px; zoom: 1 !important; }
+html.seasons #main-content .notes-projects { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 25vw, 370px); align-items: center; gap: 0 clamp(8px, 2vw, 34px); width: 100%; height: calc(100svh - 126px); min-height: 520px; max-height: 1000px; zoom: 1 !important; }
 .notes-projects .label { --lean: -2deg; position: absolute !important; z-index: 90; top: 0; left: 0; }
 .lantern-web { position: relative; align-self: stretch; margin: 0 0 0 -3vw; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .lantern-web.is-dragging, .lantern-web.is-dragging * { cursor: grabbing !important; }
@@ -281,7 +290,7 @@ html.seasons #main-content .web-tool[aria-current] > span { background: #ffe27a;
 .web-lantern:focus-visible, .web-tool:focus-visible { outline: none; }
 .is-ready :is(.web-lantern, .web-tool):focus-visible::before { outline: 3px solid #fff3d0; border-radius: 14px; }
 .is-ready :focus-visible > span { opacity: 1; }
-html.seasons #main-content .web-steps { position: absolute; z-index: 75; left: 35%; bottom: 0; display: grid; grid-template-columns: 50px auto 50px; align-items: center; gap: 0 16px; translate: calc(-50% - 1vw) 0; text-align: center; }
+html.seasons #main-content .web-steps { position: absolute; z-index: 75; left: 0; top: 0; display: grid; grid-template-columns: 50px auto 50px; align-items: center; gap: 0 16px; text-align: center; }
 html.seasons #main-content .web-steps button { display: grid; place-items: center; width: 50px; height: 50px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #fbf3df !important; color: #40240f; box-shadow: 0 4px 0 #cda56c, 0 8px 14px rgb(20 8 4 / .4) !important; cursor: pointer; transition: scale .4s var(--settle); }
 .web-steps button:hover { scale: 1.09; } .web-steps button:active { translate: 0 3px; }
 .web-steps button:focus-visible { outline: 3px solid #fff3d0; outline-offset: 3px; }
@@ -303,10 +312,12 @@ html.seasons #main-content .note-text { margin: 9px 0 0; font: 400 15px/1.45 var
 html.seasons #main-content .note-ties button { min-height: 28px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none !important; color: var(--ink-black); font: 700 14px/1.2 var(--type); text-decoration: underline 2px; text-decoration-color: color-mix(in srgb, var(--ink) 45%, transparent); text-underline-offset: 4px; cursor: pointer; transition: none; transform: none; }
 html.seasons #main-content .note-ties button:hover { color: var(--ink); text-decoration-color: currentColor; }
 .note-ties button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-html.seasons #main-content :is(.note-open, .note-all) { display: block; padding: 4px 15px 6px; white-space: nowrap; background: var(--season-soft); color: var(--ink-black) !important; font-size: 26px; text-decoration: none; box-shadow: 0 2px 5px rgb(60 35 10 / .28); transition: scale .5s var(--settle); }
+html.seasons #main-content .note-open { display: block; padding: 4px 15px 6px; white-space: nowrap; background: var(--season-soft); color: var(--ink-black) !important; font-size: 26px; text-decoration: none; box-shadow: 0 2px 5px rgb(60 35 10 / .28); transition: scale .5s var(--settle); }
 html.seasons #main-content .note-open { position: absolute; right: 14px; bottom: -17px; rotate: -4deg; }
-html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px; background: #fbf3df; font-size: 22px; rotate: 1.5deg; }
-:is(.note-open, .note-all):is(:hover, :focus-visible) { scale: 1.07; }
+html.seasons #main-content .note-all { display: flex; align-items: center; justify-content: center; gap: 13px; width: calc(100% - 8px); margin: 36px auto 0; padding: 15px 22px 16px; border-bottom: 5px solid #7d2c08; border-radius: 16px; background: var(--season-accent); color: #fff !important; font: 400 clamp(20px, 1.55vw, 25px)/1.15 var(--display); text-decoration: none; rotate: .8deg; box-shadow: 0 10px 22px -8px rgb(60 20 4 / .6); transition: scale .45s var(--settle), rotate .45s var(--settle), background-color .25s ease; }
+html.seasons #main-content .note-all:is(:hover, :focus-visible) { rotate: 0deg; scale: 1.035; background: #c4501a; }
+.note-all svg { flex: none; transition: translate .4s var(--settle); } .note-all:hover svg { translate: 7px 0; }
+.note-open:is(:hover, :focus-visible) { scale: 1.07; }
 .lantern-note .note-icon { display: none; }
 .is-tool .note-icon:not([hidden]) { display: grid; margin-bottom: 10px; }
 .is-tool :is(.note-photo, .note-open, .note-text) { display: none !important; }
@@ -314,7 +325,8 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
 
 /* ------------------------------------------------------------- other screens */
 @media (min-width: 1081px) and (max-height: 760px) {
-  html.seasons #main-content .stop:not(.season-title) > .stop-view { padding-top: 80px; padding-bottom: 18px; }
+  html.seasons #main-content .stop:not(.season-title) > .stop-view { padding-top: 98px; padding-bottom: 14px; }
+  html.seasons #main-content .notes-projects { height: calc(100svh - 112px); min-height: 440px; }
   html.seasons #main-content .notes { zoom: .8; }
   html.seasons #main-content .notes-about { width: min(70vw, 890px); }
   html.seasons #main-content .notes-skills { width: min(66vw, 830px); }
@@ -334,14 +346,14 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
 @media (min-width: 768px) and (max-aspect-ratio: 9/10) {
   html.seasons #main-content .notes.notes-projects { grid-template-columns: minmax(0, 1fr); align-content: start; }
   .lantern-web { height: 50svh; margin: 0 -6vw; }
-  html.seasons #main-content .web-steps { position: relative; left: 50%; width: max-content; margin: 0 0 26px; translate: -50% 0; }
+  html.seasons #main-content .web-steps { width: max-content; }
   .notes-projects .lantern-note { width: 430px; } .note-photo > img { aspect-ratio: 16 / 7; }
 }
 @media (max-width: 767px) {
   
   
   html.seasons #main-content .stop { min-height: 165svh; }
-  html.seasons #main-content .stop-view { padding: 84px 14px 22px; align-items: flex-end; }
+  html.seasons #main-content .stop-view { padding: 104px 14px 22px; align-items: flex-end; }
   html.seasons #main-content .stop-panel.stop-panel {
     width: 100%;
   }
@@ -371,7 +383,7 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
   .journal-page { padding: 40px 24px 40px; }
   .notes-about .route { grid-area: 3 / 1 / 4 / 3; margin: -16px 0 0; }
   .route-stops { padding: 24px 14px 22px; gap: 4px; }
-  .stamp { height: 104px; }
+  .stamp { height: 104px; } .route-stops li { --gap: 50px !important; } .to-resume { left: auto; right: 6px; top: 178px; bottom: auto; width: 58px; rotate: -76deg; } .to-internship { left: calc(50% - 56px); bottom: -14px; width: 36px; } .route-stops .hand { left: calc(50% + 20px); }
   .route-stops .hand { bottom: -16px; padding: 1px 9px 4px; font-size: 19px; }
   .postage { gap: 8px; }
   .postage-face { min-height: 66px; padding: 6px 3px; font-size: 12px; }
@@ -388,7 +400,7 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
   html.seasons #main-content .web-hint { display: none; }
   html.seasons #main-content .web-lantern[aria-current] > span { padding: 6px 12px 5px; font-size: 17px; }
   .note-sheet { padding: 15px 15px 26px; } .note-photo { float: right; width: 41%; margin: 0 0 8px 12px; padding: 5px; rotate: 2deg; } .note-photo > img { aspect-ratio: 1.15; } .notes-projects .note-photo .tape { width: 70px; height: 24px; margin-left: -35px; top: -15px; }
-  html.seasons #main-content .note-text { font-size: 14px; } html.seasons #main-content .note-all { position: absolute; left: 6px; bottom: -20px; margin: 0; background: #e6c896; font-size: 20px; }
+  html.seasons #main-content .note-text { font-size: 14px; } html.seasons #main-content .note-all { margin-top: 30px; padding: 12px 18px 13px; font-size: 19px; }
   .notes-projects .label { top: -8px; } .notes-projects .label h2 { padding: 9px 24px 11px 20px; font-size: 30px !important; }
   html.seasons #main-content .web-lantern > span { padding: 4px 7px 2px; font-size: 12.5px; } html.seasons #main-content .web-tool > span { font-size: 12.5px; }
   .notes-projects .lantern-note { width: 94%; }
@@ -398,6 +410,10 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
   .season-title :is(a, button), .season-title .icon { transition: none !important; }
   .season-ready #season-canvas, .season-greeting .season-hi i, .season-continue .icon, .season-greeting [data-stop='hero'].is-active :is(.season-role, .season-buttons, .season-continue) { animation: none !important; }
   .vine, .vine * { transition: none !important; }
-  .is-active .stamp, .is-active .route-stops .hand { animation: none; }
+  .is-active .stamp, .is-active .route-stops .hand, .is-active .scribble { animation: none !important; } .scribble path { stroke-dashoffset: 0; animation: none !important; }
   .scrap, .is-active .scrap { translate: none; transition: opacity .3s ease; }
 }
+
+/* Slow devices: keep the look, drop what has to be repainted. */
+:is([data-tier='2'], [data-tier='3']) :is(.inked, .stamp, .note-page h3, .lantern-note h3) { filter: none !important; }
+[data-tier='3'] .scrap { filter: none; } [data-tier='3'] .season-greeting .season-hi i { animation-iteration-count: 1; }

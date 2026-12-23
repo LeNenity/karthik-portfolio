@@ -1,12 +1,22 @@
 // Small behaviours shared by every page except the homepage.
 import {startBar} from './bar.js';
-import {confetti, playScene} from './scenes.js?v=2';
+import {confetti, playScene} from './scenes.js?v=3';
+import {hang} from './sway.js';
+import {startTrain} from './train.js';
 
 const root = document.documentElement, body = document.body, storm = window.leafStorm;
 const $ = (selector, from = document) => from.querySelector(selector), $$ = (selector, from = document) => [...from.querySelectorAll(selector)];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const settle = 'cubic-bezier(.19, 1.12, .3, 1)';
 startBar();
+
+// ---- lanterns that hang on this page, each with its glow and, at the end of a project, its card
+for (const lamp of $$('.lamp')) {
+  const holder = lamp.closest('a'), card = $('.name', holder), halo = document.createElement('i');
+  halo.className = 'halo'; holder.prepend(halo);
+  hang(lamp, {period: card ? holder.matches('.next') ? 2.9 : 2.3 : 1.7 + Math.random() * .5, drag: .75, breeze: .8, hold: holder, follow: card ? [[card, -.22, holder.matches('.next') ? 1 : -1.4]] : []});
+}
+startTrain(still);
 
 // ---- where you are on the page
 const links = $$('.index a'), parts = links.map(link => $(link.hash));

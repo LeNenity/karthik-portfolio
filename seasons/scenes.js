@@ -6,7 +6,14 @@ const seeded = n => () => ((n = Math.imul(n ^ n >>> 15, 2246822519) + 0x9e3779b9
 const dot = (c, x, y, r, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.fill(); };
 const box = (c, x, y, w, h, r, fill) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
 const line = (c, color, width, ...p) => { c.strokeStyle = color; c.lineWidth = width; c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); };
-const glow = (c, x, y, r, color, a = 1) => { if (r <= 0) return; const was = c.globalAlpha, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, color); g.addColorStop(1, color[0] === '#' ? color + '00' : color.replace(/[\d.]+\)$/, '0)')); c.globalAlpha = was * a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalAlpha = was; };
+// Every glow is one small picture per colour, stretched to size: far cheaper than a new gradient each frame.
+const halos = new Map();
+const glow = (c, x, y, r, color, a = 1) => {
+  if (r <= 0 || a <= 0) return;
+  let halo = halos.get(color);
+  if (!halo) { halo = document.createElement('canvas'); halo.width = halo.height = 128; const h = halo.getContext('2d'), g = h.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, color); g.addColorStop(1, color[0] === '#' ? color + '00' : color.replace(/[\d.]+\)$/, '0)')); h.fillStyle = g; h.fillRect(0, 0, 128, 128); halos.set(color, halo); }
+  const was = c.globalAlpha; c.globalAlpha = Math.min(1, was * a); c.drawImage(halo, x - r, y - r, r * 2, r * 2); c.globalAlpha = was;
+};
 const hills = (c, s, base, height, color, k = 1, shift = 0) => { c.fillStyle = color; c.beginPath(); c.moveTo(0, s.h); for (let x = 0; x <= s.w + 20; x += 20) c.lineTo(x, base - (Math.sin(x * .004 * k + shift) * .6 + Math.sin(x * .011 * k + shift * 2) * .4) * height); c.lineTo(s.w, s.h); c.fill(); };
 const puff = (c, x, y, k, color) => { c.fillStyle = color; c.beginPath(); for (const [a, b, r] of [[-62, 4, 28], [-28, -16, 38], [18, -22, 44], [58, -2, 31]]) { c.moveTo(x + (a + r) * k, y + b * k); c.arc(x + a * k, y + b * k, r * k, 0, TAU); } c.roundRect(x - 90 * k, y + 1 * k, 179 * k, 31 * k, 16 * k); c.fill(); };
 // A scrap of paper with typed words on it, kept inside the picture.
@@ -226,7 +233,7 @@ function music() {
     demo() { ask(Math.floor(Math.random() * 9)); }, every: 2.3, after: 2,
     draw(c, s) {
       const {t, dt} = s, p = place(s), {u, cloud, servers, gate, shop} = p, slide = (1 - s.in(0, 1.5)) * s.bw * .7;
-      for (const [a, b, k, v] of [[.08, .2, .55, 5], [.42, .1, .42, 8], [.7, .34, .5, 6]]) { c.globalAlpha = .5; puff(c, (a * s.w + t * v) % (s.w + 260) - 120, s.h * b + 30, k, '#fff6ea'); } c.globalAlpha = 1;
+      for (const [a, b, k, v] of [[.08, .2, .55, 15], [.42, .1, .42, 24], [.7, .34, .5, 18]]) { c.globalAlpha = .5; puff(c, (a * s.w + t * v) % (s.w + 260) - 120, s.h * b + 30, k, '#fff6ea'); } c.globalAlpha = 1;
       // Everything is strung together. The strings hang slack until they are pulled tight, and hum as a request passes.
       const tight = s.pop(.5, 1.5), string = (a, b, hum, thick, color) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, slack = (1 - tight) * 60; c.strokeStyle = color; c.lineWidth = thick; c.beginPath(); for (let i = 0; i <= 24; i++) { const k = i / 24, w = Math.sin(k * Math.PI) * (Math.sin(k * Math.PI * 3 + t * 8) * Math.sin(t * 52) * hum * 9); c.lineTo(a[0] + dx * k - dy / l * w, a[1] + dy * k + dx / l * w + Math.sin(k * Math.PI) * slack); } c.stroke(); };
       c.globalAlpha = s.in(.3, .8); shop.forEach((q, i) => { state[i].shiver *= Math.exp(-dt * 2); string(q, gate, state[i].shiver, 1.6, 'rgba(255,246,226,.75)'); }); servers.forEach((q, i) => { wires[i] *= Math.exp(-dt * 2.4); wires[i + 2] *= Math.exp(-dt * 2.4); string(gate, q, wires[i], 3, '#fff3dc'); string(q, [cloud[0] + (i ? 34 : -34) * u, cloud[1] + 14 * u], wires[i + 2], 3, '#fff3dc'); }); c.globalAlpha = 1;
@@ -320,7 +327,7 @@ function house() {
       const r = seeded(3); for (let i = 0; i < 55; i++) { const x = r() * s.w, y = r() * s.h * .6; c.globalAlpha = (1 - day) * (.3 + .6 * Math.abs(Math.sin(t + i))); dot(c, x, y, 1.2, '#fff'); } c.globalAlpha = 1;
       if (Math.sin(an) > -.35) { glow(c, ...sun, 120, 'rgba(255,240,170,.95)'); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t * .2, l = 34 + 5 * Math.sin(t * 2 + i) + hold * 8; line(c, '#ffe28a', 3.5, sun[0] + Math.cos(a) * 32, sun[1] + Math.sin(a) * 32, sun[0] + Math.cos(a) * l, sun[1] + Math.sin(a) * l); } dot(c, ...sun, 25 + hold * 4, '#fff3b0'); }
       if (Math.sin(an) < .35) { glow(c, ...moon, 80, 'rgba(230,235,255,.6)'); dot(c, ...moon, 21 + hold * 4, '#f7f1df'); dot(c, moon[0] - 6, moon[1] - 5, 4.5, '#e3dbc4'); dot(c, moon[0] + 7, moon[1] + 6, 3.4, '#e3dbc4'); }
-      for (const [a, b, k, v] of [[.15, .2, .42, 5], [.75, .12, .5, 4]]) { c.globalAlpha = .35 + day * .5; puff(c, (a * s.w + t * v) % (s.w + 240) - 120, b * s.h, k, '#fff'); } c.globalAlpha = 1;
+      for (const [a, b, k, v] of [[.15, .2, .42, 15], [.75, .12, .5, 12]]) { c.globalAlpha = .35 + day * .5; puff(c, (a * s.w + t * v) % (s.w + 240) - 120, b * s.h, k, '#fff'); } c.globalAlpha = 1;
       hills(c, s, gy - 2, 13, col([84, 100, 84], [138, 172, 86]), 1, 1); c.fillStyle = col([68, 84, 70], [112, 150, 72]); c.fillRect(0, gy, s.w, 90);
       // The house folds up out of the hill: walls, then roof, then what is inside.
       const wall = s.pop(.1, .9), roof = s.pop(.55, 1.2), inside = s.in(.9, 1.4);
@@ -357,7 +364,7 @@ function wheel() {
     draw(c, s) {
       const {t, dt} = s; if (s.age > .3 || s.still) clock += dt; lift += (want - lift) * Math.min(1, dt * 9);
       const {u, R, r, d, H, gy, first, run} = plan(s), steps = 2, hold = s.near('grab');
-      glow(c, s.x + s.bw * .75, s.y + 40, 280, 'rgba(255,244,205,.8)'); for (const [a, b, k, v] of [[.2, .18, .5, 5], [.72, .3, .4, 7]]) { c.globalAlpha = .7; puff(c, (a * s.w + t * v) % (s.w + 240) - 120, b * s.h, k, '#fffaf0'); } c.globalAlpha = 1;
+      glow(c, s.x + s.bw * .75, s.y + 40, 280, 'rgba(255,244,205,.8)'); for (const [a, b, k, v] of [[.2, .18, .5, 15], [.72, .3, .4, 21]]) { c.globalAlpha = .7; puff(c, (a * s.w + t * v) % (s.w + 240) - 120, b * s.h, k, '#fffaf0'); } c.globalAlpha = 1;
       hills(c, s, gy - 40, 46, 'rgba(150,122,104,.45)', 1, 3);
       const top = x => { let n = 0; for (let i = 0; i < steps; i++) if (x > first + i * run) n = i + 1; return gy - n * H; }, rise = s.pop(0, .8);
       c.fillStyle = '#a99588'; c.beginPath(); c.moveTo(0, s.h); c.lineTo(0, gy); for (let i = 0; i < steps; i++) { c.lineTo(first + i * run, gy - i * H * rise); c.lineTo(first + i * run, gy - (i + 1) * H * rise); } c.lineTo(s.w, gy - steps * H * rise); c.lineTo(s.w, s.h); c.fill();
@@ -395,29 +402,50 @@ function wheel() {
   };
 }
 
-// ---- Internship: meters report to the gateway; one of them may need you
+// ---- Internship: six meters report to the gateway. When one goes quiet, touch it to bring it back.
 function meters() {
-  const list = Array.from({length: 6}, (_, i) => ({ok: true, n: 1200 + i * 137, wait: i * .4, bump: 0})), packets = [], rings = []; let trouble = 5;
-  const at = (s, i) => { const u = clamp(s.bw / 470, .68, 1.05), gap = s.bw / 3; return [s.x + gap * (i % 3 + .5), s.h - (i < 3 ? 236 : 118) * u - 8, u]; };
-  const fix = i => { list[i].ok = !list[i].ok; list[i].bump = 1; trouble = 9; };
+  const list = Array.from({length: 6}, (_, i) => ({ok: true, n: 1200 + i * 137, wait: i * .4, bump: 0, fresh: 0, needle: 0, lost: 0})), packets = [], rings = []; let trouble = 3.5, helper = null, lit = 0;
+  const at = (s, i) => { const u = clamp(s.bw / 470, .68, 1.05), gap = s.bw / 3; return [s.x + gap * (i % 3 + .5), s.h - (i < 3 ? 252 : 126) * u - 8, u]; };
+  const set = (i, ok) => { const m = list[i]; m.ok = ok; m.bump = 1; m.lost = 0; if (ok) { m.fresh = 1; m.wait = .25; if (helper?.to === i && helper.step < 2) helper.step = 3; } trouble = 8; };
   return {
-    buttons: [{name: 'fix the offline meter', press: () => { const i = list.findIndex(m => !m.ok); fix(i < 0 ? 4 : i); }}], hint: 'tap a meter to unplug or fix it',
-    tap: s => { const i = list.findIndex((_, n) => { const [x, y, u] = at(s, n); return Math.hypot(s.mx - x, s.my - y) < 50 * u; }); if (i >= 0) fix(i); },
-    draw(c, s, ui) {
-      const {t, dt} = s, gy = s.h - 34, gx = s.x + s.bw * .5, top = s.y + s.bh * .1 + (1 - s.in(.1, 1.1)) * s.bh * .8; if ((trouble -= dt) < 0 && !s.still) { trouble = 11; const m = list[Math.floor(t * 7) % 6]; if (list.every(q => q.ok)) { m.ok = false; m.bump = 1; } }
-      for (const [a, b, k, v] of [[.1, .24, .6, 6], [.5, .12, .42, 9], [.85, .3, .5, 5]]) { const x = (a * s.w + t * v) % (s.w + 240) - 120, y = b * s.h; c.globalAlpha = .75; c.fillStyle = '#fff'; c.beginPath(); for (const [p, q, r] of [[-50, 4, 24], [-14, -13, 33], [32, -5, 28]]) { c.moveTo(x + (p + r) * k, y + q * k); c.arc(x + p * k, y + q * k, r * k, 0, TAU); } c.roundRect(x - 74 * k, y + 2, 134 * k, 26 * k, 13 * k); c.fill(); } c.globalAlpha = 1;
-      hills(c, s, gy - 26, 25, '#8cb86a', 1, 1); hills(c, s, gy - 4, 15, '#6b9a4c', 1.4, 3);
-      line(c, '#5d6a70', 6, gx, gy, gx, top + 8); line(c, '#5d6a70', 3, gx - 17, top + 36, gx + 17, top + 36); box(c, gx - 21, top - 9, 42, 24, 6, '#fff8e6'); dot(c, gx - 8, top + 3, 4, '#58b04a'); dot(c, gx + 7, top + 3, 4, Math.sin(t * 9) > 0 ? '#58b04a' : '#bcd6ae');
+    keys: list.map((_, i) => ({name: `Meter ${i + 1}: unplug or fix`, press: () => set(i, !list[i].ok)})),
+    hot: s => list.map((m, i) => { const [x, y, u] = at(s, i); return {x, y, r: 48 * u, quiet: m.ok, press: () => set(i, !m.ok)}; }),
+    // Nobody about? A technician walks over and sees to it.
+    demo() { const to = list.findIndex(m => !m.ok); if (to >= 0 && !helper) helper = {to, step: 0, t: 0, x: null}; }, every: 2.5, after: 5,
+    draw(c, s) {
+      const {t, dt} = s, gy = s.h - 34, gx = s.x + s.bw * .5, top = s.y + s.bh * .1 + (1 - s.in(.1, 1.1)) * s.bh * .8;
+      if (s.age > 2 && !s.still && list.every(m => m.ok) && (trouble -= dt) < 0) { trouble = 10; set(Math.floor(Math.random() * 6), false); }
+      for (const [a, b, k, v] of [[.1, .24, .6, 15], [.5, .12, .42, 9], [.85, .3, .5, 12]]) { c.globalAlpha = .85; puff(c, (a * s.w + t * v) % (s.w + 240) - 120, b * s.h, k, '#fff'); } c.globalAlpha = 1;
+      hills(c, s, gy - 26, 25, '#8cb86a', 1, 1);
+      lit = Math.max(0, lit - dt * 1.3); glow(c, gx, top, 110, 'rgba(255,246,190,.95)', .25 + lit * .7);
+      line(c, '#5d6a70', 6, gx, gy, gx, top + 8); line(c, '#5d6a70', 3, gx - 17, top + 36, gx + 17, top + 36); box(c, gx - 21, top - 9, 42, 24, 6, '#fff8e6'); dot(c, gx - 8, top + 3, 4 + lit * 1.5, '#58b04a'); dot(c, gx + 7, top + 3, 4 + lit * 1.5, Math.sin(t * 9) > 0 ? '#58b04a' : '#bcd6ae');
       for (let i = rings.length; i--;) { const q = rings[i]; if ((q.t += dt / 1.2) > 1) { rings.splice(i, 1); continue; } c.globalAlpha = (1 - q.t) * .8; c.strokeStyle = '#fff8e6'; c.lineWidth = 3; c.beginPath(); c.arc(gx, top, 18 + q.t * 62, 0, TAU); c.stroke(); } c.globalAlpha = 1;
       list.forEach((m, i) => {
-        const [x, home, u] = at(s, i), y0 = home + (1 - s.pop(.35 + i * .1, 1.3 + i * .1)) * 260; m.bump = Math.max(0, m.bump - dt * 2.4); const y = y0 + Math.sin(m.bump * 16) * m.bump * 6;
-        if (m.ok && s.age > 1.6) { m.n += dt * (3 + i); if ((m.wait -= dt) < 0) { m.wait = 1.4 + (i * .37 % 1); packets.push({x, y: y - 34 * u, t: 0, i}); } }
-        line(c, '#5d6a70', 8 * u, x - 62 * u, y + 14 * u, x + 62 * u, y + 14 * u); box(c, x - 45 * u, y - 43 * u, 90 * u, 86 * u, 16 * u, m.ok ? '#fff8e6' : '#ffe2d6'); dot(c, x, y - 9 * u, 25 * u, m.ok ? '#dcebcf' : '#f6c1ad');
-        c.save(); c.translate(x, y - 9 * u); c.rotate(m.ok ? m.n * .35 : -2.2); line(c, m.ok ? '#2c6424' : '#c23a22', 4 * u, 0, 6 * u, 0, -19 * u); c.restore(); dot(c, x, y - 9 * u, 4.5 * u, '#3b3426');
-        c.fillStyle = '#3b3426'; c.font = `700 ${Math.max(12, 16 * u)}px "Courier Prime", monospace`; c.textAlign = 'center'; c.fillText(m.ok ? String(Math.floor(m.n)).padStart(5, '0') : 'offline', x, y + 33 * u); dot(c, x + 33 * u, y - 31 * u, 5 * u, m.ok ? '#58b04a' : Math.sin(t * 10) > 0 ? '#ff4d33' : '#8c3b2c');
+        const [x, home, u] = at(s, i), near = s.near(i); m.bump = Math.max(0, m.bump - dt * 2.4); m.fresh = Math.max(0, m.fresh - dt * 1.1); m.lost += dt;
+        const shiver = m.ok ? 0 : Math.max(0, Math.sin(m.lost * 1.9)) ** 8 * Math.sin(t * 46) * 2.2, y = home + (1 - s.pop(.35 + i * .1, 1.3 + i * .1)) * 280 + Math.sin(m.bump * 16) * m.bump * 6, px = x + shiver;
+        if (s.age > 1.6 && (m.wait -= dt) < 0) { m.wait = m.ok ? 1.4 + (i * .37 % 1) : 1.5; if (m.ok) m.n += 1; packets.push({x, y: y - 34 * u, t: 0, dud: !m.ok}); }
+        if (m.ok) m.n += dt * (3 + i);
+        m.needle += ((m.ok ? m.n * .35 : Math.round(m.needle / TAU) * TAU - 2.3) - m.needle) * Math.min(1, dt * (m.ok ? 14 : 5));
+        line(c, '#5d6a70', 8 * u, x - 62 * u, y + 14 * u, x + 62 * u, y + 14 * u);
+        if (!m.ok) glow(c, px, y, 78 * u, 'rgba(255,110,80,.75)', .35 + .3 * Math.sin(t * 5)); if (m.fresh) glow(c, px, y, 95 * u, 'rgba(190,255,150,.95)', m.fresh);
+        c.save(); c.translate(px, y); c.rotate(shiver * .012); const z = 1 + near * .06 + m.fresh * .08; c.scale(z, z);
+        box(c, -45 * u, -43 * u, 90 * u, 86 * u, 16 * u, m.ok ? '#fff8e6' : '#ffe2d6'); dot(c, 0, -9 * u, 25 * u, m.ok ? '#dcebcf' : '#f6c1ad'); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; dot(c, Math.cos(a) * 21 * u, -9 * u + Math.sin(a) * 21 * u, 1.3 * u, '#8a7f6a'); }
+        c.save(); c.translate(0, -9 * u); c.rotate(m.needle); line(c, m.ok ? '#2c6424' : '#c23a22', 4 * u, 0, 6 * u, 0, -19 * u); c.restore(); dot(c, 0, -9 * u, 4.5 * u, '#3b3426');
+        c.fillStyle = m.ok ? '#3b3426' : '#b5452f'; c.font = `700 ${Math.max(12, 16 * u)}px "Courier Prime", monospace`; c.textAlign = 'center'; c.fillText(m.ok ? String(Math.floor(m.n)).padStart(5, '0') : '-----', 0, 33 * u);
+        const blink = !m.ok && Math.sin(t * 7) > 0; if (blink) glow(c, 33 * u, -31 * u, 20 * u, 'rgba(255,70,40,.9)'); dot(c, 33 * u, -31 * u, 5.4 * u, m.ok ? '#58b04a' : blink ? '#ff4d33' : '#8c3b2c'); c.restore();
       });
-      for (let i = packets.length; i--;) { const p = packets[i]; if ((p.t += dt / 1.15) >= 1) { packets.splice(i, 1); rings.push({t: 0}); continue; } const k = ease(p.t), x = mix(p.x, gx, k), y = mix(p.y, top, k) - Math.sin(k * Math.PI) * 26; glow(c, x, y, 19, 'rgba(255,240,150,.95)'); dot(c, x, y, 5, '#ffcf3f'); }
-      const bad = list.findIndex(m => !m.ok); ui.say(bad < 0 ? 'all six meters reporting' : `meter ${bad + 1} has gone quiet, tap it to fix it`);
+      for (let i = packets.length; i--;) { const p = packets[i]; p.t += dt / 1.15;
+        // A quiet meter keeps trying, but its signal fizzles out long before the tower.
+        if (p.t >= (p.dud ? .3 : 1)) { packets.splice(i, 1); if (!p.dud) { rings.push({t: 0}); lit = 1; } continue; }
+        const k = ease(p.t), x = mix(p.x, gx, k), y = mix(p.y, top, k) - Math.sin(k * Math.PI) * 26, fade = p.dud ? 1 - p.t / .3 : 1; c.globalAlpha = fade; glow(c, x, y, 19, p.dud ? 'rgba(255,140,110,.9)' : 'rgba(255,240,150,.95)'); dot(c, x + (p.dud ? Math.sin(t * 60) * 2 : 0), y, 5 * fade, p.dud ? '#ff7a5c' : '#ffcf3f'); c.globalAlpha = 1; }
+      if (helper) {
+        const h = helper, [tx, ty, u] = at(s, h.to), stand = tx + 60 * u, base = h.to < 3 ? ty + 74 * u : gy + 4; h.x ??= s.w + 40; h.t += dt; const goal = h.step === 0 ? stand : h.step === 3 ? s.w + 60 : h.x, walking = Math.abs(goal - h.x) > 3;
+        if (walking) h.x += Math.sign(goal - h.x) * Math.min(Math.abs(goal - h.x), 150 * dt); else if (h.step === 0) { h.step = 1; h.t = 0; } else if (h.step === 1 && h.t > 1.1) { set(h.to, true); h.step = 3; } else if (h.step === 3) helper = null;
+        const way = h.step === 3 ? 1 : -1, w = walking ? Math.sin(t * 9) * 8 * u : 0, reach = h.step === 1 ? 1 : 0; c.fillStyle = 'rgba(40,60,20,.25)'; c.beginPath(); c.ellipse(h.x, base + 1, 15 * u, 3.5 * u, 0, 0, TAU); c.fill();
+        line(c, '#33405e', 7 * u, h.x, base - 24 * u, h.x - w, base); line(c, '#33405e', 7 * u, h.x, base - 24 * u, h.x + w, base); box(c, h.x - 10 * u, base - 57 * u, 20 * u, 36 * u, 8 * u, '#2f7f78'); line(c, '#2f7f78', 6 * u, h.x + way * 4 * u, base - 50 * u, h.x + way * (reach ? 26 : 10) * u, base - (reach ? 62 + Math.sin(t * 14) * 3 : 34) * u); dot(c, h.x, base - 67 * u, 10 * u, '#e6b48a'); c.fillStyle = '#f3c23c'; c.beginPath(); c.arc(h.x, base - 69 * u, 11 * u, Math.PI, 0); c.fill(); box(c, h.x + (way < 0 ? -16 : 0) * u, base - 71 * u, 16 * u, 3.5 * u, 1, '#f3c23c');
+      }
+      hills(c, s, gy - 4, 15, '#6b9a4c', 1.4, 3);
+      const bad = list.findIndex(m => !m.ok); s.say(bad < 0 ? 'All six meters are reporting' : `Meter ${bad + 1} has gone quiet`);
     }
   };
 }
@@ -448,7 +476,7 @@ function awards() {
       const {t, dt} = s, u = clamp(s.bw / 400, .62, 1.34), y0 = s.y + s.bh * .1;
       // One big volley from below, then two from the sides.
       if (!s.still) for (const [n, at, x, y, count] of [[0, .85, .5, 1.02, 130], [1, 1.25, .04, .8, 60], [2, 1.55, .96, .8, 60]]) if (volleys === n && s.age > at) { volleys++; throwPaper(bits, s.x + s.bw * x, s.y + s.bh * y, count, 1.15); hang.forEach(h => { h.v += (Math.random() - .5) * 3; }); }
-      for (const [a, b, k, v] of [[.12, .2, .5, 6], [.45, .82, .55, 4], [.82, .72, .62, 5]]) { c.globalAlpha = .85; puff(c, (a * s.w + t * v) % (s.w + 240) - 120, b * s.h, k, '#fff'); } c.globalAlpha = 1;
+      for (const [a, b, k, v] of [[.12, .2, .5, 18], [.45, .82, .55, 12], [.82, .72, .62, 15]]) { c.globalAlpha = .85; puff(c, (a * s.w + t * v) % (s.w + 240) - 120, b * s.h, k, '#fff'); } c.globalAlpha = 1;
       const strung = s.in(0, .7); c.strokeStyle = '#8a5a34'; c.lineWidth = 3; c.beginPath(); c.moveTo(s.x - 20, y0 - (1 - strung) * 80); c.quadraticCurveTo(s.x + s.bw / 2, y0 + 46 - (1 - strung) * 40, s.x + s.bw + 40, y0 - 6 - (1 - strung) * 80); c.stroke();
       hang.forEach((h, i) => {
         const k = (i + .5) / 3, down = s.pop(.25 + i * .16, 1.3 + i * .16), x = s.x + s.bw * k, y = y0 + Math.sin(k * Math.PI) * 23 - (1 - down) * 260, [big, small, color] = h.a, R = 47 * u;
@@ -474,31 +502,26 @@ const SCENES = {'outpost-07': outpost, 'machine-learning': voice, 'road-safety':
  * In draw, s.in(a, b) and s.pop(a, b) run from 0 to 1 between those seconds after the page came into view.
  */
 export function playScene(still, clear = Promise.resolve()) {
-  const make = SCENES[document.body.dataset.page], title = document.querySelector('.title'), show = document.querySelector('.show'), canvas = document.querySelector('.stage');
+  const make = SCENES[document.body.dataset.page], title = document.querySelector('.title'), show = document.querySelector('.show'), canvas = document.querySelector('.stage'), site = window.siteTier;
   if (!make || !canvas) return;
-  const scene = make(), c = canvas.getContext('2d'), panel = title.querySelector('.play'), said = document.createElement('p');
-  let started = still.matches ? -99 : null, idle = 0, used = 0, held = null, demoAt = scene.after || 5, nears = [], grabNear = 0, spots = [], seen = true, frame = 0, last = 0, calm = 0;
+  const scene = make(), c = canvas.getContext('2d'), said = document.createElement('p');
+  let started = still.matches ? -99 : null, idle = 0, used = 0, held = null, demoAt = scene.after || 5, nears = [], grabNear = 0, spots = [], seen = true, frame = 0, last = 0, calm = 0, half = false;
+  const watch = site.watch();
   const s = {
     t: 0, dt: 0, mx: -1e4, my: -1e4, over: false, still: still.matches, age: 0, calm: 0,
     in: (a, b) => ease(clamp((s.age - a) / (b - a))), pop: (a, b) => spring((s.age - a) / (b - a)),
     near: i => i === 'grab' ? (held ? 1 : grabNear) : nears[i] || 0,
     say: text => { if (text && said.textContent !== text && performance.now() - (s.spoke || -9e3) > 900) { said.textContent = text; s.spoke = performance.now(); } }
-  }, ui = {say: text => { if (said.textContent !== text) said.textContent = text; }};
+  };
   const touched = () => { idle = 0; used++; demoAt = (scene.after || 5) + 6; };
 
-  if (panel) {
-    said.className = 'play-say'; said.textContent = scene.hint;
-    const row = document.createElement('div'); row.className = 'play-row'; panel.append(row, said);
-    for (const b of scene.buttons || []) { const el = document.createElement('button'); el.type = 'button'; el.className = 'tag hand'; el.textContent = b.name; el.addEventListener('click', () => { b.press(s); kick(); }); row.append(el); }
-  } else {
-    // Out of sight, but there for a keyboard or a screen reader.
-    const keys = document.createElement('div'); keys.className = 'show-keys';
-    if (scene.slider) { const {name, min, max, step, value, input} = scene.slider, label = document.createElement('label'), range = Object.assign(document.createElement('input'), {type: 'range', min, max, step, value}); range.addEventListener('input', () => { touched(); input(range.value); kick(); }); label.append(name, range); keys.append(label); }
-    for (const b of scene.keys || []) { const el = document.createElement('button'); el.type = 'button'; el.textContent = b.name; el.addEventListener('click', () => { touched(); b.press(s); kick(); }); keys.append(el); }
-    said.className = 'sr'; said.setAttribute('role', 'status'); show.append(keys, said);
-  }
+  // Out of sight, but there for a keyboard or a screen reader.
+  const keys = document.createElement('div'); keys.className = 'show-keys';
+  if (scene.slider) { const {name, min, max, step, value, input} = scene.slider, label = document.createElement('label'), range = Object.assign(document.createElement('input'), {type: 'range', min, max, step, value}); range.addEventListener('input', () => { touched(); input(range.value); kick(); }); label.append(name, range); keys.append(label); }
+  for (const b of scene.keys || []) { const el = document.createElement('button'); el.type = 'button'; el.textContent = b.name; el.addEventListener('click', () => { touched(); b.press(s); kick(); }); keys.append(el); }
+  said.className = 'sr'; said.setAttribute('role', 'status'); show.append(keys, said);
 
-  const size = () => { const r = Math.min(devicePixelRatio || 1, innerWidth < 768 ? 2 : 1.75), a = title.getBoundingClientRect(), b = show.getBoundingClientRect(); s.w = a.width; s.h = a.height; s.x = b.left - a.left; s.y = b.top - a.top; s.bw = b.width; s.bh = b.height; canvas.width = s.w * r; canvas.height = s.h * r; c.setTransform(r, 0, 0, r, 0, 0); paint(); };
+  const size = () => { const r = site.ratio(innerWidth < 768 ? 2 : 1.75), a = title.getBoundingClientRect(), b = show.getBoundingClientRect(); s.w = a.width; s.h = a.height; s.x = b.left - a.left; s.y = b.top - a.top; s.bw = b.width; s.bh = b.height; canvas.width = s.w * r; canvas.height = s.h * r; c.setTransform(r, 0, 0, r, 0, 0); paint(); };
   const spark = (x, y, r, k) => {
     for (const lag of [0, .38]) { const q = clamp((k - lag) / .62); if (q <= 0 || q >= 1) continue; c.globalAlpha = Math.sin(q * Math.PI) * .55; c.strokeStyle = '#fffaf0'; c.lineWidth = 2.6; c.beginPath(); c.arc(x, y, r * (.72 + q * .5), 0, TAU); c.stroke(); }
     const q = Math.sin(clamp(k * 1.3) * Math.PI), a = 7 * q; c.globalAlpha = q; c.save(); c.translate(x + r * .74, y - r * .74); c.rotate(k * 1.4); c.fillStyle = '#fff7cf'; c.beginPath(); for (let i = 0; i < 8; i++) { const m = i % 2 ? a * .28 : a * 1.5; c.lineTo(Math.cos(i * Math.PI / 4) * m, Math.sin(i * Math.PI / 4) * m); } c.fill(); c.restore(); c.globalAlpha = 1;
@@ -506,8 +529,7 @@ export function playScene(still, clear = Promise.resolve()) {
   const hit = p => p && Math.abs(s.mx - p.x) < p.r && Math.abs(s.my - p.y) < p.r * (p.tall || 1);
   const paint = () => {
     if (!s.w) return;
-    c.clearRect(0, 0, s.w, s.h); c.globalAlpha = 1; c.save(); scene.draw(c, s, ui); c.restore(); s.dx = 0;
-    if (panel) return;
+    c.clearRect(0, 0, s.w, s.h); c.globalAlpha = 1; c.save(); scene.draw(c, s); c.restore(); s.dx = 0;
     spots = scene.hot?.(s) || []; const grab = scene.grab?.(s), k = Math.min(1, s.dt * 9);
     spots.forEach((p, i) => { const d = Math.hypot(s.mx - p.x, (s.my - p.y) / (p.tall || 1)); nears[i] = mix(nears[i] || 0, s.over ? clamp(1.7 - d / p.r) : 0, k || 1); });
     grabNear = mix(grabNear, grab && s.over ? clamp(1.8 - Math.hypot(s.mx - grab.x, s.my - grab.y) / grab.r) : 0, k || 1);
@@ -520,8 +542,11 @@ export function playScene(still, clear = Promise.resolve()) {
     title.style.cursor = held ? 'grabbing' : s.over && hit(grab) ? 'grab' : s.over && spots.some(hit) ? 'pointer' : '';
   };
   const tick = now => {
-    frame = 0; s.dt = Math.min(.05, (now - last) / 1000); last = now; s.t += s.dt; if (started !== null) s.age += s.dt;
-    if (!panel && s.age > 1.6 && !held) { idle += s.dt; if (idle > (used ? 5 : .5)) scene.wander?.(s.dt); if ((demoAt -= s.dt) < 0) { demoAt = scene.every || 6; scene.demo?.(s); } }
+    frame = 0;
+    if (site.level > 1 && (half = !half)) return wake();
+    if (s.age > 1) watch(now - last);
+    s.dt = Math.min(.05, (now - last) / 1000); last = now; s.t += s.dt; if (started !== null) s.age += s.dt;
+    if (s.age > 1.6 && !held) { idle += s.dt; if (idle > (used ? 5 : .5)) scene.wander?.(s.dt); if ((demoAt -= s.dt) < 0) { demoAt = scene.every || 6; scene.demo?.(s); } }
     paint(); wake();
   };
   const wake = () => { if (!frame && seen && !document.hidden && !s.still) { if (performance.now() - last > 200) last = performance.now(); frame = requestAnimationFrame(tick); } };
@@ -532,19 +557,20 @@ export function playScene(still, clear = Promise.resolve()) {
   title.addEventListener('pointermove', e => { move(e); if (held) { held.move(); kick(); } }, {passive: true});
   title.addEventListener('pointerleave', () => { if (held) return; s.over = false; s.mx = s.my = -1e4; });
   title.addEventListener('pointerdown', e => {
-    if (e.button || panel || away(e)) return; move(e); const grab = scene.grab?.(s);
+    if (e.button || away(e)) return; move(e); const grab = scene.grab?.(s);
     if (hit(grab)) { held = grab; touched(); title.setPointerCapture(e.pointerId); e.preventDefault(); }
   });
   // A finger that starts on the thing you drag moves that thing, not the page.
-  title.addEventListener('touchstart', e => { if (!panel && !away(e)) { move(e.touches[0]); if (hit(scene.grab?.(s))) e.preventDefault(); } }, {passive: false});
+  title.addEventListener('touchstart', e => { if (!away(e)) { move(e.touches[0]); if (hit(scene.grab?.(s))) e.preventDefault(); } }, {passive: false});
   for (const type of ['pointerup', 'pointercancel']) title.addEventListener(type, e => { if (!held) return; held.drop?.(); held = null; s.dropped = performance.now(); if (e.pointerType === 'touch') { s.over = false; s.mx = s.my = -1e4; } kick(); });
   title.addEventListener('click', e => {
     if (away(e) || performance.now() - (s.dropped || 0) < 80) return; move(e);
-    if (panel) scene.tap?.(s); else { const p = (scene.hot?.(s) || []).filter(hit).sort((a, b) => Math.hypot(s.mx - a.x, s.my - a.y) - Math.hypot(s.mx - b.x, s.my - b.y))[0]; if (p) { touched(); p.press(); } }
+    { const p = (scene.hot?.(s) || []).filter(hit).sort((a, b) => Math.hypot(s.mx - a.x, s.my - a.y) - Math.hypot(s.mx - b.x, s.my - b.y))[0]; if (p) { touched(); p.press(); } }
     if (e.pointerType === 'touch') { s.over = false; } kick();
   });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(title); document.addEventListener('visibilitychange', wake); still.addEventListener('change', () => { s.still = still.matches; s.age = 99; wake(); });
   if (s.still) s.age = 99;
+  document.addEventListener('tier-change', size);
   clear.then(() => { started = performance.now(); });
   new ResizeObserver(size).observe(title); document.fonts.ready.then(paint); wake();
 }

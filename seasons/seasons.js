@@ -78,6 +78,7 @@ export const SEASONS = {
  *   look     height on the tree the camera aims at (optional; CAMERA.lookHeight otherwise)
  *   mobileLift  moves the tree up (+) or down (-) on phones, as a share of screen height
  *   height   camera height                  tree      where the trunk sits, -1 left … 1 right
+ *   wide     1 where the whole ring must fit: the camera steps back on squarer windows
  *   sun      degrees from the view direction (negative = left of frame)
  *   key      the same, for the shadow-casting light
  */
@@ -85,7 +86,7 @@ export const STOPS = [
   {id: 'hero',     season: 'summer', azimuth: 0,   distance: 29,   height: .2,  look: 7.05, mobileLift: -.15, tree: 0,    sun: -25, key: -60},
   {id: 'about',    season: 'spring', azimuth: 55,  distance: 21.5, height: .5,  tree: .52,  sun: 24,  key: 105},
   {id: 'skills',   season: 'spring', azimuth: 135, distance: 20.5, height: .9,  tree: -.52, sun: -30, key: -100},
-  {id: 'projects', season: 'autumn', azimuth: 235, distance: 12.6, height: 1.5, look: 1.92, mobileLook: 1.75, mobileLift: .175, tree: -.27, sun: 9, key: 74},
+  {id: 'projects', season: 'autumn', azimuth: 235, distance: 12.6, height: 1.5, look: 1.92, mobileLook: 1.75, mobileLift: .175, tree: -.27, sun: 9, key: 74, wide: 1},
   // A full turn: winter ends on the same view of the tree that the page opened with.
   {id: 'contact',  season: 'winter', azimuth: 360, distance: 33.5, height: .2,  look: 7.9, mobileLift: -.24, tree: 0,    sun: -26, key: -75}
 ];
@@ -104,11 +105,12 @@ export const CAMERA = {
   mobile: {distance: 1.42, lift: .13, tree: 0}   // pulled back, tree raised and centred
 };
 
-/** Instance budgets. Index matches portfolioPerf.level: high, balanced, low. */
+/** Instance budgets. Index matches siteTier.level in leaves.js: full, balanced, light, bare. */
 export const QUALITY = [
   {leaves: 15000, grass: 26000, flowers: 700, plants: 1000, bushes: 3400, litter: 1500, particles: 1,   pixelRatio: 1.75, shadow: 2048, shadowEvery: 2},
   {leaves: 10000, grass: 16000, flowers: 480, plants: 700,  bushes: 2400, litter: 900,  particles: .7,  pixelRatio: 1.5,  shadow: 1024, shadowEvery: 2},
-  {leaves: 7000, grass: 9500,  flowers: 300, plants: 460,  bushes: 1700, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 4}
+  {leaves: 7000, grass: 9500,  flowers: 300, plants: 460,  bushes: 1700, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 5},
+  {leaves: 4600, grass: 5200,  flowers: 160, plants: 280,  bushes: 1000, litter: 260,  particles: .25, pixelRatio: .75,  shadow: 512,  shadowEvery: 20}
 ];
 
 /** First light, at the start of the opening scene. It gives way to the full summer day. */

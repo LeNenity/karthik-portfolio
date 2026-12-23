@@ -19,23 +19,57 @@ html::-webkit-scrollbar { display: none; }
 .skip { position: fixed; z-index: 99; top: 12px; left: 12px; padding: 12px 18px; background: #fffdf6; color: #2f2a22; translate: 0 -90px; }
 .skip:focus { translate: none; }
 
-.bar { position: fixed; z-index: 50; top: 18px; left: 50%; display: flex; align-items: center; gap: 10px; width: max-content; translate: -50% 0; font: 400 16px/1.5 var(--text); transition: translate .45s ease, opacity .4s ease, visibility 0s; }
-.bar.is-away:not(:focus-within) { translate: -50% -100px; }
-.bar nav, .bar-menu { background: #fbf6e4; color: #2a2620; box-shadow: 0 6px 18px -6px rgb(20 14 6 / .45); }
-.bar nav { display: flex; gap: 2px; padding: 6px; border-radius: 28px; }
-.bar nav a { padding: 8px 16px; border-radius: 22px; color: inherit; font-weight: 550; text-decoration: none; transition: background-color .3s ease, color .3s ease; }
-.bar nav a:hover { background: rgb(80 55 20 / .09); }
-.bar nav a[aria-current] { background: var(--ink); color: #fff; }
-.bar .bar-menu { display: none; align-items: center; gap: 9px; height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 26px; font: 550 16px/1 var(--text); cursor: pointer; }
-.bar-contact { display: grid; place-items: center; height: 52px; padding: 0 22px; border-radius: 26px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: 0 6px 18px -6px rgb(20 14 6 / .45); transition: background-color .3s ease, scale .4s var(--settle); }
-.bar-contact:hover { scale: 1.04; }
-.bar :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* A branch off the tree, with the menu hanging from it on strings. */
+.bar { position: fixed; z-index: 50; top: 0; left: 50%; display: flex; align-items: flex-start; width: max-content; padding: 0 26px; translate: -50% 0; font: 400 16px/1.3 var(--text); pointer-events: none; transition: translate .6s cubic-bezier(.3, .9, .3, 1), opacity .4s ease, visibility 0s; }
+.bar > * { pointer-events: auto; }
+.bar.is-away:not(:focus-within) { translate: -50% -125px; }
+.limb { position: absolute; z-index: -1; left: -30px; right: -26px; top: 0; aspect-ratio: 920 / 108; pointer-events: none !important; filter: drop-shadow(0 4px 5px rgb(30 18 6 / .28)); }
+.limb, .limb i { background: center / 100% 100% no-repeat; }
+.limb { background-image: url('../assets/seasons/branch.svg'); }
+.limb i { position: absolute; inset: 0; opacity: 0; scale: 1 .7; transform-origin: 50% 35%; transition: opacity .7s ease, scale .9s var(--settle); }
+.limb .summer { background-image: url('../assets/seasons/branch-summer.svg'); } .limb .spring { background-image: url('../assets/seasons/branch-spring.svg'); }
+.limb .autumn { background-image: url('../assets/seasons/branch-autumn.svg'); } .limb .winter { background-image: url('../assets/seasons/branch-winter.svg'); }
+[data-season='summer'] .limb .summer, [data-season='spring'] .limb .spring, [data-season='autumn'] .limb .autumn, [data-season='winter'] .limb .winter { opacity: 1; scale: 1; }
+.bar nav { display: flex; gap: 11px; }
+/* Each tag swings from where its string meets the branch. */
+.bar nav a, .bar .bar-menu, .bar-contact { position: relative; display: block; margin-top: 50px; border: 0; background: none; color: #33291c; font: 600 16.5px/1.3 var(--text); text-decoration: none; transform-origin: 50% -18px; cursor: pointer; will-change: rotate; }
+.bar nav a:nth-child(even) { margin-top: 55px; }
+.bar nav a::before, .bar-menu::before, .bar-contact::before { content: ''; position: absolute; left: 50%; bottom: calc(100% - 7px); width: 2px; height: 34px; margin-left: -1px; background: #d9c49c; box-shadow: 1px 0 0 rgb(70 40 15 / .45); }
+.bar nav a span, .bar-menu span { position: relative; display: flex; align-items: center; gap: 9px; padding: 10px 16px 9px; background: #fbf3df; white-space: nowrap; transition: background-color .35s ease, color .35s ease;
+  clip-path: polygon(0 12%, 7% 3%, 22% 8%, 41% 0, 58% 7%, 76% 1%, 92% 6%, 100% 2%, 98.5% 34%, 100% 63%, 98.8% 96%, 86% 92%, 70% 100%, 52% 93%, 33% 99%, 16% 92%, 2% 98%, 1.5% 66%, 0 40%); }
+/* A knot where the string goes through the paper. */
+.bar nav a span::before, .bar-menu span::before { content: ''; position: absolute; left: 50%; top: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #8a5a30; opacity: .55; }
+.bar nav a { transition: translate .7s var(--settle); }
+.bar nav a:hover span { background: #fffaf0; }
+.bar nav a[aria-current] { translate: 0 11px; }
+.bar nav a[aria-current] span { background: var(--ink); color: #fff; }
+.bar nav a::after { content: ''; position: absolute; left: 50%; bottom: calc(100% - 2px); width: 21px; height: 21px; margin-left: -10.5px; background: center / contain no-repeat; opacity: 0; scale: .2; transition: opacity .25s ease, scale .6s var(--settle); }
+.bar nav a[aria-current]::after { opacity: 1; scale: 1; }
+[data-season='summer'] .bar nav a::after { background-image: url('../assets/seasons/charm-summer.svg'); } [data-season='spring'] .bar nav a::after { background-image: url('../assets/seasons/charm-spring.svg'); }
+[data-season='autumn'] .bar nav a::after { background-image: url('../assets/seasons/charm-autumn.svg'); } [data-season='winter'] .bar nav a::after { background-image: url('../assets/seasons/charm-winter.svg'); }
+/* Contact is a lit paper lantern. */
+.bar-contact { margin: 48px 0 0 20px; transform-origin: 50% -16px; }
+.bar-contact > span { position: relative; display: block; padding: 13px 25px 14px; border-radius: 42% / 50%; background: repeating-linear-gradient(90deg, transparent 0 15px, rgb(120 40 8 / .3) 15px 16.5px), radial-gradient(75% 95% at 50% 56%, #fff1b8, #ffc35a 58%, #f0913a); color: #431a06; font-weight: 700; white-space: nowrap; }
+.bar-contact::after { content: ''; position: absolute; z-index: -1; inset: -20px -24px; background: radial-gradient(closest-side, rgb(255 190 80 / .75), transparent); opacity: .7; transition: opacity .35s ease; }
+.bar-contact:hover::after { opacity: 1; }
+.bar-contact > span::before, .bar-contact > span::after { content: ''; position: absolute; left: 50%; width: 62px; height: 7px; margin-left: -31px; border-radius: 3px; background: #4b2511; box-shadow: inset 0 -2px 0 #c98d35; }
+.bar-contact > span::before { top: -4px; } .bar-contact > span::after { bottom: -4px; }
+.bar-contact > i { position: absolute; left: 50%; top: calc(100% + 3px); width: 7px; height: 13px; margin-left: -3.5px; background: #d5341c; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+.bar :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+.bar .bar-menu { display: none; padding: 0; }
 @media (max-width: 900px) {
-  .bar { left: 14px; right: 14px; width: auto; justify-content: space-between; translate: none; }
-  .bar.is-away:not(:focus-within) { translate: 0 -100px; }
-  .bar .bar-menu { display: flex; }
-  .bar nav { position: absolute; top: 62px; left: 0; display: grid; gap: 0; min-width: 230px; border-radius: 24px; visibility: hidden; opacity: 0; translate: 0 -10px; transition: translate .35s var(--settle), opacity .2s ease, visibility 0s .2s; }
-  .bar nav a { padding: 12px 18px; }
-  .bar.is-open nav { visibility: visible; opacity: 1; translate: none; transition: translate .45s var(--settle), opacity .2s ease, visibility 0s; }
+  .bar { left: 0; right: 0; width: auto; justify-content: space-between; padding: 0 18px; translate: none; }
+  .bar.is-away:not(:focus-within) { translate: 0 -125px; }
+  .limb { left: -14px; right: -14px; aspect-ratio: auto; height: 72px; background-size: 760px auto; background-position: 0 0; } .limb i { background-size: 760px auto; background-position: 0 0; }
+  .bar .bar-menu { display: block; margin-top: 42px; } .bar-contact { margin-top: 43px; }
+  /* The rest of the menu drops down one under another on the same string. */
+  .bar nav { position: absolute; top: 76px; left: 18px; display: grid; justify-items: start; gap: 0; visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s .2s; }
+  .bar.is-open nav { visibility: visible; opacity: 1; transition: opacity .15s ease, visibility 0s; }
+  .bar nav a, .bar nav a:nth-child(even) { margin-top: 13px; font-size: 18px; transform-origin: 40px -10px; } .bar nav a::before { left: 40px; height: 22px; } .bar nav a span::before { left: 40px; } .bar nav a::after { display: none; }
+  .bar nav a[aria-current] { translate: none; } .bar nav a span { min-width: 168px; padding: 12px 20px 11px; }
+  .bar.is-open nav a { animation: unroll .5s var(--settle) backwards; } .bar nav a:nth-child(2) { animation-delay: .05s !important; } .bar nav a:nth-child(3) { animation-delay: .1s !important; } .bar nav a:nth-child(4) { animation-delay: .15s !important; } .bar nav a:nth-child(5) { animation-delay: .2s !important; }
+  @keyframes unroll { from { opacity: 0; translate: 0 -34px; } }
 }
-@media (prefers-reduced-motion: reduce) { .bar, .bar * { transition-duration: .01s !important; } }
+/* Slow devices keep the drawing and drop what is costly to repaint. */
+:is([data-tier='2'], [data-tier='3']) .limb { filter: none; }
+@media (prefers-reduced-motion: reduce) { .bar, .bar *, .bar *::before, .bar *::after { transition-duration: .01s !important; animation: none !important; } }
