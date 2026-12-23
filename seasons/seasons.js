@@ -12,7 +12,7 @@ export const SEASONS = {
     canopy: ['#2f6f2a', '#4c9632', '#7ab648'],      // shade, body, sunlit
     density: 1, leafScale: 1, variety: .08, blossom: 0,
     sky: {top: '#3a6ea5', mid: '#8fbbe2', horizon: '#f7c582'},
-    sun: {color: '#ffe2a6', glow: 1, height: .075},
+    sun: {color: '#ffe2a6', glow: 1, height: .05},
     key: {color: '#ffd9a0', intensity: 3.1, height: .5},
     hemi: {sky: '#a9cdf0', ground: '#6d7a3a', intensity: 1.25},
     fog: .0085,
@@ -80,7 +80,7 @@ export const SEASONS = {
  *   key      the same, for the shadow-casting light
  */
 export const STOPS = [
-  {id: 'hero',     season: 'summer', azimuth: 0,   distance: 26.5, height: .2, look: 4.35, mobileLift: -.17,  tree: 0,    sun: -30, key: -60},
+  {id: 'hero',     season: 'summer', azimuth: 0,   distance: 28, height: .2, look: 4.95, mobileLift: -.225, tree: .2,    sun: -35, key: -60},
   {id: 'intro',    season: 'spring', azimuth: 50,  distance: 21.5, height: .5,  tree: .5,   sun: 24,  key: 105},
   {id: 'about',    season: 'spring', azimuth: 105, distance: 20, height: 1.2, tree: -.52, sun: -24, key: -110},
   {id: 'skills',   season: 'autumn', azimuth: 160, distance: 21,   height: .3,  tree: .5,   sun: 25,  key: 75},

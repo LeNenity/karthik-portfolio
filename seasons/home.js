@@ -1,5 +1,6 @@
 // Connects the page (ScrollOverlay) to the scene (TreeScene).
 import {ScrollOverlay} from './ScrollOverlay.js';
+import {greet} from './greeting.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('season-canvas');
@@ -83,4 +84,5 @@ async function start() {
     scene.dispose();
   });
 }
+greet(document.querySelector('.season-hello-art'), reduced);
 start();
