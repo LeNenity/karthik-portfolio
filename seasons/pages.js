@@ -1,4 +1,6 @@
 // Small behaviours shared by every page except the homepage.
+import {playScene} from './scenes.js?v=1';
+
 const root = document.documentElement, body = document.body;
 const $ = (selector, from = document) => from.querySelector(selector), $$ = (selector, from = document) => [...from.querySelectorAll(selector)];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -28,10 +30,16 @@ addEventListener('scroll', () => {
 // ---- where you are on the page
 const links = $$('.index a'), parts = links.map(link => $(link.hash));
 if (links.length) {
+  // The page's own mark travels down the index with you.
+  const rider = document.createElement('i'), sign = $('.mark path');
+  rider.innerHTML = sign ? `<svg viewBox="0 0 24 24"><path d="${sign.getAttribute('d')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '';
+  $('.index').append(rider);
   const mark = () => {
     const end = scrollY + innerHeight > root.scrollHeight - 260;
     let at = end ? parts.length - 1 : parts.findLastIndex(part => part.getBoundingClientRect().top < innerHeight * .38);
     links.forEach((link, i) => i === Math.max(0, at) ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current'));
+    const here = links[Math.max(0, at)];
+    rider.style.translate = `0 ${here.offsetTop + (here.offsetHeight - 26) / 2}px`;
   };
   addEventListener('scroll', mark, {passive: true});
   mark();
@@ -62,32 +70,62 @@ $('.viewer-close').addEventListener('click', () => viewer.close());
 viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
 viewer.addEventListener('keydown', event => { const by = {ArrowLeft: -1, ArrowRight: 1}[event.key]; if (by) show(slide + by); });
 
-// ---- a few leaves or petals across the sky
-const air = $('.air');
-if (air && !still.matches) {
-  const c = air.getContext('2d'), colors = {dusk: ['#ffb765', '#e8763a', '#ffd9a0'], autumn: ['#d95d24', '#e8a832', '#a8341f'], summer: ['#ffffff', '#fff3b8'], spring: ['#ffc4d8', '#ffffff', '#f79fbd']}[body.dataset.sky];
-  const bits = Array.from({length: innerWidth < 768 ? 10 : 20}, (_, i) => ({x: i * .618 % 1, y: i * .377 % 1, s: 4 + i % 4 * 1.6, v: .025 + i % 5 * .008, p: i * 1.7}));
-  let w, h, seen = true, frame = 0, last = 0;
-  const size = () => { const r = Math.min(2, devicePixelRatio); w = air.clientWidth; h = air.clientHeight; air.width = w * r; air.height = h * r; c.scale(r, r); };
-  const draw = now => {
-    frame = 0;
-    const dt = Math.min(.05, (now - last) / 1000), t = now / 1000;
-    last = now;
-    c.clearRect(0, 0, w, h);
-    bits.forEach((b, i) => {
-      b.y += b.v * dt * 1.6; b.x += (b.v * .7 + Math.sin(t * .7 + b.p) * .008) * dt;
-      if (b.y > 1.04) b.y = -.04; if (b.x > 1.03) b.x = -.03;
-      c.save(); c.translate(b.x * w, b.y * h); c.rotate(t * .5 + b.p); c.scale(1, .35 + .65 * Math.abs(Math.sin(t * 1.1 + b.p)));
-      c.globalAlpha = .8; c.fillStyle = colors[i % colors.length];
-      c.beginPath(); c.moveTo(0, -b.s * 1.5); c.quadraticCurveTo(b.s * 1.15, 0, 0, b.s * 1.5); c.quadraticCurveTo(-b.s * 1.15, 0, 0, -b.s * 1.5); c.fill(); c.restore();
-    });
-    wake();
-  };
-  const wake = () => { if (!frame && seen && !document.hidden && !still.matches) frame = requestAnimationFrame(draw); };
-  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; wake(); }).observe(air);
-  document.addEventListener('visibilitychange', wake);
-  new ResizeObserver(size).observe(air);
-  wake();
+// ---- the moving picture at the top
+playScene(still);
+
+// ---- things arrive as you reach them
+root.classList.add('is-live');
+if (root.classList.contains('moves')) {
+  const heading = $('.title h1');
+  heading.innerHTML = heading.textContent.trim().split(/\s+/).map((word, i) => `<span class="w" style="--i:${i}">${word.replace('&', '&amp;')}</span>`).join(' ');
+  const watch = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting || entry.boundingClientRect.top < 0) { entry.target.classList.add('in'); watch.unobserve(entry.target); }
+  }, {rootMargin: '0px 0px -9% 0px', threshold: .08});
+  const groups = '.sheet h2, .glance > div, .photo, .story > div, article li, .facts > div, article section > p, .lab, .table, article details, .onward-card';
+  for (const item of $$(groups)) {
+    if (item.closest('details') && item.tagName === 'LI' || item.closest('.projects a') && item.tagName === 'H2') continue;
+    item.classList.add('arrive');
+    if (item.matches('.photo, .story > div, .facts > div, .tools li')) item.style.setProperty('--i', [...item.parentElement.children].indexOf(item) % (item.matches('.photo') ? 3 : 12));
+    watch.observe(item);
+  }
+  for (const item of $$('.wall li')) $('.photo', item)?.style.setProperty('--i', [...item.parentElement.children].indexOf(item) % 3);
+
+  // Numbers count up, keeping whatever is around them.
+  const counter = new IntersectionObserver(entries => {
+    for (const {isIntersecting, target} of entries) {
+      if (!isIntersecting) continue;
+      counter.unobserve(target);
+      const text = target.textContent, found = text.match(/\d[\d,]*\.?\d*/g);
+      if (!found || /[→–≤]/.test(text)) continue;
+      const end = Number(found[0].replace(/,/g, '')), places = (found[0].split('.')[1] || '').length, comma = found[0].includes(','), pad = /^0\d/.test(found[0]), start = performance.now();
+      target.style.minWidth = target.offsetWidth + 'px';
+      const run = now => {
+        const t = Math.min(1, (now - start) / 1300), value = end * (1 - Math.pow(1 - t, 4));
+        let shown = comma ? Math.round(value).toLocaleString('en') : value.toFixed(places);
+        if (pad) shown = shown.padStart(2, '0');
+        target.textContent = t < 1 ? text.replace(found[0], shown) : text;
+        if (t < 1) requestAnimationFrame(run);
+      };
+      requestAnimationFrame(run);
+    }
+  }, {threshold: .6});
+  for (const number of $$('.glance dd')) counter.observe(number);
+
+  // The dotted path between steps draws itself as you read down it.
+  const steps = $$('.steps li');
+  if (steps.length) {
+    const draw = () => { for (const step of steps) { const box = step.getBoundingClientRect(), k = (innerHeight * .62 - box.top) / box.height; step.style.setProperty('--drawn', Math.min(1, Math.max(0, k)).toFixed(3)); step.classList.toggle('is-past', k > .02); } };
+    addEventListener('scroll', draw, {passive: true});
+    draw();
+  }
+}
+
+// ---- all projects: the lanterns follow the pointer and the search
+const lamps = $$('.row a');
+for (const lamp of lamps) {
+  const card = $(`[data-slug="${lamp.dataset.lamp}"]`);
+  card.addEventListener('pointerenter', () => lamp.classList.add('is-lit'));
+  card.addEventListener('pointerleave', () => lamp.classList.remove('is-lit'));
 }
 
 // ---- Parkinson's: the two models' recorded results
@@ -141,6 +179,7 @@ if (search) {
     for (const card of cards) {
       const text = (card.dataset.search + ' ' + card.textContent).toLowerCase(), fits = (kind === 'all' || card.dataset.category === kind) && words.every(word => text.includes(word));
       card.hidden = !fits;
+      lamps.find(lamp => lamp.dataset.lamp === card.dataset.slug)?.classList.toggle('is-dim', !fits);
       count += fits;
     }
     results.textContent = `Showing ${count} ${count === 1 ? 'project' : 'projects'}`;
