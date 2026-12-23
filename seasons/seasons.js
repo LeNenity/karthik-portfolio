@@ -1,7 +1,12 @@
 // Single source of truth for the seasonal home page.
 // Everything you are likely to tweak lives in this file.
 
-/** Palettes, light, density and particles for each season. */
+/**
+ * Palettes, light, density, planting and particles for each season.
+ * plants.kinds takes any four of: daisy, poppy, cornflower, lavender, buttercup, tulip, bluebell, narcissus,
+ * goldenrod, toadstool, mushroom, seedhead, fern, snowdrop, berries, frosted. amount runs from 0 to 1.
+ * bush.blooming is the share of each bush covered by its bloom (or berry) colours.
+ */
 export const SEASONS = {
   summer: {
     canopy: ['#2f6f2a', '#4c9632', '#7ab648'],      // shade, body, sunlit
@@ -12,6 +17,8 @@ export const SEASONS = {
     hemi: {sky: '#a9cdf0', ground: '#6d7a3a', intensity: 1.25},
     fog: .0085,
     grass: {root: '#2f5220', tip: '#86a83f', height: 1},
+    plants: {kinds: ['poppy', 'cornflower', 'lavender', 'buttercup'], amount: 1},
+    bush: {colors: ['#24561f', '#3f8230', '#83b64c'], density: 1, bloom: ['#ffffff', '#f3a9c4'], blooming: .16},
     flowers: 1, litter: 0, litterColors: ['#ffffff', '#ffffff'], snow: 0,
     particles: {petals: 0, pollen: 1, leaves: 0, snow: 0},
     ui: {accent: '#2c6424', accentSoft: '#dcebcf', tint: '250 252 244'}
@@ -25,6 +32,8 @@ export const SEASONS = {
     hemi: {sky: '#e3efff', ground: '#e0a9b6', intensity: 1.45},
     fog: .009,
     grass: {root: '#3f7a2c', tip: '#a5cf58', height: .95},
+    plants: {kinds: ['tulip', 'bluebell', 'narcissus', 'daisy'], amount: 1},
+    bush: {colors: ['#3f7a35', '#64994a', '#9cc46c'], density: 1, bloom: ['#ffe066', '#e58bd0'], blooming: .34},
     flowers: .8, litter: 1, litterColors: ['#f9c2d1', '#fff0f5'], snow: 0,
     particles: {petals: 1, pollen: 0, leaves: 0, snow: 0},
     ui: {accent: '#a8325c', accentSoft: '#fbdfe8', tint: '255 250 252'}
@@ -38,6 +47,8 @@ export const SEASONS = {
     hemi: {sky: '#9aa3cf', ground: '#7a4f2a', intensity: 1.15},
     fog: .0105,
     grass: {root: '#5a4a1e', tip: '#b99a45', height: .85},
+    plants: {kinds: ['goldenrod', 'toadstool', 'fern', 'seedhead'], amount: .85},
+    bush: {colors: ['#6e2a1c', '#b5502a', '#dc9a3c'], density: .85, bloom: ['#c81f2b', '#8d2145'], blooming: .14},
     flowers: 0, litter: 1, litterColors: ['#d95d24', '#e8a832'], snow: 0,
     particles: {petals: 0, pollen: 0, leaves: 1, snow: 0},
     ui: {accent: '#9a3b12', accentSoft: '#fbe3cc', tint: '255 249 240'}
@@ -51,6 +62,8 @@ export const SEASONS = {
     hemi: {sky: '#dde5f0', ground: '#a9b9cc', intensity: 1.45},
     fog: .014,
     grass: {root: '#dfe6ee', tip: '#ffffff', height: .34},
+    plants: {kinds: ['snowdrop', 'berries', 'frosted', 'snowdrop'], amount: .5},
+    bush: {colors: ['#8fa9b8', '#d5e1ea', '#ffffff'], density: .72, bloom: ['#b3202f', '#9c1f30'], blooming: .05},
     flowers: 0, litter: 0, litterColors: ['#ffffff', '#ffffff'], snow: 1,
     particles: {petals: 0, pollen: 0, leaves: 0, snow: 1},
     ui: {accent: '#28517c', accentSoft: '#dbe8f4', tint: '248 251 255'}
@@ -92,9 +105,9 @@ export const CAMERA = {
 
 /** Instance budgets. Index matches portfolioPerf.level: high, balanced, low. */
 export const QUALITY = [
-  {leaves: 15000, grass: 26000, flowers: 700, litter: 1500, particles: 1,   pixelRatio: 1.75, shadow: 2048, shadowEvery: 2},
-  {leaves: 10000, grass: 16000, flowers: 480, litter: 900,  particles: .7,  pixelRatio: 1.5,  shadow: 1024, shadowEvery: 2},
-  {leaves: 7000, grass: 9500,  flowers: 300, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 4}
+  {leaves: 15000, grass: 26000, flowers: 700, plants: 1000, bushes: 3400, litter: 1500, particles: 1,   pixelRatio: 1.75, shadow: 2048, shadowEvery: 2},
+  {leaves: 10000, grass: 16000, flowers: 480, plants: 700,  bushes: 2400, litter: 900,  particles: .7,  pixelRatio: 1.5,  shadow: 1024, shadowEvery: 2},
+  {leaves: 7000, grass: 9500,  flowers: 300, plants: 460,  bushes: 1700, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 4}
 ];
 
 /** Dark theme: the same day after sunset. */
