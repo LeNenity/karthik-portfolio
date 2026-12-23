@@ -7,8 +7,7 @@ export const PROJECTS = [
   {
     slug: 'outpost-07', name: 'Outpost 07', kind: 'NASA Space Apps hackathon', shape: 'round', color: '#ff9d3c', ink: '#a8480f',
     summary: 'A Roblox lunar mission trainer using NASA space-weather data. It earned Galactic Problem Solver recognition.',
-    image: 'https://raw.githubusercontent.com/bigbobopenguin-abc/andrea-portfolio/main/static/images/outpost-07/outpost.jpg',
-    fallback: 'assets/outpost-07-cover.svg', alt: 'The lunar outpost in the game',
+    image: 'assets/outpost/outpost.webp', alt: 'The lunar outpost in the game',
     tools: ['Roblox Studio', 'Luau', 'Blender', 'Python', 'NASA data'],
     mark: 'M17.5 15.5A8 8 0 1 1 10 4.2a6.4 6.4 0 0 0 7.5 11.3zM17.5 4v5M15 6.5h5'
   },
