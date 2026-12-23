@@ -23,7 +23,7 @@ function playOpening() {
   if (!root.classList.contains('season-opening') || scrollY > 4) return reveal();
   const skip = document.querySelector('.season-skip'), hurry = () => scene.skipOpening(), stop = new AbortController();
   const listen = {passive: true, signal: stop.signal};
-  for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, hurry, listen);
+  for (const type of ['wheel', 'touchmove', 'keydown', 'scroll']) addEventListener(type, hurry, listen);
   skip.addEventListener('click', hurry, listen);
   root.classList.add('season-growing');
   scene.startOpening(() => { stop.abort(); root.classList.remove('season-growing'); reveal(); });
@@ -85,6 +85,8 @@ async function start() {
   scene.title = new SceneTitle(scene, document.querySelector('.season-name'));
   window.treeScene = scene;
   scene.goTo(overlay.position, true);
+  // The theme can change while the scene is loading.
+  scene.night = scene.nightTarget = isDark() ? 1 : 0;
   playOpening();
   paint();
   root.classList.add('season-ready');

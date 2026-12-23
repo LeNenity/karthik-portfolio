@@ -1044,7 +1044,6 @@ export class TreeScene {
     this.shared.uTreeScale.value = 1;
     this.landscape.swing.scale.setScalar(1);
     this.seedling.remove();
-    this.night = this.nightTarget;
     this.opening = null;
     o.done?.();
   }

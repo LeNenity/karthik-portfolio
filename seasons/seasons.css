@@ -255,7 +255,12 @@ html.seasons .notes .snapshot #selected-photo { position: absolute; left: 50%; b
 .route-stops::before { content: ''; position: absolute; left: 90px; right: 80px; top: 52%; height: 0; border-top: 4px dotted rgb(70 45 20 / .5); }
 .route-stops li { position: relative; flex: 1 1 0; display: grid; justify-items: center; rotate: var(--turn); }
 .route-stops li, html.seasons #main-content .route-stops a { color: var(--ink) !important; }
-.route-stops a { display: block; }
+.route-stops a { position: relative; display: block; text-decoration: none; }
+/* The same handwritten tag marks everything on this page that opens. */
+.route-stops .hand { position: absolute; left: 50%; bottom: -17px; padding: 2px 13px 5px; translate: -50% 0; rotate: -6deg; white-space: nowrap; background: var(--season-soft); color: var(--ink-black) !important; font-size: 24px; line-height: 1.15; box-shadow: 0 2px 4px rgb(60 35 10 / .25); transition: scale .5s var(--settle); }
+.route-stops a:is(:hover, :focus-visible) .hand { scale: 1.08; }
+.is-active .route-stops .hand { animation: tag-on .4s var(--settle) 1.45s backwards; }
+@keyframes tag-on { from { opacity: 0; scale: .6; } }
 .stamp { display: block; width: auto; height: 136px; max-width: 100%; overflow: visible; filter: url(#ink); mix-blend-mode: multiply; background: radial-gradient(closest-side, #dfc296 82%, transparent) !important; }
 .is-active .stamp { animation: stamp-down .42s cubic-bezier(.3, 1.5, .5, 1) backwards calc(.75s + var(--nth, 0) * .24s); }
 .route-stops li:nth-child(2) { --nth: 1; } .route-stops li:nth-child(3) { --nth: 2; }
@@ -368,6 +373,7 @@ html.seasons #projects .project-sphere { border: 0; }
   .notes-about .route { grid-area: 3 / 1 / 4 / 3; margin: -16px 0 0; }
   .route-stops { padding: 24px 14px 22px; gap: 4px; }
   .stamp { height: 104px; }
+  .route-stops .hand { bottom: -16px; padding: 1px 9px 4px; font-size: 19px; }
   .postage { gap: 8px; }
   .postage-face { min-height: 66px; padding: 6px 3px; font-size: 12px; }
   html.seasons #main-content .notes-skills { grid-template-columns: 1fr; }
@@ -383,6 +389,6 @@ html.seasons #projects .project-sphere { border: 0; }
   html.seasons #main-content .stop-panel, html.seasons #main-content .stop.is-active > .stop-view > .stop-panel { transform: none; transition: opacity .3s ease; }
   .season-title :is(a, button), .season-title iconify-icon { transition: none !important; }
   #season-canvas { transition: none; }
-  .planter, .is-active .stamp { animation: none; }
+  .planter, .is-active .stamp, .is-active .route-stops .hand { animation: none; }
   .scrap, .is-active .scrap { translate: none; transition: opacity .3s ease; }
 }
