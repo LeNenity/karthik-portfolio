@@ -9,7 +9,7 @@ export function greet(art, reduced, opened) {
       return node;
     }));
   }
-  // Each heading rolls in once, the first time its stop comes into view.
+  // Each heading rolls in the first time its stop comes into view, once there are no leaves in the way.
   const play = () => {
     if (!reduced.matches) letters.forEach(({node}, i) => node.animate([
       {opacity: 0, transform: 'translateY(.5em)'},
@@ -18,9 +18,10 @@ export function greet(art, reduced, opened) {
     ], {duration: 1150, delay: 180 + i * 48, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'backwards'}));
   };
   const stop = art.closest('.stop');
-  if (opened && stop.dataset.stop === 'hero') opened.then(play);
-  else if (stop.classList.contains('is-active')) play();
-  else stop.addEventListener('stop-active', play, {once: true});
+  opened.then(() => {
+    if (stop.classList.contains('is-active')) play();
+    else stop.addEventListener('stop-active', play, {once: true});
+  });
 
   let pointer = null, frame = 0, reach = 100;
   function measure() {

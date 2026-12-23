@@ -9,7 +9,9 @@ import {
 import {PLANTS, plantTexture} from './Plants.js';
 import {Seedling} from './Seedling.js';
 import {Landscape, PATH_GLSL, pathMask} from './Landscape.js';
-import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, NIGHT} from './seasons.js';
+import {SKY_FRAGMENT} from './Sky.js';
+import {Life} from './Life.js';
+import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, DAWN} from './seasons.js';
 
 const TAU = Math.PI * 2;
 const RAD = Math.PI / 180;
@@ -98,6 +100,19 @@ function growTree(random) {
   }
   const thick = Math.pow(nodes[0].w, 1 / power);
   for (const n of nodes) n.r = Math.pow(n.w, 1 / power) * (.4 / thick) + .003;
+  // Roots that ride over the ground before they dive into it. They are never `tip`s, so no leaves.
+  for (let k = 0; k < 9; k++) {
+    let a = k / 9 * TAU + random() * .45, parent = 0;
+    const length = 1 + random() * 1.25, girth = .1 + random() * .07, steps = Math.round(length / .15);
+    let x = Math.cos(a) * .2, z = Math.sin(a) * .2;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, r = girth * Math.pow(1 - t, .7) + .008;
+      nodes.push({x, y: hill(x, z) + .2 * Math.pow(1 - t, 3) + r * .25 + Math.sin(i * 1.3 + k) * .012 - t * t * .09, z, parent, kids: 0, r, born: t * .22 + .01, root: true});
+      parent = nodes.length - 1;
+      a += (random() - .5) * .42;
+      x += Math.cos(a) * .15; z += Math.sin(a) * .15;
+    }
+  }
   return nodes;
 }
 
@@ -122,11 +137,11 @@ function limbGeometry(nodes) {
   for (const path of paths) {
     if (path.length < 2) continue;
     let pts = path.map(i => new Vector3(nodes[i].x, nodes[i].y, nodes[i].z));
-    const radii = path.map((i, k) => k === 0 && path[0] ? Math.min(nodes[i].r, nodes[path[1]].r * 1.25) : nodes[i].r);
+    const radii = path.map((i, k) => k === 0 && !(path[0] === 0 && path[1] === 1) ? Math.min(nodes[i].r, nodes[path[1]].r * 1.25) : nodes[i].r);
     for (let pass = 0; pass < 2; pass++) {
       pts = pts.map((p, i) => i && i < pts.length - 1 ? p.clone().multiplyScalar(.5).addScaledVector(pts[i - 1], .25).addScaledVector(pts[i + 1], .25) : p);
     }
-    const trunk = path[0] === 0;
+    const trunk = path[0] === 0 && path[1] === 1;
     const sides = trunk ? 18 : radii[0] > .1 ? 9 : radii[0] > .035 ? 6 : 4;
     const base = position.length / 3;
     side.set(1, 0, 0);
@@ -262,8 +277,13 @@ const SWEEP = `
 
 const WIND = `
   uniform float uTime, uWind;
+  // Gusts cross the hill as fronts, so leaves and grass bow in turn instead of all together.
+  float gustAt(vec3 p) {
+    float front = sin(p.x * .42 + p.z * .2 + p.y * .1 - uTime * .95) * .5 + .5, lull = sin(p.x * .09 - p.z * .06 - uTime * .21) * .5 + .5;
+    return .42 + 1.05 * front * front * mix(.25, 1., lull);
+  }
   vec3 wind(vec3 p, float phase) {
-    float gust = .6 + .4 * sin(uTime * .37 + p.x * .22 + p.z * .13);
+    float gust = gustAt(p);
     return uWind * gust * vec3(
       sin(uTime * 1.05 + p.x * .55 + phase * 6.) * .6 + sin(uTime * 2.3 + p.y * 1.3 + phase * 11.) * .25,
       sin(uTime * 1.4 + p.z * .8 + phase * 9.) * .28,
@@ -313,13 +333,13 @@ const LEAF_VERTEX = `
   }`;
 
 export class TreeScene {
-  constructor(canvas, {level = 0, mobile = false, still = false, dark = false} = {}) {
+  constructor(canvas, {level = 0, mobile = false, still = false} = {}) {
     this.canvas = canvas;
     this.level = level;
     this.mobile = mobile;
     this.still = still;
     this.position = this.target = 0;
-    this.night = this.nightTarget = dark ? 1 : 0;
+    this.dawn = 0;   // 1 at the first light of the opening scene
     this.time = 0;
     this.frameCount = 0;
     this.trash = [];
@@ -337,7 +357,7 @@ export class TreeScene {
       uTime: {value: 0}, uWind: {value: 1}, uMix: {value: 0}, uSweep: {value: MOTION.sweep},
       uSunDirection: {value: new Vector3()}, uKeyDirection: {value: new Vector3()},
       uKeyColor: {value: c()}, uAmbient: {value: c()}, uBounce: {value: c()},
-      uHorizon: {value: c()}, uFog: {value: .01}, uNight: {value: 0}, uGrow: {value: 1.2}, uTreeScale: {value: 1},
+      uHorizon: {value: c()}, uFog: {value: .01}, uEvening: {value: 0}, uGrow: {value: 1.2}, uTreeScale: {value: 1},
       uLamp: {value: new Vector4()}, uRing: {value: 0}
     };
     const random = seeded(20261);
@@ -348,6 +368,7 @@ export class TreeScene {
     this.buildGround(random);
     this.buildSprites(random);
     this.buildPlanting(seeded(77));
+    this.life = new Life(this.scene, thing => this.keep(thing), this.shared, seeded(31), hill, this.mobile);
     this.landscape = new Landscape(this.scene, thing => this.keep(thing), this.nodes, this.shared);
     this.setQuality(level);
     this.update(0);
@@ -368,54 +389,14 @@ export class TreeScene {
 
   buildSky() {
     this.skyUniforms = this.uniforms({
-      uTop: {value: new Color()}, uMid: {value: new Color()}, uSunColor: {value: new Color()}, uGlow: {value: 1},
+      uTop: {value: new Color()}, uMid: {value: new Color()}, uLow: {value: new Color()}, uSunColor: {value: new Color()}, uGlow: {value: 1},
+      uRays: {value: 0}, uWisps: {value: 0},
       uRainbow: {value: 0}, uAurora: {value: 0}, uBow: {value: new Vector3()}
     });
     const sky = new Mesh(this.keep(new SphereGeometry(120, 40, 24)), this.keep(new ShaderMaterial({
       side: BackSide, depthWrite: false, fog: false, uniforms: this.skyUniforms,
       vertexShader: `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-      fragmentShader: `
-        uniform vec3 uTop, uMid, uHorizon, uSunColor, uSunDirection; uniform float uGlow, uNight, uRainbow, uAurora, uTime; uniform vec3 uBow;
-        varying vec3 vDir;
-        float hash(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-        void main() {
-          vec3 d = normalize(vDir);
-          float h = d.y + .035;
-          float facing = dot(normalize(d.xz), normalize(uSunDirection.xz)) * .5 + .5;
-          // Warm air pools around the sun and thins out away from it.
-          float low = exp(-max(h, 0.) * mix(11., 7.4, facing));
-          vec3 col = mix(uMid, uTop, smoothstep(.05, .44, h));
-          col = mix(col, uHorizon, clamp(low * mix(.66, 1., facing), 0., 1.));
-          float s = max(dot(d, uSunDirection), 0.);
-          float day = 1. - uNight * .75;
-          col += uSunColor * uGlow * day * (pow(s, 7.) * .13 + pow(s, 60.) * .28 + pow(s, 700.) * .7);
-          col = mix(col, vec3(1., .985, .94), smoothstep(.99945, .9997, s) * clamp(uGlow, 0., 1.) * (1. - uNight * .4));
-          vec3 cell = floor(d * 190.);
-          float star = step(.9982, hash(cell)) * smoothstep(.5, .1, length(fract(d * 190.) - .5));
-          col += star * uNight * smoothstep(.08, .4, h) * .9;
-          if (uRainbow > .01) {
-            float r = degrees(acos(clamp(dot(d, uBow), -1., 1.)));
-            float x = clamp((r - 18.6) / 3.4, 0., 1.);
-            vec3 band = clamp(abs(fract(vec3(.0, .667, .333) + (1. - x) * .76) * 6. - 3.) - 1., 0., 1.);
-            float edge = smoothstep(18.4, 19.3, r) * smoothstep(22.2, 21.2, r) * smoothstep(-.02, .1, h);
-            col = mix(col, band * .75 + .25, edge * uRainbow * mix(.5, .34, uNight));
-            col += (1. - smoothstep(16., 19., r)) * .035 * uRainbow;
-          }
-          if (uAurora > .01) {
-            float az = atan(d.z, d.x);
-            for (int k = 0; k < 3; k++) {
-              float i = float(k);
-              float base = .17 + i * .075 + .05 * sin(az * 3. + uTime * .07 + i * 2.1) + .022 * sin(az * 8. - uTime * .11 + i);
-              float y = h - base;
-              float ray = .55 + .3 * sin(az * 41. + sin(az * 9. + uTime * .16) * 3. + i * 5.) + .15 * sin(az * 97. - uTime * .2);
-              float curtain = smoothstep(-.006, .022, y) * exp(-max(y, 0.) * (8.5 + i * 2.)) * ray * (.6 + .4 * sin(az * 2. + i * 1.7 + uTime * .05));
-              col += curtain * mix(vec3(.1, .72, .45), vec3(.36, .2, .75), smoothstep(.01, .2, y)) * uAurora * mix(.5, .8, uNight);
-            }
-          }
-          col += (hash(vec3(gl_FragCoord.xy, 1.)) - .5) / 255.;
-          gl_FragColor = vec4(col, 1.);
-          #include <colorspace_fragment>
-        }`
+      fragmentShader: SKY_FRAGMENT
     })));
     sky.renderOrder = -1;
     sky.frustumCulled = false;
@@ -443,7 +424,7 @@ export class TreeScene {
 
   buildTree(random) {
     this.nodes = growTree(random);
-    this.barkUniforms = this.uniforms({uSnowA: {value: 0}, uSnowB: {value: 0},
+    this.barkUniforms = this.uniforms({uSnowA: {value: 0}, uSnowB: {value: 0}, uMossA: {value: 0}, uMossB: {value: 0},
       uLeafyA: {value: 0}, uLeafyB: {value: 0}, uTwigA: {value: new Color()}, uTwigB: {value: new Color()}});
     const material = this.surface({}, this.barkUniforms, {
       head: `${GROWTH}
@@ -451,14 +432,16 @@ export class TreeScene {
       body: `vec3 transformed = grown(position);
         vLimb = aLimb; vAt = position; vUp = objectNormal;`
     }, {
-      head: `uniform float uSnowA, uSnowB, uLeafyA, uLeafyB; uniform vec3 uTwigA, uTwigB; varying vec2 vLimb; varying vec3 vAt, vUp; ${SWEEP}
+      head: `uniform float uSnowA, uSnowB, uMossA, uMossB, uLeafyA, uLeafyB; uniform vec3 uTwigA, uTwigB; varying vec2 vLimb; varying vec3 vAt, vUp; ${SWEEP}
         float bh(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
         float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
           return mix(mix(bh(i), bh(i + vec2(1., 0.)), f.x), mix(bh(i + vec2(0., 1.)), bh(i + 1.), f.x), f.y); }\n`,
       body: `
         float around = abs(vLimb.x * 2. - 1.);
         float ridge = bn(vec2(around * 26. + bn(vAt.xy * 1.7) * 3., vAt.y * 2.6)) * .65 + bn(vec2(around * 60., vAt.y * 8.)) * .35;
-        vec3 bark = mix(vec3(.052, .031, .02), vec3(.29, .195, .13), smoothstep(.2, .85, ridge));
+        float plate = bn(vec2(around * 9. + bn(vAt.zy * 1.3) * 2., vAt.y * 1.1));
+        vec3 bark = mix(vec3(.045, .027, .018), vec3(.31, .205, .135), smoothstep(.2, .85, ridge));
+        bark = mix(bark, bark * vec3(1.25, 1.12, .95) + .012, smoothstep(.45, .8, plate));
         bark = mix(vec3(.12, .08, .055), bark, smoothstep(.02, .12, vLimb.y));
         bark *= mix(.55, 1., smoothstep(0., .5, vAt.y + .1));
         float turned = sweep(clamp((7.6 - vAt.y) / 7.6, 0., 1.));
@@ -466,6 +449,9 @@ export class TreeScene {
         // Inside a full crown, twigs take on the colour of the leaves around them.
         float leafy = mix(uLeafyA, uLeafyB, turned) * smoothstep(.13, .05, vLimb.y);
         bark = mix(bark, mix(uTwigA, uTwigB, turned), leafy);
+        // Moss settles on top of roots and limbs, and climbs the shaded side of the trunk.
+        float damp = vUp.y * .62 + smoothstep(1.7, .0, vAt.y) * .38 + vUp.x * -.2 + (plate - .5) * .7 + (ridge - .5) * .45;
+        bark = mix(bark, mix(vec3(.075, .115, .022), vec3(.235, .31, .07), ridge), smoothstep(.42, .8, damp) * mix(uMossA, uMossB, turned) * smoothstep(.02, .07, vLimb.y));
         float lies = smoothstep(.12, .62, vUp.y + (ridge - .5) * .45) * snow;
         diffuseColor.rgb = mix(mix(bark, bark * 1.25 + vec3(.05, .06, .075), snow * .6), vec3(.86, .92, .98), lies);`
     });
@@ -508,17 +494,17 @@ export class TreeScene {
     const material = this.keep(new ShaderMaterial({
       uniforms, side: DoubleSide,
       vertexShader: `${LEAF_VERTEX}
-        varying vec3 vOut, vWorld; varying vec4 vRandom; varying vec2 vClump; varying float vDistance;
+        varying vec3 vOut, vWorld; varying vec4 vRandom; varying vec2 vClump; varying float vDistance, vGust;
         void main() {
-          vec4 view = leafPosition();
+          vec4 view = leafPosition(); vGust = gustAt(aAt) * uWind;
           vOut = aOut; vWorld = aAt; vRandom = aRandom; vClump = aClump; vDistance = -view.z;
           gl_Position = projectionMatrix * view;
         }`,
       fragmentShader: `
         uniform sampler2D uMap; uniform vec3 uColorsA[3], uColorsB[3], uKeyDirection, uSunDirection, uKeyColor, uAmbient, uBounce, uHorizon;
-        uniform float uFog, uNight, uVarietyA, uVarietyB, uBloomingA, uBloomingB;
+        uniform float uFog, uVarietyA, uVarietyB, uBloomingA, uBloomingB;
         uniform vec3 uBloomA[2], uBloomB[2]; uniform vec4 uLamp; uniform float uRing;
-        varying vec2 vLeafUv, vClump; varying float vSeason, vDistance; varying vec3 vOut, vWorld; varying vec4 vRandom;
+        varying vec2 vLeafUv, vClump; varying float vSeason, vDistance, vGust; varying vec3 vOut, vWorld; varying vec4 vRandom;
         void main() {
           vec4 t = texture2D(uMap, vLeafUv);
           // Hold leaf coverage steady as mip levels blur the alpha edge.
@@ -527,7 +513,8 @@ export class TreeScene {
           vec3 n = normalize(vOut);
           float key = dot(n, uKeyDirection);
           float open = mix(.25, 1., smoothstep(.3, .95, vClump.y)) * mix(.42, 1., smoothstep(-.6, .5, n.y));
-          float light = clamp(key * .62 + .5, 0., 1.) * open;
+          // A passing gust turns the leaves over and shows their pale side.
+          float light = clamp(key * .62 + .5 + (vGust - .7) * .13 * (.4 + vRandom.y), 0., 1.) * open;
           float detail = t.r;
           float variety = mix(uVarietyA, uVarietyB, vSeason);
           float tone = clamp(light + (vClump.x - .5) * variety + (detail - .74) * .7 + (vRandom.y - .5) * .2, 0., 1.);
@@ -543,7 +530,8 @@ export class TreeScene {
           col = mix(col, petal * mix(.6, 1.05, tone), bloom * smoothstep(.42, .6, detail));
           vec3 toEye = normalize(cameraPosition - vWorld);
           // Sun coming through thin leaves at the rim.
-          float through = pow(max(dot(-toEye, uSunDirection), 0.), 4.) * smoothstep(.5, 1., vClump.y);
+          float through = pow(max(dot(-toEye, uSunDirection), 0.), 4.) * smoothstep(.36, .95, vClump.y);
+          float skin = pow(max(dot(-toEye, uSunDirection), 0.), 1.6) * smoothstep(.55, 1., vClump.y) * detail;
           vec3 lamp = uAmbient * mix(.7, 1., n.y * .5 + .5) + uBounce * max(-n.y, 0.) * .5 + uKeyColor * light;
           col *= lamp;
           // Lantern light from underneath: a pool around the nearest one, a wash from the ring.
@@ -552,7 +540,7 @@ export class TreeScene {
           float wash = uRing * smoothstep(3.9, 2.2, vWorld.y) * smoothstep(7.5, 4.5, length(vWorld.xz)) * .2;
           col += mix(body, lit, .4) * vec3(1., .58, .26) * (pool + wash) * mix(.5, 1.1, detail);
           col = col / (1. + max(max(col.r, max(col.g, col.b)) - .72, 0.) * .85);
-          col += lit * uKeyColor * through * .38;
+          col += lit * uKeyColor * (through * .46 + skin * .13);
           col = mix(uHorizon, col, exp(-uFog * uFog * vDistance * vDistance));
           gl_FragColor = vec4(col, 1.);
           #include <colorspace_fragment>
@@ -683,6 +671,17 @@ export class TreeScene {
           position.push(x + px * Math.cos(turn) - pz * Math.sin(turn), y0 + ny * lump * .72, z + px * Math.sin(turn) + pz * Math.cos(turn));
           if (v && u) { const b = base + v * 14 + u, c = b - 14; index.push(c - 1, c, b, c - 1, b, b - 1); }
         }
+      }
+    }
+    // Pebbles kicked to the edges of the path and gathered around the roots.
+    for (let i = 0; i < 46; i++) {
+      const by = i < 26, d = by ? 1.3 + random() * 11 : .75 + random() * 1.7, a = random() * TAU;
+      const z = by ? d : Math.sin(a) * d, x = by ? Math.sin(z * .34 + .3) * 1.25 * Math.min(1, z / 7) + (random() < .5 ? -1 : 1) * (.34 + z * .02 + random() * .22) : Math.cos(a) * d;
+      const r = .028 + random() * .055, base = position.length / 3, turn = random() * TAU, long = 1 + random() * .6, y0 = hill(x, z) + r * .3;
+      for (let v = 0; v <= 5; v++) for (let u = 0; u <= 7; u++) {
+        const t = v / 5 * Math.PI, f = u % 7 / 7 * TAU, px = Math.sin(t) * Math.cos(f) * r * long, pz = Math.sin(t) * Math.sin(f) * r;
+        position.push(x + px * Math.cos(turn) - pz * Math.sin(turn), y0 + Math.cos(t) * r * .62, z + px * Math.sin(turn) + pz * Math.cos(turn));
+        if (v && u) { const b = base + v * 8 + u, c = b - 8; index.push(c - 1, c, b, c - 1, b, b - 1); }
       }
     }
     const g = this.keep(new BufferGeometry());
@@ -841,23 +840,24 @@ export class TreeScene {
     grass.setAttribute('aVary', new InstancedBufferAttribute(vary, 3));
     this.grass = new Mesh(grass, this.surface({side: DoubleSide}, this.groundUniforms, {
       head: `attribute float aTall; attribute vec4 aSpot; attribute vec3 aVary;
-        uniform float uHeightA, uHeightB, uTuft; varying float vTall, vTint; varying vec3 vGround; ${SWEEP} ${WIND} ${PHASE}\n`,
+        uniform float uHeightA, uHeightB, uTuft; varying float vTall, vTint, vRoll; varying vec3 vGround; ${SWEEP} ${WIND} ${PHASE}\n`,
       body: `
-        float grown = mix(uHeightA, uHeightB, sweep(groundPhase(aSpot.xz)));
+        float grown = mix(uHeightA, uHeightB, sweep(groundPhase(aSpot.xz))) * mix(.42, 1., smoothstep(.6, 2.4, length(aSpot.xz)));
         float gc = cos(aSpot.w), gs = sin(aSpot.w);
         vec3 transformed = vec3(mat2(gc, gs, -gs, gc) * position.xz * aVary.z * 1.25 * uTuft, 0.).xzy;
         transformed.y = position.y * aVary.x * grown;
-        float roll = sin(uTime * .9 - aSpot.x * .5 - aSpot.z * .22) * .5 + .5;
+        float roll = gustAt(aSpot.xyz) * .75 * uWind;
         transformed.xz += (wind(aSpot.xyz, aVary.y * .3).xz * .09 + vec2(.05, .02) * roll * uWind) * aTall * aTall * grown;
         transformed += aSpot.xyz;
-        vTall = aTall; vTint = aVary.y; vGround = aSpot.xyz;`
+        vTall = aTall; vTint = aVary.y; vGround = aSpot.xyz; vRoll = roll;`
     }, {
-      head: FIELD + 'varying float vTall, vTint;\n', body: `
+      head: FIELD + 'varying float vTall, vTint, vRoll;\n', body: `
         float m = sweep(groundPhase(vGround.xz));
         float patches = gn(vGround.xz * .55);
         vec3 root = mix(uRootA, uRootB, m), tip = mix(uTipA, uTipB, m);
         diffuseColor.rgb = mix(root, tip, clamp(vTall * .85 + patches * .3 + (vTint - .5) * .35, 0., 1.));
-        diffuseColor.rgb = mix(diffuseColor.rgb, tip * 1.12, step(.93, vTint) * vTall * .5);`
+        diffuseColor.rgb = mix(diffuseColor.rgb, tip * 1.12, step(.93, vTint) * vTall * .5);
+        diffuseColor.rgb *= 1. + (vRoll - .5) * .3 * vTall;`
     }));
     // Two-sided blades must be lit as the ground they stand on, not by their own facing.
     const compile = this.grass.material.onBeforeCompile;
@@ -1027,7 +1027,6 @@ export class TreeScene {
   /** Plays the opening once: seedling, sapling, tree. Calls `done` on the last frame. */
   startOpening(done) {
     this.opening = {at: 0, speed: 1, view: 0, bloom: 0, done};
-    this.nightGoal = this.nightTarget;
     this.seedling = new Seedling(this.scene, this.shared, thing => this.keep(thing));
   }
 
@@ -1042,8 +1041,7 @@ export class TreeScene {
     this.shared.uTreeScale.value = .13 + .87 * Math.pow(part(2, 5.8), 1.25);
     o.view = part(.9, 5.9);
     o.bloom = part(2.6, 5.8);
-    // The whole thing happens over one sunrise, or one dusk in the dark theme.
-    this.night = this.nightGoal ? mix(.25, 1, part(.3, 5.4)) : mix(.82, 0, part(.3, 5));
+    this.dawn = 1 - part(1.5, 5.2);
     this.seedling.update(part(0, 1.5), part(1.1, 2.9), part(2.6, 3.3), this.time);
     this.landscape.swing.visible = o.at > 5.2;
     this.landscape.swing.scale.setScalar(Math.max(.001, part(5.2, 6)));
@@ -1059,17 +1057,14 @@ export class TreeScene {
   update(delta) {
     if (this.still) {
       this.position = this.target;
-      this.night = this.nightTarget;
     } else {
       this.time += delta * MOTION.windSpeed;
       this.position += (this.target - this.position) * (1 - Math.exp(-MOTION.damping * delta));
-      this.night += (this.nightTarget - this.night) * (1 - Math.exp(-2.5 * delta));
     }
     if (this.opening) this.advanceOpening(delta);
     const i = Math.min(STOPS.length - 2, Math.floor(this.position));
     const raw = this.position - i, t = ease(raw);
     const a = STOPS[i], b = STOPS[i + 1];
-    this.dusk = mix(a.dusk || 0, b.dusk || 0, t);
     this.festival?.update(this.still ? 0 : delta);
     this.applySeason(SEASONS[a.season], SEASONS[b.season], t);
     this.applyCamera(a, b, t);
@@ -1078,29 +1073,39 @@ export class TreeScene {
   }
 
   applySeason(a, b, t) {
-    const dark = Math.max(this.night, this.dusk), night = dark * NIGHT.amount;
+    const dawn = this.dawn;
     const pair = this.pair ||= {x: new Color(), y: new Color()};
     const blend = (out, x, y) => out.copy(pair.x.set(x)).lerp(pair.y.set(y), t);
     const num = (x, y) => mix(x, y, t);
     const s = this.shared, sky = this.skyUniforms;
     s.uMix.value = t;
-    s.uNight.value = dark;
-    blend(sky.uTop.value, a.sky.top, b.sky.top).lerp(pair.x.set(NIGHT.top), night);
-    blend(sky.uMid.value, a.sky.mid, b.sky.mid).lerp(pair.x.set(NIGHT.mid), night);
-    blend(s.uHorizon.value, a.sky.horizon, b.sky.horizon).lerp(pair.x.set(NIGHT.horizon), night);
-    blend(sky.uSunColor.value, a.sun.color, b.sun.color).lerp(pair.x.set(NIGHT.light), night);
+    s.uEvening.value = num(a.sky.evening || 0, b.sky.evening || 0);
+    blend(sky.uTop.value, a.sky.top, b.sky.top).lerp(pair.x.set(DAWN.top), dawn);
+    blend(sky.uMid.value, a.sky.mid, b.sky.mid).lerp(pair.x.set(DAWN.mid), dawn);
+    blend(sky.uLow.value, a.sky.low, b.sky.low).lerp(pair.x.set(DAWN.low), dawn);
+    blend(s.uHorizon.value, a.sky.horizon, b.sky.horizon).lerp(pair.x.set(DAWN.horizon), dawn);
+    blend(sky.uSunColor.value, a.sun.color, b.sun.color).lerp(pair.x.set(DAWN.light), dawn);
     sky.uGlow.value = num(a.sun.glow, b.sun.glow);
+    sky.uRays.value = num(a.sun.rays || 0, b.sun.rays || 0) + dawn * .5;
+    sky.uWisps.value = num(a.sky.wisps || 0, b.sky.wisps || 0);
     sky.uRainbow.value = num(a.sky.rainbow || 0, b.sky.rainbow || 0);
     sky.uAurora.value = num(a.sky.aurora || 0, b.sky.aurora || 0);
-    this.landscape.sky(num(a.sky.clouds || 0, b.sky.clouds || 0), sky.uTop.value, sky.uMid.value);
+    const cloud = this.landscape.clouds.material.uniforms;
+    cloud.uCover.value = num(a.sky.clouds || 0, b.sky.clouds || 0);
+    blend(cloud.uLit.value, a.sky.cloud[0], b.sky.cloud[0]).lerp(pair.x.set(DAWN.cloud[0]), dawn);
+    blend(cloud.uBody.value, a.sky.cloud[1], b.sky.cloud[1]).lerp(pair.x.set(DAWN.cloud[1]), dawn);
+    blend(cloud.uShade.value, a.sky.cloud[2], b.sky.cloud[2]).lerp(pair.x.set(DAWN.cloud[2]), dawn);
+    this.landscape.clouds.visible = cloud.uCover.value > .01;
+    const alive = this.still ? 0 : 1;
+    this.life.show(num(a.particles.butterflies || 0, b.particles.butterflies || 0) * alive, num(a.particles.fireflies || 0, b.particles.fireflies || 0) * alive);
     this.sunHeight = num(a.sun.height, b.sun.height);
     this.keyHeight = num(a.key.height, b.key.height);
 
-    blend(this.key.color, a.key.color, b.key.color).lerp(pair.x.set(NIGHT.light), night);
-    this.key.intensity = num(a.key.intensity, b.key.intensity) * (1 - night * .72);
-    blend(this.hemi.color, a.hemi.sky, b.hemi.sky).lerp(pair.x.set('#6d86c8'), night);
-    blend(this.hemi.groundColor, a.hemi.ground, b.hemi.ground).lerp(pair.x.set('#2a3554'), night);
-    this.hemi.intensity = num(a.hemi.intensity, b.hemi.intensity) * (1 - night * .6);
+    blend(this.key.color, a.key.color, b.key.color).lerp(pair.x.set(DAWN.light), dawn);
+    this.key.intensity = num(a.key.intensity, b.key.intensity) * (1 - dawn * .22);
+    blend(this.hemi.color, a.hemi.sky, b.hemi.sky).lerp(pair.x.set('#e9c9d6'), dawn);
+    blend(this.hemi.groundColor, a.hemi.ground, b.hemi.ground).lerp(pair.x.set('#a98a63'), dawn);
+    this.hemi.intensity = num(a.hemi.intensity, b.hemi.intensity);
     s.uKeyColor.value.copy(this.key.color).multiplyScalar(this.key.intensity * .3);
     s.uAmbient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .4);
     s.uBounce.value.copy(this.hemi.groundColor).multiplyScalar(this.hemi.intensity * .35);
@@ -1134,6 +1139,7 @@ export class TreeScene {
     g.uSnowA.value = this.barkUniforms.uSnowA.value = a.snow;
     g.uSnowB.value = this.barkUniforms.uSnowB.value = b.snow;
 
+    this.barkUniforms.uMossA.value = a.moss || 0; this.barkUniforms.uMossB.value = b.moss || 0;
     const k = this.barkUniforms, leafy = s => clamp((s.density - .55) / .45) * .92;
     k.uLeafyA.value = leafy(a); k.uLeafyB.value = leafy(b);
     k.uTwigA.value.set(a.canopy[1]); k.uTwigB.value.set(b.canopy[1]);
@@ -1185,6 +1191,7 @@ export class TreeScene {
       m ? mix(a.mobileLift ?? CAMERA.mobile.lift, b.mobileLift ?? CAMERA.mobile.lift, t) * this.height * (this.opening ? this.opening.view : 1) + (this.festival?.lift || 0) : 0, this.width, this.height);
 
     const sun = angle + Math.PI - mix(a.sun, b.sun, t) * RAD;
+    if (a.sunHeight || b.sunHeight) this.sunHeight = mix(a.sunHeight ?? SEASONS[a.season].sun.height, b.sunHeight ?? SEASONS[b.season].sun.height, t);
     this.shared.uSunDirection.value.set(Math.sin(sun), this.sunHeight, Math.cos(sun)).normalize();
     const key = angle + Math.PI - mix(a.key, b.key, t) * RAD;
     const dir = this.shared.uKeyDirection.value.set(Math.sin(key), this.keyHeight, Math.cos(key)).normalize();

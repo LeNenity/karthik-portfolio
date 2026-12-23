@@ -1,19 +1,20 @@
-// Connects the page (ScrollOverlay) to the scene (TreeScene).
+// Connects the page (ScrollOverlay) to the scene (TreeScene), and runs the few small things around them.
+import {startBar} from './bar.js';
 import {LanternWeb} from './LanternWeb.js';
 import {ScrollOverlay} from './ScrollOverlay.js';
 import {greet} from './greeting.js';
-import {SEASONS, STOPS} from './seasons.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('season-canvas');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 767px)');
-const isDark = () => root.dataset.theme === 'dark';
+const storm = window.leafStorm;
+const cores = navigator.hardwareConcurrency || 8, memory = navigator.deviceMemory || 8;
 
 let scene, frame = 0, last = 0;
 
-// The opening scene, chosen by the small script in the page's head: the tree grows from a
-// seedling, then the name and buttons arrive. Scrolling, a key or Skip hurries it along.
+// The opening scene, chosen by the small script in the page's head: a seed falls, the tree grows,
+// then the name and buttons arrive. Scrolling, a key or Skip hurries it along.
 let reveal;
 const opened = root.classList.contains('season-opening') ? new Promise(resolve => {
   reveal = () => { root.classList.remove('season-opening'); resolve(); };
@@ -26,7 +27,7 @@ function playOpening() {
   for (const type of ['wheel', 'touchmove', 'keydown', 'scroll']) addEventListener(type, hurry, listen);
   skip.addEventListener('click', hurry, listen);
   root.classList.add('season-growing');
-  scene.startOpening(() => { stop.abort(); root.classList.remove('season-growing'); reveal(); });
+  scene.startOpening(() => { stop.abort(); root.classList.remove('season-growing'); reveal(); }, () => storm.gust('summer', narrow.matches ? 12 : 26));
 }
 const overlay = new ScrollOverlay(position => {
   if (!scene) return;
@@ -39,8 +40,7 @@ function paint() {
   scene.render();
 }
 
-// Step down within a second or two on machines that cannot keep up. portfolioPerf
-// keeps watching after that, and quality only ever moves down.
+// Step down within a second or two on machines that cannot keep up. Quality only ever moves down.
 let watched = 0, slow = 0;
 function watch(ms) {
   if (++watched <= 20 || ms > 250) return;
@@ -72,13 +72,15 @@ async function start() {
   try {
     const {TreeScene} = await import('./TreeScene.js');
     scene = new TreeScene(canvas, {
-      level: window.portfolioPerf?.level ?? 1, mobile: narrow.matches, still: reduced.matches, dark: isDark()
+      level: memory <= 2 || cores <= 2 ? 2 : memory <= 4 || cores <= 4 ? 1 : 0, mobile: narrow.matches, still: reduced.matches
     });
   } catch (error) {
-    // Without WebGL the page keeps its seasonal gradient background and all content.
+    // Without WebGL the page keeps a painted hill and sky, and all its content.
     console.info('Seasonal scene unavailable, using the static background.', error);
     root.classList.add('season-static');
+    root.classList.remove('season-waiting');
     reveal?.();
+    storm.release();
     return;
   }
   const {SceneTitle} = await import('./SceneTitle.js');
@@ -89,22 +91,19 @@ async function start() {
     scene.festival = new LanternFestival(scene, web);
     web.attach(scene, scene.festival, paint);
   }
+  await overlay.settled;
   scene.goTo(overlay.position, true);
-  // The theme can change while the scene is loading.
-  scene.night = scene.nightTarget = isDark() ? 1 : 0;
   playOpening();
   paint();
+  // Shown only now that a whole frame is there to see, words and picture together.
   root.classList.add('season-ready');
+  root.classList.remove('season-waiting');
+  requestAnimationFrame(() => storm.release());
   sync();
 
   addEventListener('resize', () => { scene.resize(); if (!frame) paint(); }, {passive: true});
   document.addEventListener('visibilitychange', sync);
-  document.addEventListener('portfolio-quality-change', () => { scene.setQuality(Math.max(scene.level, window.portfolioPerf.level)); if (!frame) paint(); });
   reduced.addEventListener('change', () => { scene.still = reduced.matches; sync(); });
-  new MutationObserver(() => {
-    scene.nightTarget = isDark() ? 1 : 0;
-    if (scene.still) paint();
-  }).observe(root, {attributes: true, attributeFilter: ['data-theme']});
   canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); cancelAnimationFrame(frame); frame = 0; root.classList.remove('season-ready'); });
   canvas.addEventListener('webglcontextrestored', () => { root.classList.add('season-ready'); scene.resize(); sync(); });
   addEventListener('pagehide', event => {
@@ -114,7 +113,38 @@ async function start() {
     scene.dispose();
   });
 }
-for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, opened);
+
+startBar({hide: false});
+const arrived = Promise.all([opened, storm.clear]);
+arrived.then(() => root.classList.add('season-greeting'));
+for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, arrived);
+
+// The chosen lantern flares before the leaves come.
+document.addEventListener('leaf-leave', ({detail}) => {
+  if (!web || reduced.matches || !detail.link.closest('.web-lantern, .note-open') || !root.classList.contains('season-ready')) return;
+  web.leaving = web.index;
+  detail.wait = 300;
+});
+addEventListener('pageshow', () => { if (web) web.leaving = -1; });
+
+// The line under the photo changes hands every few seconds.
+const role = document.getElementById('rotating-role'), roles = [role.textContent, 'AI & Data Engineering', 'Background in Electronics'];
+let turn = 0;
+setInterval(() => {
+  if (reduced.matches || document.hidden || root.dataset.at !== 'about') return;
+  role.animate([{opacity: 1, translate: '0 0'}, {opacity: 0, translate: '0 -7px'}], {duration: 240, easing: 'ease-in', fill: 'forwards'}).finished.then(() => {
+    role.textContent = roles[turn = (turn + 1) % roles.length];
+    role.animate([{opacity: 0, translate: '0 8px'}, {opacity: 1, translate: '0 0'}], {duration: 380, easing: 'cubic-bezier(.2, .9, .3, 1)', fill: 'forwards'});
+  });
+}, 3800);
+
+document.getElementById('copy-email').addEventListener('click', async () => {
+  const status = document.getElementById('copy-status');
+  try { await navigator.clipboard.writeText('alagu.karthik17@gmail.com'); status.textContent = 'Email copied'; }
+  catch { status.textContent = 'Copy is unavailable here. The address is alagu.karthik17@gmail.com'; }
+  setTimeout(() => { status.textContent = ''; }, 3200);
+});
+
 const lanterns = document.querySelector('.notes-projects');
 const web = window.lanternWeb = lanterns && new LanternWeb(lanterns, reduced);
 start();

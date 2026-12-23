@@ -1,53 +1,14 @@
 // The projects as paper lanterns hung in a ring under the tree, lighting it from below.
 // This file is the 3D part; LanternWeb.js decides which lantern faces the camera.
-import {BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry,
+import {BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedBufferGeometry,
   Mesh, MeshLambertMaterial, PointLight, ShaderMaterial, Vector3} from './vendor/three.min.js';
+import {buildLantern} from './Lantern.js';
 import {STOPS} from './seasons.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
-const RING = 3.7, PIVOT = 4.2, HANG = 1.62;    // metres: ring radius, branch height, lantern height
+const RING = 3.7, PIVOT = 4.2, HANG = 1.66;    // metres: ring radius, branch height, lantern height
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t * t * (3 - 2 * t);
-//              half width, half height, how round the sides are
-const SHAPES = {round: [.38, .34, 1], tall: [.28, .43, .3], drum: [.36, .31, .14]};
-const width = ([w, , round], y) => w * (round === 1 ? Math.sqrt(1 - (y * .9) ** 2) : 1 - round * Math.abs(y) ** 3);
-
-function paper({color, mark}) {
-  const canvas = document.createElement('canvas'), W = canvas.width = 1152, H = canvas.height = 384, c = canvas.getContext('2d');
-  c.fillStyle = color; c.fillRect(0, 0, W, H);
-  const g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(120,30,6,.62)'); g.addColorStop(.2, 'rgba(255,190,90,.1)'); g.addColorStop(.55, 'rgba(255,246,205,.82)'); g.addColorStop(.82, 'rgba(255,196,100,.14)'); g.addColorStop(1, 'rgba(120,30,6,.55)');
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  // Long fibres, then the bamboo ribs.
-  c.globalAlpha = .1; c.strokeStyle = '#8a3b10';
-  for (let i = 0; i < 240; i++) { const x = i * 397 % W, y = i * 211 % H; c.lineWidth = .6 + i % 3 * .5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 22, y + i % 11 - 5, x + 30 + i % 37, y + i % 17 - 8); c.stroke(); }
-  c.globalAlpha = 1;
-  for (let y = 24; y < H; y += 34) { c.fillStyle = 'rgba(120,46,10,.42)'; c.fillRect(0, y, W, 3.2); c.fillStyle = 'rgba(255,250,220,.3)'; c.fillRect(0, y + 3.2, W, 2); }
-  const drawing = new Path2D(mark);
-  for (const at of [1 / 6, .5, 5 / 6]) {
-    c.save(); c.translate(at * W, H * .52); c.scale(8.2, 9.2); c.translate(-12, -12);
-    c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#4d1804'; c.lineWidth = 1.9; c.stroke(drawing);
-    c.restore();
-  }
-  return canvas;
-}
-
-function body(shape) {
-  const rows = 20, sides = 36, position = [], uv = [], index = [];
-  for (let r = 0; r <= rows; r++) for (let s = 0; s <= sides; s++) {
-    const y = r / rows * 2 - 1, a = (s / sides - .5) * TAU, w = width(shape, y) * (1 + Math.cos(r * Math.PI) * .012);
-    position.push(Math.sin(a) * w, y * shape[1], Math.cos(a) * w);
-    uv.push(s / sides, r / rows);
-    if (r && s) { const b = r * (sides + 1) + s, d = b - sides - 1; index.push(d - 1, d, b - 1, b - 1, d, b); }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
-  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
-}
-
 export class LanternFestival {
   constructor(tree, web) {
     this.tree = tree;
@@ -59,46 +20,17 @@ export class LanternFestival {
     this.point = new Vector3();
     const keep = thing => tree.keep(thing), n = web.projects.length;
     this.crowd = clamp(Math.pow(8 / n, .5), .7, 1);
-    const wood = keep(new MeshLambertMaterial({color: '#4b2613'})), silk = keep(new MeshLambertMaterial({color: '#c8341f', emissive: '#4a0c04'})), rope = keep(new MeshLambertMaterial({color: '#6b4a2c'}));
+    const rope = keep(new MeshLambertMaterial({color: '#6b4a2c'})), parts = {};
 
     this.lanterns = web.projects.map((project, i) => {
-      const shape = SHAPES[project.shape] || SHAPES.round, turn = this.base + i / n * TAU, pivot = new Group(), lamp = new Group();
-      const uniforms = {uMap: {value: keep(new CanvasTexture(paper(project)))}, uGlow: {value: 0}};
-      uniforms.uMap.value.anisotropy = 4;
-      const skin = new Mesh(keep(body(shape)), keep(new ShaderMaterial({
-        uniforms,
-        vertexShader: `varying vec2 vUv; varying vec3 vNormal, vEye;
-          void main() { vUv = uv; vNormal = normalMatrix * normal; vec4 v = modelViewMatrix * vec4(position, 1.); vEye = -v.xyz; gl_Position = projectionMatrix * v; }`,
-        fragmentShader: `uniform sampler2D uMap; uniform float uGlow; varying vec2 vUv; varying vec3 vNormal, vEye;
-          void main() {
-            vec3 paper = pow(texture2D(uMap, vUv).rgb, vec3(2.2));
-            float facing = clamp(dot(normalize(vNormal), normalize(vEye)), 0., 1.);
-            // The flame sits inside, so the middle is brightest and the edges fall away.
-            vec3 col = paper * mix(.12, mix(.42, 1.12, pow(facing, 1.3)), uGlow);
-            col += paper * vec3(1., .66, .3) * pow(facing, 5.) * .32 * uGlow;
-            gl_FragColor = vec4(col, 1.);
-            #include <colorspace_fragment>
-          }`
-      })));
-      lamp.add(skin);
-      const cap = width(shape, 1) * .92 + .03;
-      for (const side of [1, -1]) {
-        const rim = new Mesh(keep(new CylinderGeometry(cap * (side > 0 ? .82 : 1), cap * (side > 0 ? 1 : .82), .07, 20)), wood);
-        rim.position.y = side * (shape[1] + .02);
-        lamp.add(rim);
-      }
-      const knot = new Mesh(keep(new CylinderGeometry(.028, .028, .07, 8)), silk), tail = new Mesh(keep(new CylinderGeometry(.016, .05, .26, 9)), silk);
-      knot.position.y = -shape[1] - .1; tail.position.y = -shape[1] - .26;
-      lamp.add(knot, tail);
-      const hang = HANG + Math.sin(i * 2.4) * .07, drop = PIVOT - hang;
-      const cord = new Mesh(keep(new CylinderGeometry(.009, .009, drop - shape[1], 5)), rope);
-      cord.position.y = -(drop - shape[1]) / 2;
+      const turn = this.base + i / n * TAU, pivot = new Group(), drop = PIVOT - HANG - Math.sin(i * 2.4) * .07;
+      const {lamp, line, tail, uniforms, shape} = buildLantern(project, drop, keep, tree.shared, parts);
       lamp.position.y = -drop;
-      pivot.add(cord, lamp);
+      pivot.add(line, lamp);
       pivot.position.set(Math.sin(turn) * RING, PIVOT, Math.cos(turn) * RING);
       pivot.rotation.order = 'YXZ';
       this.group.add(pivot);
-      return {pivot, lamp, uniforms, shape, turn, project, glow: 0, size: 1, sway: 0, speed: 0, screen: {}};
+      return {pivot, lamp, tail, uniforms, shape, turn, project, hot: 0, glow: 0, size: 1, sway: 0, speed: 0, screen: {}};
     });
     this.buildGarland(n, keep, rope);
     this.light = new PointLight('#ffa04a', 0, 11, 1.7);
@@ -186,7 +118,12 @@ export class LanternFestival {
       l.pivot.rotation.set(Math.sin(time * .9 + i * 1.7) * .028 * wind, l.turn, l.sway + Math.sin(time * 1.15 + i * 2.3) * .035 * wind);
       l.pivot.position.y = PIVOT + (1 - o) * 1.7;
       l.lamp.scale.setScalar(l.size * (.4 + .6 * o));
-      l.uniforms.uGlow.value = l.glow * flicker;
+      // The silk trails behind the swing, and the flame leans with it.
+      l.tail.rotation.set(Math.sin(time * 1.3 + i) * .07 * wind, 0, -l.sway * 1.1 + clamp(-l.speed * .16, -.5, .5) + Math.sin(time * 1.6 + i * 2) * .06 * wind);
+      l.hot += ((this.web.leaving === i ? 1 : 0) - l.hot) * k;
+      l.uniforms.uGlow.value = Math.min(1, l.glow * flicker + l.hot * .3);
+      l.uniforms.uHot.value = l.hot;
+      l.uniforms.uFlame.value.set(Math.sin(time * 5.1 + i) * .012 * wind - l.sway * .12, -l.shape.h * .24 + (flicker - 1) * .5, Math.cos(time * 4.3 + i * 3) * .01 * wind);
       l.pivot.updateMatrixWorld(true);
       const p = this.point.setFromMatrixPosition(l.lamp.matrixWorld);
       this.spots.set([p.x, p.y, p.z, (chosen ? 1.75 : 1.15) * l.size], i * 4);
@@ -211,7 +148,7 @@ export class LanternFestival {
       const p = this.point.setFromMatrixPosition(l.lamp.matrixWorld), far = p.distanceTo(eye);
       const front = (p.x * eye.x + p.z * eye.z) / (Math.hypot(p.x, p.z) * Math.hypot(eye.x, eye.z));
       p.project(camera);
-      Object.assign(l.screen, {x: (p.x + 1) / 2 * width, y: (1 - p.y) / 2 * height, front, unit: reach / far * l.size, half: l.shape[1], wide: l.shape[0], open: l.open || 0});
+      Object.assign(l.screen, {x: (p.x + 1) / 2 * width, y: (1 - p.y) / 2 * height, front, unit: reach / far * l.size, half: l.shape.h, wide: l.shape.w, open: l.open || 0});
     }
     return this.lanterns;
   }

@@ -1,76 +1,44 @@
 /* Seasonal home page. Loaded last, and only by index.html. */
-@font-face { font-family: Caprasimo; src: url('../assets/caprasimo.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Courier Prime'; src: url('../assets/courier-prime.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Courier Prime'; src: url('../assets/courier-prime-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: Caveat; src: url('../assets/caveat.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 @property --season-accent { syntax: '<color>'; inherits: true; initial-value: #2c6424; }
 @property --season-soft { syntax: '<color>'; inherits: true; initial-value: #dcebcf; }
 
 html.seasons {
-  --display: Caprasimo, 'Cooper Black', Georgia, serif;
   --season-tint: 252 250 234;
-  --season-night: 27 46 34;
-  --season-glow: #c4e58c;
   --ui-text: #2a2620;
   --ui-muted: #5b5548;
-  --ui-surface: rgb(var(--season-tint) / .96);
-  --ui-raised: color-mix(in oklab, var(--season-soft) 62%, rgb(var(--season-tint)));
-  --ui-border: transparent;
-  --ui-line: rgb(23 32 28 / .15);
   --ui-accent: var(--season-accent);
   --ui-on-accent: #fff;
-  --settle: cubic-bezier(.19, 1.12, .3, 1);
-  background: #6f9cc6;
+  --ink: var(--season-accent);
+  /* The same colours the scene opens on, so nothing jumps when it arrives. */
+  background: linear-gradient(#3a80c4, #7fbce8 42%, #c6e3f3 72%, #f3dcb4) fixed;
   transition: --season-accent .9s ease, --season-soft .9s ease;
 }
-html.seasons[data-theme='dark'] {
-  --ui-text: #fdf6e6;
-  --ui-muted: #d5ccbc;
-  --ui-surface: rgb(var(--season-night) / .96);
-  --ui-raised: color-mix(in oklab, rgb(var(--season-night)), var(--season-glow) 13%);
-  --ui-border: transparent;
-  --ui-line: rgb(255 245 220 / .17);
-  --ui-accent: var(--season-glow);
-  --ui-on-accent: rgb(var(--season-night));
-  background: #0e1830;
-}
-html.seasons body, html.seasons #portfolio {
-  --fg: var(--ui-text); --muted: var(--ui-muted); --line: var(--ui-line); --accent: var(--ui-accent);
-  --site-card: rgb(var(--season-tint)); --site-stroke: var(--ui-line);
-  color: var(--ui-text);
-  background: transparent !important;
-}
-html.seasons[data-theme='dark'] :is(body, #portfolio) { --site-card: #142038; }
-html.seasons body::before, html.seasons body::after,
-html.seasons #portfolio::before, html.seasons #portfolio::after { content: none !important; }
-
-/* The page scrolls as usual, without a visible bar. */
-html.seasons.seasons { scrollbar-width: none !important; scrollbar-gutter: auto !important; }
-html.seasons.seasons::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+html.season-opening { background: linear-gradient(#a5b3da, #e6c6c8 46%, #ffd7a8 78%, #ffe2a8) fixed; }
+body { margin: 0; color: var(--ui-text); font: 400 16px/1.5 var(--text); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+img { max-width: 100%; }
+.icon { display: block; flex: none; }
+main:focus { outline: none; }
 
 /* ------------------------------------------------------------- the scene */
-.season-stage {
-  position: fixed; inset: 0; height: 100lvh; z-index: 0; pointer-events: none;
-  background: linear-gradient(#3a6ea5, #8fbbe2 45%, #f7c582 78%, #7d9a45 78.5%, #55752f) !important;
-}
-[data-season='spring'] .season-stage { background: linear-gradient(#6ca6d8, #e8f1fa 50%, #fce4ec 78%, #a5cf58 78.5%, #5d9440) !important; }
-[data-season='autumn'] .season-stage { background: linear-gradient(#3b4b75, #a9809a 45%, #f29c50 78%, #b99a45 78.5%, #6b5523) !important; }
-[data-season='winter'] .season-stage { background: linear-gradient(#23395d, #5c7da3 45%, #dce7f2 78%, #f3f8fd 78.5%, #c3d3e4) !important; }
-[data-theme='dark'] .season-stage { background: linear-gradient(#0b1226, #1b2c52 50%, #3b4f7a 78%, #1f2b40 78.5%, #111a2b) !important; }
-#season-canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1.1s ease; }
-.season-ready #season-canvas { opacity: 1; }
-html.seasons #portfolio { position: relative; z-index: 1; }
+.season-stage { position: fixed; inset: 0; height: 100lvh; z-index: 0; pointer-events: none; }
+/* Only for browsers without 3D: a painted hill under a painted sky. */
+.season-static .season-stage { background:
+  radial-gradient(130% 40% at 50% 112%, #55752f 40%, #6f9139 70%, #86a83f 99.6%, transparent),
+  radial-gradient(60% 30% at 18% 78%, rgb(255 236 190 / .9), transparent),
+  linear-gradient(#2a78bf, #67aee2 38%, #b4dbf1 66%, #fbdcaa 92%); }
+.season-static[data-season='spring'] .season-stage { background: radial-gradient(130% 40% at 50% 112%, #5d9440 40%, #a5cf58 99.6%, transparent), linear-gradient(#63abe2, #9fcff1 40%, #dcecfa 68%, #ffdbe7 92%); }
+.season-static[data-season='autumn'] .season-stage { background: radial-gradient(130% 40% at 50% 112%, #6b5523 40%, #b99a45 99.6%, transparent), linear-gradient(#6f97cb, #d3b0b6 40%, #fdbd90 68%, #ffcd86 92%); }
+.season-static[data-season='winter'] .season-stage { background: radial-gradient(130% 40% at 50% 112%, #c3d3e4 40%, #f3f8fd 99.6%, transparent), linear-gradient(#2f5b98, #6795c9 40%, #b3cdeb 68%, #f8e4e6 92%); }
+#season-canvas { display: block; width: 100%; height: 100%; visibility: hidden; }
+.season-ready #season-canvas { visibility: visible; animation: scene-in .5s ease backwards; }
+/* Behind the leaves, or before the opening, there is nothing to fade from. */
+:is(.is-covered, .season-opening).season-ready #season-canvas { animation: none; }
+@keyframes scene-in { from { opacity: 0; } }
+#portfolio { position: relative; z-index: 1; }
+.season-waiting #portfolio { visibility: hidden; }
 
 /* ------------------------------------------------------------- scroll stops */
 html.seasons #main-content { overflow: visible; }
-html.seasons #main-content :is(.view, .stop, .frame, .project-area, .project-explorer, .project-split-layout) {
-  background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible !important;
-  max-width: none; margin: 0; padding: 0; min-height: 0; width: auto;
-}
-html.seasons #main-content :is(.view, .stop, .project-explorer, .project-split-layout)::before,
-html.seasons #main-content :is(.view, .stop, .project-explorer, .project-split-layout)::after { content: none !important; }
-html.seasons #main-content :is(.project-split-layout, .view) { display: block !important; }
-
 html.seasons #main-content .stop { position: relative; display: block !important; min-height: 185svh; pointer-events: none; }
 html.seasons #main-content .stop.season-title { min-height: 150svh; }
 html.seasons #main-content .stop.season-farewell { min-height: 118svh; }
@@ -80,12 +48,7 @@ html.seasons #main-content .stop-view {
 }
 html.seasons #main-content [data-side='right'] > .stop-view { justify-content: flex-end; }
 html.seasons #main-content .stop-panel {
-  position: relative; width: min(47vw, 700px); min-width: 0; min-height: 0 !important; box-sizing: border-box;
-  padding: clamp(22px, 2.1vw, 34px); border-radius: 34px;
-  color: var(--ui-text);
-  background: var(--ui-surface) !important;
-  border: 1px solid var(--ui-border) !important;
-  box-shadow: 0 26px 60px -30px rgb(16 28 24 / .55) !important;
+  position: relative; min-width: 0;
   opacity: 0; visibility: hidden; transform: translateY(46px) scale(.96);
   transform-origin: 50% 80%;
   transition: opacity .42s ease, transform .55s ease, visibility 0s .55s;
@@ -94,14 +57,13 @@ html.seasons #main-content .stop.is-active > .stop-view > .stop-panel {
   opacity: 1; visibility: visible; transform: none; pointer-events: auto;
   transition: opacity .5s ease, transform 1s var(--settle), visibility 0s;
 }
-/* Keyboard focus brings a panel back even before the scroll catches up. */
-html.seasons #main-content .stop-panel:focus-within { visibility: visible; opacity: 1; }
+/* Tabbing brings a panel back even before the scroll catches up; a click never does. */
+html.seasons #main-content .stop-panel:has(:focus-visible) { visibility: visible; opacity: 1; }
+/* On the way to another section only the tree and its seasons are on show. */
+.is-gliding #main-content .stop-view > * { transition-duration: .28s !important; transition-delay: 0s !important; }
+h1, h2, h3 { margin: 0; font-weight: 400; } p { margin: 0; } figure { margin: 0; }
 
-html.seasons #main-content :is(h1, h2, h3, h4) { color: var(--ui-text); }
 html.seasons #main-content :is(#about-title, #skills-heading, #projects-title) { margin: 0; font: 400 clamp(36px, 3.5vw, 56px)/1.04 var(--display); letter-spacing: -.01em; color: var(--ui-accent); }
-html.seasons #main-content :is(h2, h3) > span:not(.sr-only):not(.refresh-smile) {
-  color: var(--ui-accent) !important; background: none !important; -webkit-text-fill-color: currentColor;
-}
 
 /* ------------------------------------------------------------- opening and farewell */
 html.seasons #main-content .season-title .stop-view {
@@ -118,15 +80,21 @@ html.seasons #main-content .season-hello, html.seasons #main-content .season-hel
 .season-hello-art > span { white-space: nowrap; }
 .season-hello-art i { display: inline-block; font-style: normal; }
 .season-hello .season-smile { font-size: .42em; letter-spacing: -.02em; opacity: .85; }
-/* Your name stands behind the tree; the two small lines sit on its shoulders. */
+/* Your name stands behind the tree, with the buttons across its crown. */
 html.seasons #main-content .stop[data-stop='hero'] .stop-view { justify-content: flex-start; padding: 0 24px 90px; }
-.season-lockup { display: grid; grid-template-columns: auto 1fr; align-content: end; align-items: end; width: fit-content; height: 45.6svh; margin: 0; color: #fff; font-family: var(--display); }
-html.seasons #main-content .season-lockup { color: #fff; }
-:is(.season-hi, .season-role, .season-tagline) { text-shadow: 0 1px 14px rgb(22 50 92 / .5); }
-.season-hi { font-size: clamp(26px, 3vw, 48px); font-weight: 400; line-height: 1; text-align: left; margin-left: .22em; }
-.season-role { justify-self: end; max-width: 17em; margin-right: .5em; font: 500 clamp(15px, 1.32vw, 21px)/1.35 'TikTok Sans', system-ui, sans-serif; letter-spacing: 0; text-align: right; }
-.season-role b { font-weight: 600; opacity: .8; }
-.season-name { order: 3; grid-column: 1 / -1; font-size: min(15.5vw, 19.5svh); font-weight: 400; line-height: .93; letter-spacing: 0; margin: -.06em 0 -.12em; }
+.season-lockup { display: grid; align-content: end; width: fit-content; height: 45.6svh; color: #fff; font-family: var(--display); }
+.season-tagline { text-shadow: 0 1px 14px rgb(22 50 92 / .5); }
+/* A sunny hello that cannot keep still: it bounces in, waves every few seconds, and jumps when you reach for it. */
+.season-hi { justify-self: start; position: relative; z-index: 2; margin: 0 0 -.2em 1.05em; color: #ffd43a; font-size: clamp(34px, 4.3vw, 68px); line-height: 1.1; rotate: -5deg; text-align: left; cursor: default; filter: drop-shadow(0 3px 0 #c9771a) drop-shadow(0 6px 10px rgb(20 50 90 / .3)); }
+.season-hi i { display: inline-block; font-style: normal; transform-origin: 50% 90%; opacity: 0; }
+.season-greeting .season-hi i { opacity: 1; animation: hi-in .8s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * .06s + .25s) backwards, hi-wave 4.6s ease-in-out calc(var(--i) * .085s + 2s) infinite; }
+.season-greeting .season-hi:hover i { animation: hi-jump .62s cubic-bezier(.3, .7, .4, 1) calc(var(--i) * .045s) 2 both; }
+@keyframes hi-in { from { opacity: 0; transform: translateY(.9em) scale(.3) rotate(-30deg); } 55% { opacity: 1; transform: translateY(-.24em) scale(1.1, 1.16) rotate(6deg); } }
+@keyframes hi-wave { 0%, 26%, 100% { transform: none; } 7% { transform: translateY(-.34em) rotate(-9deg) scale(1.05); } 15% { transform: translateY(.05em) rotate(5deg) scale(1.06, .94); } 20% { transform: translateY(-.07em); } }
+@keyframes hi-jump { 0%, 100% { transform: none; } 40% { transform: translateY(-.5em) rotate(11deg) scale(1.06); } 78% { transform: translateY(.05em) scale(1.1, .88); } }
+.season-role { position: relative; z-index: 3; margin: clamp(12px, 1.9vh, 20px) 0 0; padding: 9px 30px 10px; background: #fbf3df; color: #3a3024; font: 700 clamp(15px, 1.22vw, 19px)/1.35 var(--type); letter-spacing: -.01em; rotate: -.7deg; text-wrap: balance; clip-path: polygon(0 9%, 4% 3%, 11% 8%, 19% 1%, 27% 7%, 36% 2%, 45% 8%, 53% 2%, 62% 7%, 71% 1%, 79% 6%, 88% 2%, 95% 8%, 100% 4%, 99% 28%, 100% 47%, 98.8% 66%, 100% 94%, 94% 98%, 86% 92%, 77% 99%, 68% 93%, 59% 98%, 50% 92%, 41% 99%, 31% 94%, 22% 99%, 13% 92%, 6% 98%, 1% 93%, 1.2% 70%, 0 51%, 1% 29%); }
+.season-role b { color: #a8651a; }
+.season-name { font-size: min(15.5vw, 19.5svh); font-weight: 400; line-height: .93; letter-spacing: 0; margin: -.06em 0 -.12em; }
 .season-name .season-hello-art { margin-inline: -.02em .04em; }
 .season-name .season-hello-art { text-align: center; }
 .season-name .season-hello-art > span { display: block; }
@@ -139,22 +107,22 @@ html.seasons #main-content .season-lockup { color: #fff; }
 .season-rounds { margin-top: 16px; }
 /* Buttons are cut from the same painted board as the letters: flat face, thick lower edge. */
 .season-title :is(.season-buttons a, .season-rounds a, .season-mail) { color: var(--ui-text); background: rgb(var(--season-tint)); border: 0; border-bottom: 5px solid #cda56c; }
-[data-theme='dark'] .season-title :is(.season-buttons a, .season-rounds a, .season-mail) { background: rgb(var(--season-night)); border-bottom-color: color-mix(in oklab, rgb(var(--season-night)), var(--season-glow) 42%); }
 .season-title :is(.season-buttons a, .season-rounds a) { text-decoration: none; transition: transform .45s var(--settle), background-color .25s ease, color .25s ease; }
-.season-title :is(.season-buttons, .season-rounds) iconify-icon, .season-title .season-glyph { color: var(--ui-accent); transition: color .25s ease; }
+.season-title :is(.season-buttons, .season-rounds) .icon, .season-title .season-glyph { color: var(--ui-accent); transition: color .25s ease; }
 .season-buttons a { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 16px; font-size: 16.5px; font-weight: 600; }
-.season-buttons iconify-icon { font-size: 19px; }
 .season-rounds a { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; font-size: 21px; }
 .season-title   :is(.season-buttons a, .season-rounds a):is(:hover, :focus-visible) { transform: translateY(-3px); background: var(--ui-accent) !important; color: var(--ui-on-accent); }
-.season-title :is(.season-buttons a, .season-rounds a):is(:hover, :focus-visible) :is(iconify-icon, .season-glyph) { color: inherit; }
+.season-title :is(.season-buttons a, .season-rounds a):is(:hover, :focus-visible) :is(.icon, .season-glyph) { color: inherit; }
 .season-title :is(.season-buttons a, .season-rounds a):active { transform: translateY(2px); }
 .season-title :is(a, button):focus-visible { outline: 2px solid #fff !important; outline-offset: 4px; }
 .season-continue {
   position: absolute; left: 50%; bottom: 24px; width: 48px; height: 48px; margin-left: -24px;
   display: grid; place-items: center; color: #fff; font-size: 23px; border-radius: 50%; background: rgb(22 42 16 / .4);
 }
-.season-continue iconify-icon { transition: transform .5s var(--settle); }
-.season-continue:hover iconify-icon { transform: translateY(5px); }
+.season-continue .icon { animation: nod 2.4s ease-in-out infinite; }
+@keyframes nod { 0%, 100% { translate: 0 -2px; } 50% { translate: 0 5px; } }
+/* It has said its piece once you start scrolling. */
+html.has-scrolled #main-content .season-continue { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; transition-delay: 0s !important; }
 /* The address itself is the button. */
 .season-mail { display: flex; align-items: center; max-width: 100%; margin-top: clamp(22px, 3.6vh, 38px); padding: 7px 7px 7px 30px; border-radius: 99px; box-sizing: border-box; }
 .season-mail a { color: var(--ui-text); font: 400 clamp(20px, 2.3vw, 34px)/1.3 var(--display); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 96% / 0 2px no-repeat; transition: background-size .6s var(--settle); }
@@ -163,56 +131,51 @@ html.seasons #main-content .season-lockup { color: #fff; }
 .season-mail button:hover { transform: rotate(-9deg) scale(1.06); }
 .season-status { min-height: 1.5em; margin: 14px 0 0; font-size: 16px; }
 
-/* ------------------------------------------------------------- shared chrome */
-html.seasons .floating-header { transition: opacity .45s ease, translate .45s ease, transform .45s ease, visibility 0s; }
-html.seasons[data-at='hero'] .floating-header { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s, visibility 0s .3s; }
-html.seasons .floating-header :is(.dock, .theme-toggle, .menu-toggle) {
-  background: var(--ui-surface) !important; border-color: var(--ui-border) !important; color: var(--ui-text);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-}
-html.seasons .floating-header .nav-item { color: var(--ui-text); }
-html.seasons .contact-pill, html.seasons .sidebar-cta { background: var(--ui-accent) !important; color: var(--ui-on-accent) !important; box-shadow: none !important; }
-html.seasons #portfolio .contact-pill .disc { background: rgb(255 255 255 / .2) !important; color: inherit !important; }
-
-/* ------------------------------------------------------------- buttons */
-html.seasons #main-content .stop-panel :is(.pill-link, .skills-tab) {
-  background: var(--ui-raised) !important; color: var(--ui-text) !important; -webkit-text-fill-color: currentColor !important;
-  border: 1px solid var(--ui-line) !important; box-shadow: none !important; text-shadow: none;
-}
-html.seasons #main-content .stop-panel :is(.pill-link.emphasis, .project-index-link, .skills-tab[aria-selected='true']) {
-  background: var(--ui-accent) !important; color: var(--ui-on-accent) !important; border-color: transparent !important;
-}
-html.seasons #main-content .stop-panel :is(.pill-link, .project-index-link, .skills-tab) iconify-icon { color: inherit !important; }
-html.seasons #main-content .stop-panel :is(a, button):focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 3px; }
-
+/* ------------------------------------------------------------- the bar and the vine */
+html[data-at='hero'] .bar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s, visibility 0s .3s; }
+/* A vine down the left edge, one bud for each section. */
+.vine { --step: 46px; position: fixed; z-index: 40; left: clamp(10px, 1.5vw, 24px); top: 50%; display: grid; width: 34px; padding: 6px 0; translate: 0 -50%; font: 400 16px/1 var(--text); transition: opacity .6s ease, translate .8s var(--settle), visibility 0s; }
+:root:not(.season-greeting) .vine { opacity: 0; visibility: hidden; translate: -30px -50%; }
+.vine-stem { position: absolute; left: 7px; top: 14px; width: 20px; height: calc(100% - 28px); color: #fffaf0; opacity: .75; filter: drop-shadow(0 1px 3px rgb(20 30 10 / .45)); }
+.vine a { position: relative; display: grid; place-items: center; width: 34px; height: var(--step); text-decoration: none; }
+.vine a::before { content: ''; width: 13px; height: 13px; border-radius: 0 60% 0 60%; background: #fffaf0; box-shadow: 0 1px 4px rgb(20 30 10 / .45); rotate: 45deg; transition: scale .4s var(--settle); }
+.vine a:hover::before { scale: 1.45; }
+.vine a[aria-current]::before { scale: 0; }
+.vine a span { position: absolute; left: 41px; padding: 7px 13px 8px; background: #fbf3df; color: #3a3024; font: 700 14.5px/1 var(--type); white-space: nowrap; rotate: -1.5deg; box-shadow: 0 3px 8px rgb(30 20 8 / .3); opacity: 0; translate: -10px 0; pointer-events: none; transition: opacity .2s ease, translate .45s var(--settle); }
+.vine a:is(:hover, :focus-visible) span { opacity: 1; translate: none; }
+.vine a:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; border-radius: 12px; }
+.vine-mark { position: absolute; left: 0; top: 6px; display: grid; place-items: center; width: 34px; height: var(--step); translate: 0 calc(var(--at, 0) * var(--step)); pointer-events: none; transition: translate .8s var(--settle); }
+.vine-mark::before { content: ''; grid-area: 1 / 1; width: 36px; height: 36px; border-radius: 50%; background: #fffaf0; box-shadow: 0 3px 10px rgb(20 30 10 / .35); }
+.vine-mark svg { grid-area: 1 / 1; width: 25px; height: 25px; opacity: 0; scale: .2; rotate: -120deg; transition: opacity .3s ease, scale .6s var(--settle), rotate .7s var(--settle); }
+[data-season='summer'] [data-for='summer'], [data-season='spring'] [data-for='spring'], [data-season='autumn'] [data-for='autumn'], [data-season='winter'] [data-for='winter'] { opacity: 1; scale: 1; rotate: 0deg; }
+@media (max-width: 1080px), (max-height: 520px) { .vine { display: none; } }
 
 /* ------------------------------------------------------------- the opening: a seedling becomes the tree */
 .season-opening [data-stop='hero'] .stop-view > * { opacity: 0 !important; visibility: hidden !important; }
-.season-opening .season-stage { background: linear-gradient(#101a33, #3a4470 48%, #b98a86 78%, #26331f 78.5%, #141d12) !important; }
-[data-stop='hero'] .season-buttons { transition-delay: .85s !important; }
-[data-stop='hero'] :is(.season-rounds, .season-continue) { transition-delay: 1.1s !important; }
-.season-ready:not([data-at='hero']) [data-stop='hero'] .stop-view > * { transition-delay: 0s !important; }
-.season-skip { position: fixed; z-index: 60; right: 26px; bottom: 26px; display: none; min-height: 46px; padding: 0 22px; border: 0; border-bottom: 4px solid #cda56c; border-radius: 15px; background: #fbf6e4; color: #2a2620; font: 650 15.5px/1 'TikTok Sans', system-ui, sans-serif; cursor: pointer; }
+/* After the leaves or the opening: name, then the line under it, then the ways in. */
+:root:not(.season-greeting) [data-stop='hero'] .stop-view > * { opacity: 0 !important; visibility: hidden !important; }
+.season-greeting [data-stop='hero'].is-active :is(.season-role, .season-buttons, .season-continue) { animation: settle-in .8s var(--settle) .75s backwards; }
+.season-greeting [data-stop='hero'].is-active .season-buttons { animation-delay: .9s; }
+.season-greeting [data-stop='hero'].is-active .season-continue { animation-delay: 1.5s; }
+@keyframes settle-in { from { opacity: 0; translate: 0 22px; } }
+.season-skip { position: fixed; z-index: 60; right: 26px; bottom: 26px; display: none; min-height: 46px; padding: 0 22px; border: 0; border-bottom: 4px solid #cda56c; border-radius: 15px; background: #fbf6e4; color: #2a2620; font: 650 15.5px/1 var(--text); cursor: pointer; }
 .season-growing .season-skip { display: block; animation: skip-in .5s ease 1s backwards; }
 .season-skip:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 @keyframes skip-in { from { opacity: 0; } }
 
-/* ------------------------------------------------------------- shared buttons */
-
 /* ------------------------------------------------------------- field notes: about and skills */
 /* Loose finds on the hillside: photo, torn pages, stamps, stickers. Nothing sits in a box. */
 html.seasons #main-content .notes {
-  --paper: #fbf3df; --ink-black: #332c22; --ink-soft: #5f5443; --type: 'Courier Prime', 'Courier New', monospace; --pen: Caveat, 'Segoe Print', cursive;
+  --paper: #fbf3df; --ink-black: #332c22; --ink-soft: #5f5443;
   padding: 0; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; color: var(--ink-black);
   transform: none; transition: opacity .35s ease, visibility 0s .5s;
 }
-html.seasons[data-theme='dark'] #main-content .notes { --paper: #e6d9bc; }
 html.seasons #main-content .stop.is-active > .stop-view > .notes { transition: opacity .2s ease, visibility 0s; }
 html.seasons #main-content .notes :is(h2, h3, p, li, a, span, b, em) { color: inherit; }
+html.seasons #main-content .notes :is(a, button):focus-visible { outline: 3px solid var(--season-accent); outline-offset: 3px; }
 /* Each piece is dropped onto the page in turn. --lean is its resting tilt. */
 .scrap { position: relative; rotate: var(--lean, 0deg); translate: 0 60px; opacity: 0; filter: drop-shadow(0 12px 14px rgb(24 20 12 / .28)); transition: translate .4s ease, opacity .3s ease, rotate .7s var(--settle); }
 .is-active .scrap { translate: none; opacity: 1; transition: translate .9s var(--settle) var(--wait, 0s), opacity .35s ease var(--wait, 0s), rotate .7s var(--settle); }
-[data-theme='dark'] .scrap { filter: brightness(.93) drop-shadow(0 12px 16px rgb(4 6 12 / .5)); }
 .hand { font: 600 27px/1.1 var(--pen); }
 html.seasons #main-content .notes .inked { color: var(--season-accent) !important; filter: url(#ink); }
 .ink-source { position: absolute; }
@@ -282,7 +245,6 @@ html.seasons #main-content .note-page h3 { width: fit-content; margin: 0 0 13px;
 .leaf-kraft .note-page { background: #d9b888; clip-path: polygon(0.0% 1.5%,2.9% 0.2%,5.9% 1.5%,8.8% 0.6%,11.8% 1.1%,14.7% 0.7%,17.6% 0.6%,20.6% 1.1%,23.5% 0.9%,26.5% 0.7%,29.4% 1.5%,32.4% 1.2%,35.3% 0.1%,38.2% 0.5%,41.2% 0.9%,44.1% 1.8%,47.1% 1.8%,50.0% 1.1%,52.9% 0.0%,55.9% 1.6%,58.8% 0.9%,61.8% 1.2%,64.7% 1.4%,67.6% 1.3%,70.6% 1.0%,73.5% 1.8%,76.5% 0.8%,79.4% 0.8%,82.4% 1.7%,85.3% 0.4%,88.2% 0.6%,91.2% 1.7%,94.1% 0.1%,97.1% 1.7%,99.2% 0.0%,99.5% 2.9%,99.7% 5.9%,99.1% 8.8%,99.0% 11.8%,99.8% 14.7%,99.5% 17.6%,99.4% 20.6%,99.5% 23.5%,99.6% 26.5%,99.8% 29.4%,99.4% 32.4%,99.1% 35.3%,99.9% 38.2%,99.7% 41.2%,99.1% 44.1%,99.1% 47.1%,99.3% 50.0%,100.0% 52.9%,99.2% 55.9%,98.9% 58.8%,98.9% 61.8%,99.2% 64.7%,99.9% 67.6%,99.1% 70.6%,99.8% 73.5%,99.3% 76.5%,99.0% 79.4%,99.2% 82.4%,99.9% 85.3%,99.7% 88.2%,99.0% 91.2%,99.8% 94.1%,99.3% 97.1%,100.0% 99.2%,97.1% 99.7%,94.1% 98.8%,91.2% 99.9%,88.2% 99.8%,85.3% 99.2%,82.4% 99.9%,79.4% 99.9%,76.5% 98.8%,73.5% 98.5%,70.6% 98.2%,67.6% 99.7%,64.7% 99.1%,61.8% 99.4%,58.8% 98.8%,55.9% 99.0%,52.9% 98.1%,50.0% 99.3%,47.1% 99.9%,44.1% 98.6%,41.2% 99.7%,38.2% 98.7%,35.3% 99.0%,32.4% 98.2%,29.4% 98.9%,26.5% 98.8%,23.5% 99.5%,20.6% 98.9%,17.6% 99.5%,14.7% 98.5%,11.8% 99.0%,8.8% 99.7%,5.9% 99.5%,2.9% 99.3%,0.0% 100.0%,0.0% 97.1%,0.0% 94.1%,0.0% 91.2%,0.0% 88.2%,0.0% 85.3%,0.0% 82.4%,0.0% 79.4%,0.0% 76.5%,0.0% 73.5%,0.0% 70.6%,0.0% 67.6%,0.0% 64.7%,0.0% 61.8%,0.0% 58.8%,0.0% 55.9%,0.0% 52.9%,0.0% 50.0%,0.0% 47.1%,0.0% 44.1%,0.0% 41.2%,0.0% 38.2%,0.0% 35.3%,0.0% 32.4%,0.0% 29.4%,0.0% 26.5%,0.0% 23.5%,0.0% 20.6%,0.0% 17.6%,0.0% 14.7%,0.0% 11.8%,0.0% 8.8%,0.0% 5.9%,0.0% 2.9%); }
 .leaf-plain { --lean: -1.9deg; --wait: .32s; z-index: 2; margin: -12px 0 0 -8px; }
 .leaf-plain .note-page { background: #dfeaf0; clip-path: polygon(0.0% 0.0%,3.3% 0.0%,6.7% 0.0%,10.0% 0.0%,13.3% 0.0%,16.7% 0.0%,20.0% 0.0%,23.3% 0.0%,26.7% 0.0%,30.0% 0.0%,33.3% 0.0%,36.7% 0.0%,40.0% 0.0%,43.3% 0.0%,46.7% 0.0%,50.0% 0.0%,53.3% 0.0%,56.7% 0.0%,60.0% 0.0%,63.3% 0.0%,66.7% 0.0%,70.0% 0.0%,73.3% 0.0%,76.7% 0.0%,80.0% 0.0%,83.3% 0.0%,86.7% 0.0%,90.0% 0.0%,93.3% 0.0%,96.7% 0.0%,99.2% 0.0%,99.8% 3.3%,99.2% 6.7%,99.3% 10.0%,99.9% 13.3%,99.3% 16.7%,99.9% 20.0%,99.9% 23.3%,99.3% 26.7%,99.7% 30.0%,99.0% 33.3%,99.5% 36.7%,99.6% 40.0%,99.1% 43.3%,100.0% 46.7%,99.2% 50.0%,99.9% 53.3%,99.8% 56.7%,99.0% 60.0%,99.3% 63.3%,99.8% 66.7%,99.9% 70.0%,98.9% 73.3%,99.3% 76.7%,99.1% 80.0%,99.8% 83.3%,99.3% 86.7%,99.6% 90.0%,99.7% 93.3%,99.6% 96.7%,100.0% 98.8%,96.7% 99.3%,93.3% 99.3%,90.0% 99.7%,86.7% 98.4%,83.3% 98.8%,80.0% 98.5%,76.7% 99.2%,73.3% 98.4%,70.0% 99.0%,66.7% 98.9%,63.3% 98.9%,60.0% 98.6%,56.7% 99.2%,53.3% 99.8%,50.0% 99.9%,46.7% 99.6%,43.3% 99.9%,40.0% 98.3%,36.7% 99.1%,33.3% 98.6%,30.0% 100.0%,26.7% 99.1%,23.3% 98.3%,20.0% 98.8%,16.7% 99.2%,13.3% 99.1%,10.0% 99.8%,6.7% 99.7%,3.3% 99.7%,0.0% 100.0%,0.0% 96.7%,0.0% 93.3%,0.0% 90.0%,0.0% 86.7%,0.0% 83.3%,0.0% 80.0%,0.0% 76.7%,0.0% 73.3%,0.0% 70.0%,0.0% 66.7%,0.0% 63.3%,0.0% 60.0%,0.0% 56.7%,0.0% 53.3%,0.0% 50.0%,0.0% 46.7%,0.0% 43.3%,0.0% 40.0%,0.0% 36.7%,0.0% 33.3%,0.0% 30.0%,0.0% 26.7%,0.0% 23.3%,0.0% 20.0%,0.0% 16.7%,0.0% 13.3%,0.0% 10.0%,0.0% 6.7%,0.0% 3.3%); }
-[data-theme='dark'] .leaf-grid .note-page { background-color: #dcdcc4 !important; } [data-theme='dark'] .leaf-plain .note-page { background: #c5d3dc; } [data-theme='dark'] .leaf-kraft .note-page { background: #c7a473; }
 .note-page li { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; text-align: center; font: 700 12.5px/1.15 var(--type); letter-spacing: -.02em; }
 .leaf-kraft ul { grid-template-columns: repeat(5, minmax(0, 1fr)); } .leaf-plain ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* Die-cut stickers, no two quite straight. */
@@ -323,7 +285,9 @@ html.seasons #main-content .web-steps button { display: grid; place-items: cente
 .web-steps button:hover { scale: 1.09; } .web-steps button:active { translate: 0 3px; }
 .web-steps button:focus-visible { outline: 3px solid #fff3d0; outline-offset: 3px; }
 html.seasons #main-content :is(.web-steps > span, .web-hint) { margin: 0; color: #fff2d8 !important; font-size: 29px; text-shadow: 0 1px 8px rgb(36 18 24 / .9); white-space: nowrap; }
-html.seasons #main-content .web-hint { grid-column: 1 / -1; margin-top: 7px; font-size: 21px; opacity: .85; }
+/* Once you have walked round it, you know. */
+html.seasons #main-content .has-walked .web-hint { opacity: 0; }
+html.seasons #main-content .web-hint { transition: opacity .5s ease; grid-column: 1 / -1; margin-top: 7px; font-size: 21px; opacity: .85; }
 .lantern-web:not(.is-ready) + .web-steps { display: none !important; }
 
 .notes-projects .lantern-note { --lean: 2deg; --wait: .5s; z-index: 80; justify-self: center; width: 100%; }
@@ -348,8 +312,6 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
 .is-tool .note-ties { flex-direction: column; gap: 6px; }
 
 /* ------------------------------------------------------------- other screens */
-@media (min-width: 1081px) and (max-height: 900px) {
-}
 @media (min-width: 1081px) and (max-height: 760px) {
   html.seasons #main-content .stop:not(.season-title) > .stop-view { padding-top: 80px; padding-bottom: 18px; }
   html.seasons #main-content .notes { zoom: .8; }
@@ -383,10 +345,11 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
   html.seasons #main-content .stop[data-stop='hero'] .stop-view { padding: 0 18px 26px; }
   .season-lockup { height: 44svh; }
   .season-name { font-size: 20.8vw; }
-  .season-role { max-width: 13em; font-size: 14.5px; }
+  .season-role { max-width: 21em; padding: 8px 22px; font-size: 15px; }
   /* On phones the tree stays clear and the buttons sit in the grass, within reach of a thumb. */
   [data-stop='hero'] .season-buttons { margin-top: auto; }
   .season-continue { display: none; }
+  .season-hi { margin: 0 0 -.1em .3em; font-size: 40px; }
   .season-tagline { max-width: 19em; font-size: 17px; }
   .season-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: min(100%, 340px); }
   .season-buttons a { justify-content: center; min-height: 50px; padding: 0 10px; font-size: 15px; gap: 8px; }
@@ -426,8 +389,9 @@ html.seasons #main-content .note-all { width: fit-content; margin: 34px 0 0 6px;
 }
 @media (prefers-reduced-motion: reduce) {
   html.seasons #main-content .stop-panel, html.seasons #main-content .stop.is-active > .stop-view > .stop-panel { transform: none; transition: opacity .3s ease; }
-  .season-title :is(a, button), .season-title iconify-icon { transition: none !important; }
-  #season-canvas { transition: none; }
+  .season-title :is(a, button), .season-title .icon { transition: none !important; }
+  .season-ready #season-canvas, .season-greeting .season-hi i, .season-continue .icon, .season-greeting [data-stop='hero'].is-active :is(.season-role, .season-buttons, .season-continue) { animation: none !important; }
+  .vine, .vine * { transition: none !important; }
   .is-active .stamp, .is-active .route-stops .hand { animation: none; }
   .scrap, .is-active .scrap { translate: none; transition: opacity .3s ease; }
 }

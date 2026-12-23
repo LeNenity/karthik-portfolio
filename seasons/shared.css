@@ -1,0 +1,41 @@
+/* Fonts and the bar along the top. Used by every page. */
+@font-face { font-family: Caprasimo; src: url('../assets/caprasimo.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Courier Prime'; src: url('../assets/courier-prime.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Courier Prime'; src: url('../assets/courier-prime-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Caveat; src: url('../assets/caveat.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+:root {
+  color-scheme: light;
+  --display: Caprasimo, 'Cooper Black', Georgia, serif;
+  --text: 'TikTok Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pen: Caveat, 'Segoe Print', cursive;
+  --type: 'Courier Prime', 'Courier New', monospace;
+  --settle: cubic-bezier(.19, 1.12, .3, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+/* Pages scroll as usual, without a visible bar. */
+html { scrollbar-width: none; -webkit-text-size-adjust: 100%; }
+html::-webkit-scrollbar { display: none; }
+.sr, .sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; z-index: 99; top: 12px; left: 12px; padding: 12px 18px; background: #fffdf6; color: #2f2a22; translate: 0 -90px; }
+.skip:focus { translate: none; }
+
+.bar { position: fixed; z-index: 50; top: 18px; left: 50%; display: flex; align-items: center; gap: 10px; width: max-content; translate: -50% 0; font: 400 16px/1.5 var(--text); transition: translate .45s ease, opacity .4s ease, visibility 0s; }
+.bar.is-away:not(:focus-within) { translate: -50% -100px; }
+.bar nav, .bar-menu { background: #fbf6e4; color: #2a2620; box-shadow: 0 6px 18px -6px rgb(20 14 6 / .45); }
+.bar nav { display: flex; gap: 2px; padding: 6px; border-radius: 28px; }
+.bar nav a { padding: 8px 16px; border-radius: 22px; color: inherit; font-weight: 550; text-decoration: none; transition: background-color .3s ease, color .3s ease; }
+.bar nav a:hover { background: rgb(80 55 20 / .09); }
+.bar nav a[aria-current] { background: var(--ink); color: #fff; }
+.bar .bar-menu { display: none; align-items: center; gap: 9px; height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 26px; font: 550 16px/1 var(--text); cursor: pointer; }
+.bar-contact { display: grid; place-items: center; height: 52px; padding: 0 22px; border-radius: 26px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: 0 6px 18px -6px rgb(20 14 6 / .45); transition: background-color .3s ease, scale .4s var(--settle); }
+.bar-contact:hover { scale: 1.04; }
+.bar :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+@media (max-width: 900px) {
+  .bar { left: 14px; right: 14px; width: auto; justify-content: space-between; translate: none; }
+  .bar.is-away:not(:focus-within) { translate: 0 -100px; }
+  .bar .bar-menu { display: flex; }
+  .bar nav { position: absolute; top: 62px; left: 0; display: grid; gap: 0; min-width: 230px; border-radius: 24px; visibility: hidden; opacity: 0; translate: 0 -10px; transition: translate .35s var(--settle), opacity .2s ease, visibility 0s .2s; }
+  .bar nav a { padding: 12px 18px; }
+  .bar.is-open nav { visibility: visible; opacity: 1; translate: none; transition: translate .45s var(--settle), opacity .2s ease, visibility 0s; }
+}
+@media (prefers-reduced-motion: reduce) { .bar, .bar * { transition-duration: .01s !important; } }

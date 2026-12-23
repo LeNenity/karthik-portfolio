@@ -23,10 +23,10 @@ export class SceneTitle {
             vec2 ndc = mix(uBox.xy, uBox.zw, position.xy);
             gl_Position = vec4(ndc * uDepth, projectionMatrix[2][2] * -uDepth + projectionMatrix[3][2], uDepth);
           }`,
-        fragmentShader: `uniform sampler2D uMap; uniform float uShow, uNight; uniform vec3 uHorizon; varying vec2 vUv;
+        fragmentShader: `uniform sampler2D uMap; uniform float uShow; uniform vec3 uHorizon; varying vec2 vUv;
           void main() {
             vec4 t = texture2D(uMap, vUv); if (t.a * uShow < .01) discard;
-            vec3 col = pow(min(t.rgb / max(t.a, .05), 1.), vec3(2.2)) * mix(vec3(1.), vec3(.74, .8, .98), uNight);
+            vec3 col = pow(min(t.rgb / max(t.a, .05), 1.), vec3(2.2));
             // A little of the low sun's colour in the foot of the letters.
             gl_FragColor = vec4(mix(col, col * uHorizon, smoothstep(.62, .15, vUv.y) * .3), t.a * uShow);
             #include <colorspace_fragment>
@@ -107,7 +107,7 @@ export class SceneTitle {
   }
 
   update(camera, canvas) {
-    const active = this.stop.classList.contains('is-active') && !this.tree.opening;
+    const active = this.stop.classList.contains('is-active') && !this.tree.opening && document.documentElement.classList.contains('season-greeting');
     const now = performance.now(), step = Math.min(.25, (now - (this.last ?? now)) / 1000), goal = active ? 1 : 0;
     this.last = now;
     this.shown = this.tree.still || this.shown === undefined ? goal : this.shown + (goal - this.shown) * (1 - Math.exp(-7 * step));

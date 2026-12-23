@@ -1,133 +1,84 @@
 <!DOCTYPE html>
-
-<html class="seasons" data-theme="light" lang="en">
+<html class="seasons" lang="en">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Karthik Portfolio · AI &amp; Data Engineering</title>
+<meta content="#8fbfe6" name="theme-color"/>
+<meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." name="description"/>
+<script src="seasons/leaves.js?v=1"></script>
 <script>
 (() => {
-  let saved;
-  try { saved=localStorage.getItem('karthik-beige-theme'); } catch {}
-  document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
-
-  // Cover the first paint when an internal link started a page sweep.
-  try {
-    const key = 'karthik:page-signal-v2';
-    const pending = JSON.parse(sessionStorage.getItem(key));
-    sessionStorage.removeItem(key);
-    if (pending?.url === location.href && Date.now() - pending.time < 10000 &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const root = document.documentElement;
-      root.classList.add('sweep-arriving');
-      setTimeout(() => root.classList.remove('sweep-arriving'), 2500);
-    }
-  } catch {}
-})();
-
-</script>
-<script>
-// Play the growing tree when someone arrives, not when they come back from another page here.
-(() => {
-  const root = document.documentElement, arrival = performance.getEntriesByType('navigation')[0]?.type;
-  const inside = document.referrer && new URL(document.referrer).origin === location.origin && arrival !== 'reload';
-  if (inside || arrival === 'back_forward' || (location.hash && location.hash !== '#home') ||
+  const root = document.documentElement, kind = performance.getEntriesByType('navigation')[0]?.type;
+  // Hold the words back until the scene behind them is drawn, so everything appears together.
+  root.classList.add('season-waiting');
+  setTimeout(() => { if (!root.classList.contains('season-ready')) root.classList.remove('season-waiting', 'season-opening'); }, 9000);
+  // The tree grows from a seed once per visit: not after a refresh, and not when coming back from another page.
+  let grown = true;
+  try { grown = sessionStorage.getItem('karthik:grown'); sessionStorage.setItem('karthik:grown', '1'); } catch {}
+  if (grown || root.classList.contains('is-covered') || kind === 'back_forward' || (location.hash && location.hash !== '#home') ||
       matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   root.classList.add('season-opening');
-  // Never leave the page waiting if the scene cannot start.
-  setTimeout(() => { if (!root.classList.contains('season-growing')) root.classList.remove('season-opening'); }, 9000);
 })();
 </script>
-<meta content="#f4f5f8" name="theme-color"/>
-<meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." name="description"/>
 <link href="assets/favicon.svg" rel="icon" type="image/svg+xml"/>
-<title>Karthik Portfolio · AI &amp; Data Engineering</title>
-<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=TikTok+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="shared-base.css?v=9" rel="stylesheet"/><link href="home.bundle.css?v=9" rel="stylesheet"/>
-
-
-<link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;display=swap" media="print" onload="this.media='all'" rel="stylesheet"/><noscript><link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&amp;display=swap" rel="stylesheet"/></noscript>
-<script defer="" src="adaptive-performance.js?v=9"></script><script defer="" src="motion.js?v=9"></script>
-<script defer="" src="home.bundle.js?v=17"></script>
-<link href="motion.css?v=9" rel="stylesheet"/>
-<link href="upgrade.css?v=9" rel="stylesheet"/>
-<script defer="" src="upgrade.js?v=9"></script>
-<link href="studio.css?v=9" rel="stylesheet"/><script defer="" src="studio.js?v=9"></script><link href="project-refinement.css?v=9" rel="stylesheet"/><script defer="" src="project-refinement.js?v=9"></script><meta content="Karthik Portfolio · AI &amp; Data Engineering" property="og:title"/><meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." property="og:description"/><meta content="website" property="og:type"/><meta content="https://karthik-portfolio-8hzt.onrender.com/" property="og:url"/><meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="Karthik — AI &amp; Data Engineering. A flowing abstract wave on a midnight blue background." property="og:image:alt"/><meta content="image/png" property="og:image:type"/><meta content="summary_large_image" name="twitter:card"/><meta content="Karthik Portfolio · AI &amp; Data Engineering" name="twitter:title"/><meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." name="twitter:description"/><meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" name="twitter:image"/><link href="adaptive-performance.css?v=9" rel="stylesheet"/>
-<link href="seasons/seasons.css?v=13" rel="stylesheet"/>
 <link as="font" crossorigin="" href="assets/caprasimo.woff2" rel="preload" type="font/woff2"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=TikTok+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="seasons/shared.css?v=1" rel="stylesheet"/>
+<link href="seasons/seasons.css?v=14" rel="stylesheet"/>
+<link as="image" href="assets/seasons/clouds.webp" rel="preload" type="image/webp"/>
 <link href="seasons/vendor/three.min.js" rel="modulepreload"/>
-<script src="seasons/home.js?v=13" type="module"></script></head>
+<link href="seasons/TreeScene.js" rel="modulepreload"/>
+<link href="seasons/Sky.js" rel="modulepreload"/>
+<link href="seasons/Landscape.js" rel="modulepreload"/>
+<link href="seasons/Life.js" rel="modulepreload"/>
+<link href="seasons/Plants.js" rel="modulepreload"/>
+<link href="seasons/Seedling.js" rel="modulepreload"/>
+<link href="seasons/SceneTitle.js" rel="modulepreload"/>
+<link href="seasons/LanternFestival.js" rel="modulepreload"/>
+<link href="seasons/Lantern.js" rel="modulepreload"/>
+<script src="seasons/home.js?v=14" type="module"></script>
+<meta content="Karthik Portfolio · AI &amp; Data Engineering" property="og:title"/>
+<meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." property="og:description"/>
+<meta content="website" property="og:type"/>
+<meta content="https://karthik-portfolio-8hzt.onrender.com/" property="og:url"/>
+<meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="Karthik — AI &amp; Data Engineering. A flowing abstract wave on a midnight blue background." property="og:image:alt"/>
+<meta content="image/png" property="og:image:type"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Karthik Portfolio · AI &amp; Data Engineering" name="twitter:title"/>
+<meta content="AI &amp; Data Engineering student at NYP with an electronics background. Explore seven case studies across machine learning, data engineering, cloud, IoT and NASA Space Apps." name="twitter:description"/>
+<meta content="https://karthik-portfolio-8hzt.onrender.com/assets/website-preview.png?v=2" name="twitter:image"/>
+</head>
 <body>
 <div aria-hidden="true" class="season-stage"><canvas id="season-canvas"></canvas></div>
 <button class="season-skip" type="button">Skip</button>
-<div class="min-h-screen relative" id="portfolio">
+<div id="portfolio">
 <a class="skip" href="#main-content" id="skip-navigation">Skip to content</a>
-<header class="floating-header">
-<button aria-controls="mobile-sidebar" aria-expanded="false" aria-label="Open menu" class="menu-toggle glass" id="menu-toggle" type="button">
-<span aria-hidden="true" class="menu-bars"><span></span><span></span><span></span></span>
-</button>
-<nav aria-label="Main navigation" class="dock glass">
-<a aria-current="page" aria-label="Home" class="nav-item" href="#home" id="nav-home"><iconify-icon aria-hidden="true" icon="lucide:house"></iconify-icon><span class="nav-label">Home</span></a>
-<a aria-controls="about-preview" aria-expanded="false" aria-label="About" class="nav-item" data-about-trigger="" href="#about" id="nav-about"><iconify-icon aria-hidden="true" icon="lucide:user-round"></iconify-icon><span class="nav-label">About</span></a>
-<a aria-label="Projects" class="nav-item" href="all-projects.html" id="nav-projects"><iconify-icon aria-hidden="true" icon="lucide:briefcase-business"></iconify-icon><span class="nav-label">Projects</span></a><a aria-label="Achievements and Certificates" class="nav-item" href="certificates.html" id="nav-awards"><iconify-icon aria-hidden="true" icon="lucide:award"></iconify-icon><span class="nav-label">Achievements</span></a>
-</nav>
-<button aria-label="Switch to light mode" class="theme-toggle glass" id="theme-toggle" type="button"><iconify-icon aria-hidden="true" icon="lucide:sun" id="theme-icon"></iconify-icon></button>
-<a class="contact-pill" href="#contact" id="header-contact"><span class="disc"><iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></span>Contact me</a>
-<div aria-label="Internship preview" class="nav-preview about-preview glass" hidden="" id="about-preview">
-<div class="about-preview-copy">
-<div class="about-preview-meta"><span>MY INTERNSHIP</span><span>APR to AUG 2024</span></div>
-<h2>IoT Intern<br/><em>at iWOW Connections.</em></h2>
-<p>Connected-device setup, utility-meter monitoring and on-site signal tests.</p>
-<a class="internship-cta about-preview-link" href="internship.html">View my internship <iconify-icon aria-hidden="true" icon="lucide:arrow-right"></iconify-icon></a>
-</div>
-<figure class="about-preview-photo">
-<img alt="Utility meter connected to an IoT modem during my internship testing" decoding="async" fetchpriority="low" height="720" loading="lazy" src="assets/internship-s47-preparation-display.webp" width="960"/>
-<figcaption>Connected devices from my time at iWOW.</figcaption>
-</figure>
-</div>
+<header class="bar">
+<button aria-controls="site-nav" aria-expanded="false" class="bar-menu" type="button"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-width="2.2" viewBox="0 0 24 24" width="20"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+<nav aria-label="Main" id="site-nav"><a href="#home">Home</a><a href="#about">About</a><a href="#projects">Projects</a><a href="internship.html">Internship</a><a href="certificates.html">Achievements</a></nav>
+<a class="bar-contact" href="#contact">Contact me</a>
 </header>
-<div class="sidebar-backdrop" hidden="" id="sidebar-backdrop"></div>
-<aside aria-label="Sidebar navigation" class="mobile-sidebar" hidden="" id="mobile-sidebar">
-<div class="sidebar-shell">
-<div class="sidebar-head">
-<div>
-<span class="sidebar-kicker">KARTHIK</span>
-<strong>Navigate the portfolio</strong>
-</div>
-<button aria-label="Close menu" class="sidebar-close" id="menu-close" type="button"><iconify-icon aria-hidden="true" icon="lucide:x"></iconify-icon></button>
-</div>
-<nav aria-label="Mobile navigation" class="sidebar-nav">
-<a class="sidebar-link" href="#home"><iconify-icon aria-hidden="true" icon="lucide:house"></iconify-icon><span>Home</span></a>
-<a class="sidebar-link" href="#about"><iconify-icon aria-hidden="true" icon="lucide:user-round"></iconify-icon><span>About</span></a>
-<a class="sidebar-link" href="internship.html"><iconify-icon aria-hidden="true" icon="lucide:briefcase-business"></iconify-icon><span>Internship</span></a>
-<a class="sidebar-link" href="certificates.html"><iconify-icon aria-hidden="true" icon="lucide:award"></iconify-icon><span>Achievements &amp; Certificates</span></a>
-<a class="sidebar-link" href="all-projects.html"><iconify-icon aria-hidden="true" icon="lucide:briefcase-business"></iconify-icon><span>Projects</span></a>
-<a class="sidebar-link" href="#contact"><iconify-icon aria-hidden="true" icon="lucide:mail"></iconify-icon><span>Contact</span></a>
-</nav>
-<div class="sidebar-actions">
-<button class="sidebar-theme" id="sidebar-theme-toggle" type="button"><iconify-icon aria-hidden="true" icon="lucide:sparkles"></iconify-icon><span>Switch theme</span></button>
-<a class="sidebar-cta" href="#contact">Contact me <iconify-icon aria-hidden="true" icon="lucide:arrow-up-right"></iconify-icon></a>
-</div>
-</div>
-</aside>
+<nav aria-label="Sections of this page" class="vine"><svg aria-hidden="true" class="vine-stem" preserveAspectRatio="none" viewBox="0 0 20 200"><path d="M10 0C2 22 18 38 10 60S2 98 10 120 18 160 10 200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg><a href="#home"><span>Home</span></a><a href="#about"><span>About me</span></a><a href="#skills"><span>Skills</span></a><a href="#projects"><span>Projects</span></a><a href="#contact"><span>Let’s connect</span></a><i aria-hidden="true" class="vine-mark"><svg data-for="summer" viewBox="0 0 24 24"><path d="M12 22C4 17 4 8 12 2c8 6 8 15 0 20z" fill="#4c9632"/><path d="M12 5v16M12 11l3.5-3M12 15l-3.5-3" fill="none" stroke="#dff0b8" stroke-linecap="round" stroke-width="1.3"/></svg><svg data-for="spring" viewBox="0 0 24 24"><g fill="#f28fae"><ellipse cx="12" cy="6" rx="3.9" ry="5" transform="rotate(0 12 12)"/><ellipse cx="12" cy="6" rx="3.9" ry="5" transform="rotate(72 12 12)"/><ellipse cx="12" cy="6" rx="3.9" ry="5" transform="rotate(144 12 12)"/><ellipse cx="12" cy="6" rx="3.9" ry="5" transform="rotate(216 12 12)"/><ellipse cx="12" cy="6" rx="3.9" ry="5" transform="rotate(288 12 12)"/></g><circle cx="12" cy="12" fill="#ffd35c" r="2.8"/></svg><svg data-for="autumn" viewBox="0 0 24 24"><path d="M12 1v3M12 20v3" stroke="#8a3a12" stroke-width="1.6"/><ellipse cx="12" cy="12" fill="#ff9d3c" rx="9" ry="7.5"/><path d="M4 9.500h16M3.200 12h17.600M4 14.500h16" stroke="#a8480f" stroke-opacity=".5"/><path d="M8 4.500h8M8 19.500h8" stroke="#5a2a10" stroke-linecap="round" stroke-width="2.4"/></svg><svg data-for="winter" viewBox="0 0 24 24"><path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500M3.500 10.500 7 9.200 6.300 5.700M17.700 18.300 17 14.800l3.500-1.300M20.500 10.500 17 9.200l.7-3.500M6.300 18.300 7 14.800l-3.500-1.300" fill="none" stroke="#2b6fae" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg></i></nav>
 <main id="main-content" tabindex="-1">
 <section aria-label="Home" class="view" id="home">
 <div class="stop season-title" data-stop="hero">
 <div class="stop-view">
-<h1 class="season-lockup"><span class="season-hi">Hi, I’m</span>
-<span class="season-name"><span class="sr-only">Alagu Karthik</span><span aria-hidden="true" class="season-hello-art"><span>Alagu</span> <span>Karthik</span></span></span><span class="sr-only">, </span>
-<span class="season-role">AI &amp; Data Engineering student at Nanyang Polytechnic <b aria-hidden="true">:3</b></span></h1>
+<h1 class="season-lockup"><span class="season-hi"><span class="sr-only">Hi, I’m</span><span aria-hidden="true"><i style="--i:0">H</i><i style="--i:1">i</i><i style="--i:2">,</i><i style="--i:3">&nbsp;</i><i style="--i:4">I</i><i style="--i:5">’</i><i style="--i:6">m</i></span></span>
+<span class="season-name"><span class="sr-only">Alagu Karthik</span><span aria-hidden="true" class="season-hello-art"><span>Alagu</span> <span>Karthik</span></span></span></h1>
+<p class="season-role">AI &amp; Data Engineering student at Nanyang Polytechnic <b aria-hidden="true">:3</b></p>
 <nav aria-label="Main pages" class="season-buttons">
-<a href="#about"><iconify-icon aria-hidden="true" icon="lucide:user-round"></iconify-icon>About me</a>
-<a href="#projects"><iconify-icon aria-hidden="true" icon="lucide:folder-open"></iconify-icon>Projects</a>
-<a href="certificates.html"><iconify-icon aria-hidden="true" icon="lucide:award"></iconify-icon>Achievements</a>
-<a href="internship.html"><iconify-icon aria-hidden="true" icon="lucide:briefcase-business"></iconify-icon>Internship</a>
+<a href="#about"><svg aria-hidden="true" class="icon" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="19"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>About me</a>
+<a href="#projects"><svg aria-hidden="true" class="icon" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="19"><path d="M20 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2"/><path d="M4 20 7 12h14l-3 8"/></svg>Projects</a>
+<a href="certificates.html"><svg aria-hidden="true" class="icon" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="19"><circle cx="12" cy="8" r="6"/><path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12"/></svg>Achievements</a>
+<a href="internship.html"><svg aria-hidden="true" class="icon" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="19"><path d="M12 12h.01"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M22 13a18.15 18.15 0 0 1-20 0"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>Internship</a>
 </nav>
-<div class="season-rounds">
-<a aria-label="LinkedIn profile" href="https://www.linkedin.com/in/alagu-karthik-palaniappan-1b786742b/" rel="noopener noreferrer" target="_blank" title="LinkedIn"><svg aria-hidden="true" class="season-glyph" height="20" viewBox="0 0 24 24" width="20"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="currentColor"/></svg></a>
-<a aria-label="GitHub profile" href="https://github.com/LeNenity" rel="noopener noreferrer" target="_blank" title="GitHub"><svg aria-hidden="true" class="season-glyph" height="22" viewBox="0 0 24 24" width="22"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="currentColor"/></svg></a>
-<a aria-label="Email me" href="mailto:alagu.karthik17@gmail.com" title="Email"><iconify-icon aria-hidden="true" icon="lucide:mail"></iconify-icon></a>
-<a aria-label="Résumé, PDF" href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank" title="Résumé"><iconify-icon aria-hidden="true" icon="lucide:file-text"></iconify-icon></a>
-</div>
-<a aria-label="Continue to About me" class="season-continue" href="#about"><iconify-icon aria-hidden="true" icon="lucide:chevron-down"></iconify-icon></a>
+<a aria-label="Continue to About me" class="season-continue" href="#about"><svg aria-hidden="true" class="icon" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M6 9l6 6 6-6"/></svg></a>
 </div>
 </div>
 </section>
@@ -209,7 +160,7 @@
 <ul class="note-ties"></ul>
 <a class="hand note-open" href="outpost-07.html">open project</a>
 </div>
-<a class="hand note-all" href="all-projects.html">see all my projects</a>
+<a class="hand note-all" href="all-projects.html">see all 7 projects</a>
 </div>
 <span class="sr-only lantern-status" role="status"></span>
 </div>
@@ -223,12 +174,12 @@
 <p class="season-tagline">Have an idea, a question, or an opportunity? I'd love to hear about it.</p>
 <div class="season-mail">
 <a href="mailto:alagu.karthik17@gmail.com" id="contact-email">alagu.karthik17@gmail.com</a>
-<button aria-label="Copy email address" id="copy-email" title="Copy email address" type="button"><iconify-icon aria-hidden="true" icon="lucide:copy"></iconify-icon></button>
+<button aria-label="Copy email address" id="copy-email" title="Copy email address" type="button"><svg aria-hidden="true" class="icon" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
 </div>
 <div class="season-rounds">
 <a aria-label="LinkedIn profile" href="https://www.linkedin.com/in/alagu-karthik-palaniappan-1b786742b/" rel="noopener noreferrer" target="_blank" title="LinkedIn"><svg aria-hidden="true" class="season-glyph" height="20" viewBox="0 0 24 24" width="20"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="currentColor"/></svg></a>
 <a aria-label="GitHub profile" href="https://github.com/LeNenity" rel="noopener noreferrer" target="_blank" title="GitHub"><svg aria-hidden="true" class="season-glyph" height="22" viewBox="0 0 24 24" width="22"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="currentColor"/></svg></a>
-<a aria-label="Résumé, PDF" href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank" title="Résumé"><iconify-icon aria-hidden="true" icon="lucide:file-text"></iconify-icon></a>
+<a aria-label="Résumé, PDF" href="assets/karthik-resume.pdf" rel="noopener noreferrer" target="_blank" title="Résumé"><svg aria-hidden="true" class="icon" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6 M8 13h8 M8 17h8"/></svg></a>
 </div>
 <p aria-live="polite" class="season-status" id="copy-status"></p>
 </div>

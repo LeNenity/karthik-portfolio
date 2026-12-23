@@ -2,8 +2,8 @@
 // to other projects. The lanterns themselves hang in the 3D scene (LanternFestival.js).
 import {PROJECTS as ALL, TOOL_ICONS} from './projects.js';
 
-// The ring stays readable up to about this many. Later entries live on the all-projects page.
-const PROJECTS = ALL.slice(0, 14);
+// Eight is as many as the tree can carry gracefully. The rest live on the all-projects page.
+const PROJECTS = ALL.filter(project => project.featured).slice(0, 8);
 const TAU = Math.PI * 2, STEP = TAU / PROJECTS.length;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t * t * (3 - 2 * t);
@@ -43,9 +43,10 @@ export class LanternWeb {
     this.status = panel.querySelector('.lantern-status');
     this.count = panel.querySelector('.web-steps span');
     this.turn = this.goal = this.speed = this.time = this.reveal = 0;
-    this.index = 0; this.tool = null; this.hover = -1; this.sparks = [];
+    this.index = 0; this.leaving = -1; this.tool = null; this.hover = -1; this.sparks = [];
     this.glow = glowSprite();
     this.leaves = ['#ffb03b', '#ff7f3a', '#f2593c', '#ffd15c'].map(leafSprite);
+    panel.querySelector('.note-all').textContent = `see all ${ALL.length} projects`;
     this.build();
     this.write();
     this.listen();
@@ -115,6 +116,7 @@ export class LanternWeb {
         this.hover = -1;
         web.setPointerCapture(event.pointerId);
         web.classList.add('is-dragging');
+        this.panel.classList.add('has-walked');   // the hint has done its job
       }
       const now = performance.now(), by = -(event.clientX - d.x) / this.pull;
       this.turn += by;
