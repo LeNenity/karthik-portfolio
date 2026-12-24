@@ -106,7 +106,8 @@ export function open() {
     }
     for (const item of $$('.wall li')) $('.photo', item)?.style.setProperty('--i', [...item.parentElement.children].indexOf(item) % 3);
 
-    // Numbers count up, keeping whatever is around them.
+    // Numbers count up, keeping whatever is around them. The finished number stays in place, unseen, and the count is
+    // painted over it, so nothing on the page can move while the digits change width.
     const counter = new IntersectionObserver(entries => {
       for (const {isIntersecting, target} of entries) {
         if (!isIntersecting) continue;
@@ -114,13 +115,13 @@ export function open() {
         const text = target.textContent, found = text.match(/\d[\d,]*\.?\d*/g);
         if (!found || /[→–≤]/.test(text)) continue;
         const end = Number(found[0].replace(/,/g, '')), places = (found[0].split('.')[1] || '').length, comma = found[0].includes(','), pad = /^0\d/.test(found[0]), start = performance.now();
-        target.style.minWidth = target.offsetWidth + 'px';
+        target.classList.add('is-counting');
         const run = now => {
           const t = Math.min(1, (now - start) / 1300), value = end * (1 - Math.pow(1 - t, 4));
           let shown = comma ? Math.round(value).toLocaleString('en') : value.toFixed(places);
           if (pad) shown = shown.padStart(2, '0');
-          target.textContent = t < 1 ? text.replace(found[0], shown) : text;
-          if (t < 1) requestAnimationFrame(run);
+          target.dataset.shown = text.replace(found[0], shown);
+          if (t < 1) requestAnimationFrame(run); else { target.classList.remove('is-counting'); delete target.dataset.shown; }
         };
         requestAnimationFrame(run);
       }
