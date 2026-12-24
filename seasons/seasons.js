@@ -107,10 +107,10 @@ export const CAMERA = {
 
 /** Instance budgets. Index matches siteTier.level in leaves.js: full, balanced, light, bare. */
 export const QUALITY = [
-  {leaves: 9500, grass: 26000, flowers: 700, plants: 1000, bushes: 3400, litter: 1500, particles: 1,   pixelRatio: 1.75, shadow: 2048, shadowEvery: 2},
-  {leaves: 6500, grass: 16000, flowers: 480, plants: 700,  bushes: 2400, litter: 900,  particles: .7,  pixelRatio: 1.5,  shadow: 1024, shadowEvery: 2},
-  {leaves: 4600, grass: 9500,  flowers: 300, plants: 460,  bushes: 1700, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 5},
-  {leaves: 3200, grass: 5200,  flowers: 160, plants: 280,  bushes: 1000, litter: 260,  particles: .25, pixelRatio: .75,  shadow: 512,  shadowEvery: 20}
+  {leaves: 15000, grass: 26000, flowers: 700, plants: 1000, bushes: 3400, litter: 1500, particles: 1,   pixelRatio: 1.75, shadow: 2048, shadowEvery: 2},
+  {leaves: 10000, grass: 16000, flowers: 480, plants: 700,  bushes: 2400, litter: 900,  particles: .7,  pixelRatio: 1.5,  shadow: 1024, shadowEvery: 2},
+  {leaves: 7000, grass: 9500,  flowers: 300, plants: 460,  bushes: 1700, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 5},
+  {leaves: 4600, grass: 5200,  flowers: 160, plants: 280,  bushes: 1000, litter: 260,  particles: .25, pixelRatio: .75,  shadow: 512,  shadowEvery: 20}
 ];
 
 /** First light, at the start of the opening scene. It gives way to the full summer day. */

@@ -93,10 +93,13 @@ const WIND = `
   }`;
 
 // uGrow runs from 0 (seed) to 1.2 (grown). Limbs lengthen from the root and thicken with age.
+// While the crown is full, its smaller limbs draw in, so none poke out through the leaves.
 const GROWTH = `
-  attribute vec4 aAxis; uniform float uGrow, uTreeScale;
+  attribute vec4 aAxis; attribute vec3 aLimb; uniform float uGrow, uTreeScale, uLeafyA, uLeafyB; ${SWEEP}
   vec3 grown(vec3 p) {
     float girth = smoothstep(0., .1, uGrow - aAxis.w) * (.2 + .8 * smoothstep(.1, 1., uGrow));
+    float leafy = mix(uLeafyA, uLeafyB, sweep(clamp((7.6 - aAxis.y) / 7.6, 0., 1.)));
+    girth *= 1. - leafy * smoothstep(1.7, 2., aAxis.y) * smoothstep(.15, .11, aLimb.y) * smoothstep(.75, 1.1, uGrow);
     return (aAxis.xyz + (p - aAxis.xyz) * girth) * uTreeScale;
   }`;
 
@@ -124,7 +127,7 @@ const LEAF_VERTEX = `
     float size = aRandom.w * grown * mix(uScaleA, uScaleB, m) * swap;
     float open = clamp((uGrow - aBorn) / .13, 0., 1.);
     // The lowest leaves draw back while lanterns hang among them.
-    size *= 1. - clamp(uRing * 2., 0., 1.) * step(1.4, aAt.y) * smoothstep(3.05, 2.6, aAt.y);
+    size *= 1. - clamp(uRing * 2., 0., 1.) * step(1.4, aAt.y) * smoothstep(3.05, 2.6, aAt.y) * smoothstep(1., 1.7, length(aAt.xz));
     // Leaves overshoot a touch as they burst open.
     size *= pow(uTreeScale, .72) * open * (1. + sin(open * 3.1416) * .35);
     vec3 sway = wind(aAt, aClump.x) * .085 * (.4 + length(aAt.xz) * .2);
@@ -231,10 +234,10 @@ export class TreeScene {
 
   buildTree(random) {
     this.nodes = growTree(random, hill);
-    this.barkUniforms = this.uniforms({uBark: {value: this.keep(barkTexture(this.art.bark))}, uSnowA: {value: 0}, uSnowB: {value: 0}, uMossA: {value: 0}, uMossB: {value: 0}});
+    this.barkUniforms = this.uniforms({uBark: {value: this.keep(barkTexture(this.art.bark))}, uSnowA: {value: 0}, uSnowB: {value: 0}, uMossA: {value: 0}, uMossB: {value: 0}, uLeafyA: {value: 0}, uLeafyB: {value: 0}});
     const material = this.surface({}, this.barkUniforms, {
       head: `${GROWTH}
- attribute vec3 aLimb, aAlong; varying vec3 vLimb, vAt, vUp, vAround, vAlongside;\n`,
+ attribute vec3 aAlong; varying vec3 vLimb, vAt, vUp, vAround, vAlongside;\n`,
       body: `vec3 transformed = grown(position);
         vLimb = aLimb; vAt = position; vUp = objectNormal;
         vAround = normalMatrix * cross(aAlong, objectNormal); vAlongside = normalMatrix * aAlong;`
@@ -244,9 +247,9 @@ export class TreeScene {
         float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
           return mix(mix(bh(i), bh(i + vec2(1., 0.)), f.x), mix(bh(i + vec2(0., 1.)), bh(i + 1.), f.x), f.y); }\n`,
       body: `
-        vec2 at = vLimb.xz; float high = texture2D(uBark, at).r, broad = bn(vAt.xy * 2.1 + vAt.z * 1.7) * .6 + bn(vAt.zy * 5.3 + 4.) * .4;
+        vec2 at = vLimb.xz * vec2(1., .5); float high = texture2D(uBark, at).r, broad = bn(vAt.xy * 2.1 + vAt.z * 1.7) * .6 + bn(vAt.zy * 5.3 + 4.) * .4;
         float thick = smoothstep(.012, .06, vLimb.y);
-        vec3 bark = mix(vec3(.034, .019, .013), vec3(.43, .285, .185), smoothstep(.12, .92, high));
+        vec3 bark = mix(vec3(.05, .029, .019), vec3(.45, .3, .195), smoothstep(.12, .92, high));
         bark *= mix(vec3(.8, .84, .95), vec3(1.16, 1.03, .88), broad);
         bark = mix(vec3(.14, .09, .06), bark, thick);
         // Darker down in the roots, where the ground shades it.
@@ -259,7 +262,7 @@ export class TreeScene {
         float lies = smoothstep(.2, .55, vUp.y + (high - .5) * .5) * snow;
         diffuseColor.rgb = mix(mix(bark, bark * 1.2 + vec3(.04, .05, .065), snow * .6), vec3(.86, .92, .98), lies);`,
       bump: `
-        float lean = 3.4 * thick * (1. - lies * .85) * (1. - moss * .5) / (1. + vViewPosition.z * .045);
+        float lean = 2.5 * thick * (1. - lies * .85) * (1. - moss * .5) / (1. + vViewPosition.z * .045);
         normal = normalize(normal - normalize(vAround) * (texture2D(uBark, at + vec2(.0035, 0.)).r - high) * lean - normalize(vAlongside) * (texture2D(uBark, at + vec2(0., .0027)).r - high) * lean + (tuft - .5) * moss * .25);`
     });
     const mesh = new Mesh(this.keep(limbGeometry(this.nodes)), material);
@@ -330,33 +333,39 @@ export class TreeScene {
           #else
           if (a < .5) discard;
           #endif
-          // Every leaf in the spray leans its own way and has its own colour.
-          float id = t.g, one = fract(id * 7.13 + vRandom.y * 3.7), two = fract(id * 13.7 + vRandom.z * 5.1);
-          vec3 n = normalize(normalize(vOut) + (vec3(one, two, fract(one * 9.1 + two)) - .5) * .95);
-          float key = dot(n, uKeyDirection), open = vOpen.x, deep = smoothstep(.15, .85, vClump.y);
-          float direct = clamp(key * .66 + .34, 0., 1.) * open * mix(.35, 1., deep);
+          // Every leaf in the spray leans a little its own way.
+          float one = fract(t.g * 7.13 + vRandom.y * 3.7), two = fract(t.g * 13.7 + vRandom.z * 5.1);
+          vec3 n = normalize(normalize(vOut) + (vec3(one, two, fract(one * 9.1 + two)) - .5) * .4);
+          float key = dot(n, uKeyDirection);
+          float open = mix(.25, 1., smoothstep(.3, .95, vClump.y)) * mix(.42, 1., smoothstep(-.6, .5, n.y));
+          // A passing gust turns the leaves over and shows their pale side.
+          float light = clamp(key * .62 + .5 + (vGust - .7) * .13 * (.4 + vRandom.y), 0., 1.) * open;
+          float detail = clamp(t.r * 1.12 + .12, 0., 1.);
           float variety = mix(uVarietyA, uVarietyB, vSeason);
-          // Hue comes from the leaf and its branch; brightness only from the light.
-          float hue = clamp(.5 + (vClump.x - .5) * (.35 + variety * 1.5) + (one - .5) * (.42 + variety * .55) + (deep - .6) * .3 + (vGust - .7) * .1, 0., 1.);
-          vec3 leaf = mix(shade(uColorsA[0], uColorsA[1], uColorsA[2], hue), shade(uColorsB[0], uColorsB[1], uColorsB[2], hue), vHue);
-          float detail = t.r * 1.5, soft = step(.5, vLeafUv.x); leaf *= mix(mix(vec3(.45), vec3(1., .83, .88), soft), vec3(1.), smoothstep(.15, .95, detail)) * mix(.72 + detail * .34, .98, soft * .8);
+          float tone = clamp(light + (vClump.x - .5) * variety + (detail - .74) * .7 + (vRandom.y - .5) * .2, 0., 1.);
+          vec3 dark = mix(uColorsA[0], uColorsB[0], vHue);
+          vec3 body = mix(uColorsA[1], uColorsB[1], vHue);
+          vec3 lit = mix(uColorsA[2], uColorsB[2], vHue);
+          vec3 col = mix(dark * .5, dark, smoothstep(0., .24, tone));
+          col = mix(col, body, smoothstep(.2, .52, tone + (vClump.x - .5) * .16));
+          col = mix(col, lit, smoothstep(.5, .92, tone + (vRandom.y - .5) * .15));
+          // Some clusters carry flowers or berries; which of the two colours depends on the bush.
           float bloom = step(fract(vRandom.y * 7.31 + vRandom.z), mix(uBloomingA, uBloomingB, vSeason));
           vec3 petal = vClump.x < .5 ? mix(uBloomA[0], uBloomB[0], vSeason) : mix(uBloomA[1], uBloomB[1], vSeason);
-          leaf = mix(leaf, petal * detail * .8, bloom * step(.5, one));
+          col = mix(col, petal * mix(.6, 1.05, tone), bloom * smoothstep(.42, .6, detail));
           vec3 toEye = normalize(cameraPosition - vWorld);
-          vec3 lamp = uAmbient * mix(.2, .92, vOpen.z) * mix(.75, 1.05, n.y * .5 + .5) + uBounce * max(-n.y, 0.) * .42 + uKeyColor * direct * 1.75;
-          vec3 col = leaf * lamp; 
-          // Light coming through thin leaves: from the key light behind them, and round the rim from the sun.
-          float behind = clamp(-key * .8 + .25, 0., 1.) * open * (.45 + .55 * pow(max(dot(-toEye, uKeyDirection), 0.), 2.));
-          float rim = pow(max(dot(-toEye, uSunDirection), 0.), 3.) * vOpen.y;
-          vec3 glow = leaf * leaf * vec3(1.5, 1.35, .7) + leaf * .25;
-          col += glow * uKeyColor * (behind * .75 + rim * .85) * detail;
+          // Sun coming through thin leaves at the rim.
+          float through = pow(max(dot(-toEye, uSunDirection), 0.), 4.) * smoothstep(.36, .95, vClump.y);
+          float skin = pow(max(dot(-toEye, uSunDirection), 0.), 1.6) * smoothstep(.55, 1., vClump.y) * detail;
+          vec3 lamp = uAmbient * mix(.7, 1., n.y * .5 + .5) + uBounce * max(-n.y, 0.) * .5 + uKeyColor * light;
+          col *= lamp;
           // Lantern light from underneath: a pool around the nearest one, a wash from the ring.
           vec3 toLamp = uLamp.xyz - vWorld;
           float pool = uLamp.w * 1.35 / (.7 + dot(toLamp, toLamp) * .95);
           float wash = uRing * smoothstep(3.9, 2.2, vWorld.y) * smoothstep(7.5, 4.5, length(vWorld.xz)) * .2;
-          col += leaf * vec3(1., .58, .26) * (pool + wash) * 1.3;
+          col += mix(body, lit, .4) * vec3(1., .58, .26) * (pool + wash) * mix(.5, 1.1, detail);
           col = col / (1. + max(max(col.r, max(col.g, col.b)) - .72, 0.) * .85);
+          col += lit * uKeyColor * (through * .46 + skin * .13);
           col = mix(uHorizon, col, exp(-uFog * uFog * vDistance * vDistance));
           gl_FragColor = vec4(col, a);
           #include <colorspace_fragment>
@@ -527,7 +536,7 @@ export class TreeScene {
   buildCanopy(random) {
     this.foliageMap = this.keep(sprayTexture(this.art.sprays, this.light || this.level > 1 ? 256 : 512));
     this.leafUniforms = this.foliageUniforms();
-    this.leaves = this.foliageMesh(this.foliageGeometry(leafSprays(this.nodes, this.light ? 6000 : QUALITY[0].leaves, random)), this.leafUniforms);
+    this.leaves = this.foliageMesh(this.foliageGeometry(leafSprays(this.nodes, this.light ? 9000 : QUALITY[0].leaves, random)), this.leafUniforms);
   }
 
   buildGround(random) {
@@ -897,6 +906,7 @@ export class TreeScene {
     g.uSnowB.value = this.barkUniforms.uSnowB.value = b.snow;
 
     this.barkUniforms.uMossA.value = a.moss || 0; this.barkUniforms.uMossB.value = b.moss || 0;
+    this.barkUniforms.uLeafyA.value = +(a.density > .5); this.barkUniforms.uLeafyB.value = +(b.density > .5);
 
     const f = this.flowers.material.uniforms;
     f.uA.value = a.flowers; f.uB.value = b.flowers;
