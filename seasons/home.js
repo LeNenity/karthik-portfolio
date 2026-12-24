@@ -136,7 +136,7 @@ export function open() {
 
   startBar({drowsy: true});
   const arrived = Promise.all([opened, storm.clear]);
-  arrived.then(() => root.classList.add('season-greeting'));
+  arrived.then(() => { root.classList.add('season-greeting'); if (scene?.still) for (const wait of [30, 400]) setTimeout(() => { if (!away) paint(); }, wait); });
   for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, arrived);
 
   // The chosen lantern flares before the leaves come.
