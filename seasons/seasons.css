@@ -46,7 +46,7 @@ html.seasons #main-content .stop.season-title { min-height: 150svh; }
 html.seasons #main-content .stop.season-farewell { min-height: 118svh; }
 html.seasons #main-content .stop-view {
   position: sticky !important; top: 0; min-height: 100svh; display: flex; align-items: center;
-  padding: 104px clamp(28px, 6vw, 104px) 36px; box-sizing: border-box; transform: none; opacity: 1;
+  padding: 140px clamp(28px, 6vw, 104px) 36px; box-sizing: border-box; transform: none; opacity: 1;
 }
 html.seasons #main-content [data-side='right'] > .stop-view { justify-content: flex-end; }
 html.seasons #main-content .stop-panel {
@@ -353,7 +353,7 @@ html.seasons #main-content .note-all:is(:hover, :focus-visible) { rotate: 0deg; 
   
   
   html.seasons #main-content .stop { min-height: 165svh; }
-  html.seasons #main-content .stop-view { padding: 104px 14px 22px; align-items: flex-end; }
+  html.seasons #main-content .stop-view { padding: 150px 14px 22px; align-items: flex-end; }
   html.seasons #main-content .stop-panel.stop-panel {
     width: 100%;
   }

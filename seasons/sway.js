@@ -15,10 +15,12 @@ export const wind = (time, x = 0) => {
  *   period  seconds for one swing        drag    how soon it settles
  *   wind    how much the wind moves it   follow  other elements that lean with it: [element, share, resting angle]
  */
-export function hang(el, {period = 1.9, drag = 1.1, breeze = 1, follow = [], rest = 0, hold = el} = {}) {
+export function hang(el, {period = 1.9, drag = 1.1, breeze = 1, follow = [], rest = 0, hold = el, touch = 1} = {}) {
   const item = {el, a: 0, v: 0, pull: (Math.PI * 2 / period) ** 2, drag, breeze, follow: follow.map(([node, share, base]) => ({node, share, base, a: 0})), rest, x: 0, seen: false, shown: null};
-  hold.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') push(item, clamp(event.movementX, -30, 30) * 3.4); }, {passive: true});
+  hold.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') push(item, clamp(event.movementX, -30, 30) * 3.4 * touch); }, {passive: true});
   new IntersectionObserver(([entry]) => { item.seen = entry.isIntersecting; item.x = entry.boundingClientRect.left; wake(); }).observe(hold);
+  // Things on pages that have gone are let go of. The homepage is only put aside.
+  for (const i of items) if (!i.el.isConnected && !i.el.closest('[data-kept]')) items.delete(i);
   items.add(item);
   return {push: by => push(item, by)};
 }

@@ -111,25 +111,25 @@ function voice() {
       const {t, dt} = s, trees = layout(s), {gy} = trees[0], u = clamp(s.bw / 470, .62, 1.05), mid = s.x + s.bw * .5, sign = s.y + s.bh * .1;
       hills(c, s, gy + 6, 9, '#b0566a', 1, 2);
       // The voice comes in from the left, along the top, and splits to feed both trees.
-      const end = mix(0, mid, s.in(.1, 1.1)), near = x => Math.exp(-(((x - s.mx) / 130) ** 2)) * (s.over ? 1 : 0);
+      const end = mix(0, mid, s.in(1.5, 2.7)), near = x => Math.exp(-(((x - s.mx) / 130) ** 2)) * (s.over ? 1 : 0);
       for (let k = 0; k < 4; k++) { c.globalAlpha = [.95, .5, .3, .18][k]; c.strokeStyle = k ? '#ffe4dc' : '#fffaf0'; c.lineWidth = k ? 1.6 : 3.2; c.beginPath(); for (let x = 0; x <= end; x += 4) { const env = (.25 + .75 * Math.abs(Math.sin(x * .0062 + t * .55 + k))) * Math.min(1, (mid - x) / 120) * (1 + near(x)); c.lineTo(x, sign + Math.sin(x * (.055 + k * .012) - t * (5 + k)) * env * (30 - k * 5) * u * Math.sin(x * .019 + t + k * 2)); } c.stroke(); }
       c.globalAlpha = 1;
-      const split = s.in(.9, 1.5), knot = s.pop(.95, 1.5);
-      for (const tree of trees) { const top = tree.y - tree.R * 1.12; c.strokeStyle = '#ffe8d6'; c.lineWidth = 3.5; c.setLineDash([400]); c.lineDashOffset = 400 * (1 - split); c.beginPath(); c.moveTo(mid, sign); c.bezierCurveTo(mix(mid, tree.x, .7), sign, tree.x, mix(sign, top, .35), tree.x, top); c.stroke(); c.setLineDash([]); }
+      const split = s.in(2.6, 3.2), knot = s.pop(2.45, 3);
+      for (const tree of trees) { const top = tree.y - tree.R * 1.12; c.strokeStyle = '#ffe8d6'; c.lineWidth = 3.5; if (split <= 0) continue; c.setLineDash([900]); c.lineDashOffset = 900 - 420 * split; c.beginPath(); c.moveTo(mid, sign); c.bezierCurveTo(mix(mid, tree.x, .7), sign, tree.x, mix(sign, top, .35), tree.x, top); c.stroke(); c.setLineDash([]); }
       dot(c, mid, sign, 13 * u * knot * (1 + Math.sin(t * 6) * .05), '#fffaf0');
       trees.forEach((tree, k) => {
-        const {m, x, y, R} = tree, grow = s.in(.3 + k * .15, 1.2 + k * .15);
+        const {m, x, y, R} = tree, grow = s.in(k * .12, .8 + k * .12), reach = s.in(.75 + k * .12, 1.45 + k * .12);
         // A trunk under a crown of dots.
-        c.strokeStyle = '#6d2440'; c.lineCap = 'round'; c.lineWidth = R * .17; c.beginPath(); c.moveTo(x, gy + 8); c.lineTo(x, mix(gy, y, grow)); c.stroke(); c.lineWidth = R * .07; for (const [a, b] of [[-.62, -.12], [.6, -.2], [-.36, -.62], [.34, -.66]]) { c.beginPath(); c.moveTo(x, y + R * .45); c.quadraticCurveTo(x + a * R * .3, y + R * .1, mix(x, x + a * R, grow), mix(y + R * .45, y + b * R, grow)); c.stroke(); }
+        c.strokeStyle = '#6d2440'; c.lineCap = 'round'; c.lineWidth = R * .17; c.beginPath(); c.moveTo(x, gy + 8); if (grow > 0) { c.lineTo(x, mix(gy, y, grow)); c.stroke(); } c.lineWidth = R * .07; if (reach > 0) for (const [a, b] of [[-.62, -.12], [.6, -.2], [-.36, -.62], [.34, -.66]]) { c.beginPath(); const fx = x, fy = y + R * .45, hx = x + a * R * .3, hy = y + R * .1, tx = x + a * R, ty = y + b * R, q = reach; c.moveTo(fx, fy); c.quadraticCurveTo(mix(fx, hx, q), mix(fy, hy, q), mix(mix(fx, hx, q), mix(hx, tx, q), q), mix(mix(fy, hy, q), mix(hy, ty, q), q)); c.stroke(); }
         glow(c, x, y, R * 1.5, 'rgba(255,214,196,.35)', grow);
         m.dots.forEach((d, i) => {
-          const born = s.pop(1.1 + i * .045 + k * .1, 1.6 + i * .045 + k * .1); if (born <= 0) return;
+          const born = s.pop(1.3 + i * .032 + k * .12, 1.85 + i * .032 + k * .12); if (born <= 0) return;
           const [dx, dy, r] = at(tree, i), on = chosen && chosen.k === k && chosen.i === i, hover = s.over && Math.hypot(dx - s.mx, dy - s.my) < 17, wrong = d.kind === 1 || d.kind === 2;
           d.big += ((on ? .75 : hover ? .4 : 0) - d.big) * Math.min(1, dt * 12);
           const rr = r * born * (1 + d.big + Math.sin(t * 1.4 + i) * .03), px = dx + Math.sin(t * .8 + i) * 1.3;
           if (wrong) { c.strokeStyle = '#ffd34f'; c.lineWidth = r * .46; c.beginPath(); c.arc(px, dy, rr * .82, 0, TAU); c.stroke(); } else dot(c, px, dy, rr, i % 3 ? '#c8ee9f' : '#aee07f');
         });
-        c.globalAlpha = s.in(1.2, 1.8); c.textAlign = 'center'; c.fillStyle = '#fffaf0'; c.font = `400 ${Math.round(23 * u)}px Caprasimo, serif`; c.fillText(`${m.right} of 39`, x, gy + 48); c.font = '600 16px "TikTok Sans", sans-serif'; c.fillText(m.name, x, gy + 71); c.globalAlpha = 1;
+        c.globalAlpha = s.in(2.6, 3.2); c.textAlign = 'center'; c.fillStyle = '#fffaf0'; c.font = `400 ${Math.round(23 * u)}px Caprasimo, serif`; c.fillText(`${m.right} of 39`, x, gy + 48); c.font = '600 16px "TikTok Sans", sans-serif'; c.fillText(m.name, x, gy + 71); c.globalAlpha = 1;
       });
       if (chosen) { shown = Math.min(1, shown + dt * 2.6); const tree = trees[chosen.k], [x, y] = at(tree, chosen.i), kind = tree.m.dots[chosen.i].kind; tag(c, s, x, y - tree.R * .3 - 8, SAY[kind], {color: kind === 1 || kind === 2 ? '#a3530a' : '#3f6f22', k: spring(shown), size: 15}); s.say(`${tree.m.name}, recording ${chosen.i + 1}: ${SAY[kind]}`); }
     }
@@ -501,7 +501,7 @@ const SCENES = {'outpost-07': outpost, 'machine-learning': voice, 'road-safety':
  *   keys, slider   the same things for keyboards and screen readers
  * In draw, s.in(a, b) and s.pop(a, b) run from 0 to 1 between those seconds after the page came into view.
  */
-export function playScene(still, clear = Promise.resolve()) {
+export function playScene(still, clear = Promise.resolve(), signal) {
   const make = SCENES[document.body.dataset.page], title = document.querySelector('.title'), show = document.querySelector('.show'), canvas = document.querySelector('.stage'), site = window.siteTier, storm = window.leafStorm;
   if (!make || !canvas) return;
   const scene = make(), c = canvas.getContext('2d'), said = document.createElement('p');
@@ -549,7 +549,7 @@ export function playScene(still, clear = Promise.resolve()) {
     if (s.age > 1.6 && !held) { idle += s.dt; if (idle > (used ? 5 : .5)) scene.wander?.(s.dt); if ((demoAt -= s.dt) < 0) { demoAt = scene.every || 6; scene.demo?.(s); } }
     paint(); wake();
   };
-  const wake = () => { if (!frame && seen && !document.hidden && !storm.leaving && !s.still) { if (performance.now() - last > 200) last = performance.now(); frame = requestAnimationFrame(tick); } };
+  const wake = () => { if (!frame && seen && !signal?.aborted && !document.hidden && !storm.leaving && !s.still) { if (performance.now() - last > 200) last = performance.now(); frame = requestAnimationFrame(tick); } };
   // Without motion the picture only changes when someone uses it.
   const kick = () => { if (s.still) for (let i = 0; i < 40; i++) { s.dt = .05; s.t += .05; paint(); } };
   const move = e => { const a = title.getBoundingClientRect(), x = e.clientX - a.left; s.dx = x - s.mx; if (Math.abs(s.dx) > 300) s.dx = 0; s.mx = x; s.my = e.clientY - a.top; s.over = true; };
@@ -568,9 +568,9 @@ export function playScene(still, clear = Promise.resolve()) {
     { const p = (scene.hot?.(s) || []).filter(hit).sort((a, b) => Math.hypot(s.mx - a.x, s.my - a.y) - Math.hypot(s.mx - b.x, s.my - b.y))[0]; if (p) { touched(); p.press(); } }
     if (e.pointerType === 'touch') { s.over = false; } kick();
   });
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(title); for (const type of ['visibilitychange', 'leaf-part']) document.addEventListener(type, wake); still.addEventListener('change', () => { s.still = still.matches; s.age = 99; wake(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(title); for (const type of ['visibilitychange', 'leaf-part']) document.addEventListener(type, wake, {signal}); still.addEventListener('change', () => { s.still = still.matches; s.age = 99; wake(); }, {signal});
   if (s.still) s.age = 99;
-  document.addEventListener('tier-change', size);
+  document.addEventListener('tier-change', size, {signal});
   clear.then(() => { started = performance.now(); });
   new ResizeObserver(size).observe(title); document.fonts.ready.then(paint); wake();
 }

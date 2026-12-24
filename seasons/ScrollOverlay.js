@@ -16,6 +16,7 @@ export class ScrollOverlay {
     });
     this.links = [...document.querySelectorAll('.bar a[href^="#"], .vine a')];
     this.vine = document.querySelector('.vine');
+    this.away = false;
     this.abort = new AbortController();
     const {signal} = this.abort;
     addEventListener('scroll', () => this.read(), {passive: true, signal});
@@ -26,13 +27,14 @@ export class ScrollOverlay {
     for (const type of ['wheel', 'touchstart', 'keydown']) addEventListener(type, event => { if (type !== 'keydown' || /^(Arrow|Page|Home|End| )/.test(event.key)) this.land(); }, {passive: true, signal});
 
     document.addEventListener('click', event => {
+      if (this.away) return;
       const link = event.target.closest('a[href^="#"]'), id = link && SECTIONS[link.hash.slice(1)];
       if (!id || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      if (location.hash !== link.hash) history.pushState(history.state, '', link.hash);
       this.glide(id);
     }, {signal});
-    addEventListener('popstate', () => this.glide(SECTIONS[location.hash.slice(1)] || 'hero'), {signal});
+    addEventListener('popstate', () => { if (this.away || !/(^|\/)(index\.html)?$/.test(location.pathname)) return; this.glide(SECTIONS[location.hash.slice(1)] || 'hero'); }, {signal});
     this.measure();
 
     // The page is still growing when the browser follows a #link, so land on it once more when it has settled.
@@ -73,6 +75,10 @@ export class ScrollOverlay {
     this.frame = requestAnimationFrame(step);
   }
 
+  /** While another page is showing, and back again. */
+  leave() { this.land(); this.away = true; }
+  comeBack(hash, y) { this.away = false; this.current = null; this.measure(); if (y === null) this.jump(SECTIONS[hash.slice(1)] || 'hero'); else { scrollTo({top: y, behavior: 'instant'}); this.read(); } }
+
   land() {
     if (!this.gliding) return;
     cancelAnimationFrame(this.frame);
@@ -82,6 +88,7 @@ export class ScrollOverlay {
   }
 
   measure() {
+    if (this.away) return;
     const vh = innerHeight;
     for (const stop of this.stops) {
       const height = stop.view.offsetHeight;
@@ -104,7 +111,7 @@ export class ScrollOverlay {
   }
 
   read() {
-    if (this.gliding) return;
+    if (this.gliding || this.away) return;
     const y = clamp(scrollY, 0, this.limit), vh = innerHeight, last = this.stops.length - 1;
     this.root.classList.toggle('has-scrolled', y > 12);
     let position = last;

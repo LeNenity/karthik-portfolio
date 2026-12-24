@@ -1223,7 +1223,7 @@ export class TreeScene {
   render() {
     const wind = this.still ? 0 : MOTION.windStrength, delta = this.delta || 0; this.delta = 0;
     this.landscape.update(this.time, wind, delta);
-    this.snowmen.update(this.winter, this.time, delta, wind);
+    this.snowmen.update(this.winter, this.time, delta, wind, this.still);
     this.camera.updateMatrixWorld();
     this.title?.update(this.camera, this.canvas);
     if (this.frameCount++ % QUALITY[this.level].shadowEvery === 0 || this.still) this.renderer.shadowMap.needsUpdate = true;
