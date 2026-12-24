@@ -43,7 +43,7 @@ const bloom = (c, x, y, color, z = 1) => { line(c, '#5b8f3e', 1.8 * z, x, y, x, 
 // Flats, the way they look from a roof in Singapore.
 const flats = (c, base, wide, seed, tall = 1) => { const r = seeded(seed), BAND = ['#e2694a', '#3f8fb0', '#e0a53a', '#6aa35c', '#c96a92']; for (let x = -30, n = 0; x < wide; n++) { const w = 130 + r() * 90, h = (120 + r() * 130) * tall, y = base - h; box(c, x, y, w, h, 2, n % 2 ? '#f1ead9' : '#e6e2d8'); c.fillStyle = BAND[n % 5]; c.fillRect(x, y, 17, h); c.fillRect(x, y, w, 7); for (let j = 0; j < h / 23 - 1; j++) { c.fillStyle = 'rgba(70,92,118,.5)'; c.fillRect(x + 25, y + 18 + j * 23, w - 33, 10); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x + 25, y + 28 + j * 23, w - 33, 3); for (let i = 0; i < (w - 40) / 20; i++) if (r() > .82) { c.fillStyle = '#ffe3a0'; c.fillRect(x + 29 + i * 20, y + 19 + j * 23, 9, 8); } } x += w + 12 + r() * 46; } };
 function outpost() {
-  const r = seeded(7), stars = Array.from({length: 130}, () => [r(), r() * .8, r() * 1.4 + .4, r() * 9]), wind = Array.from({length: 190}, () => [r(), r(), r()]);
+  const r = seeded(7), stars = Array.from({length: 130}, () => [r(), r() * .8, r() * 1.4 + .4, r() * 9]), blink = stars.slice(0, 26), wind = Array.from({length: 190}, () => [r(), r(), r()]);
   const CLASSES = [['C', 16, .4], ['M', 12, .7], ['X', 8, 1]];
   let next = 1, rest = 11, storm = null, shield = 0, held = 0, dark = 0, saved = 0, bases = {};
   const flare = () => { if (!storm) { storm = {kind: CLASSES[next], count: CLASSES[next][1], hit: 0}; next = (next + 1) % 3; } };
@@ -54,7 +54,8 @@ function outpost() {
     demo(s) { if (!storm) { if (++rest > 11) { rest = 0; flare(); } } else if (storm.count < 1.2 && held <= 0) raise(); }, every: .4, after: .1,
     draw(c, s) {
       const {t, dt} = s, gy = s.h - 92, bx = s.x + s.bw * .5, u = clamp(s.bw / 470, .6, 1.1), y = gy + 7;
-      for (const [x, yy, z, p] of stars) { c.globalAlpha = .35 + .6 * Math.abs(Math.sin(t * .7 + p)); dot(c, x * s.w, yy * s.h, z, '#fff'); }
+      backdrop(c, s, 'stars', c => { for (const [x, yy, z, p] of stars.slice(26)) { c.globalAlpha = .3 + p / 9 * .6; dot(c, x * s.w, yy * s.h, z, '#fff'); } });
+      for (const [x, yy, z, p] of blink) { c.globalAlpha = .35 + .6 * Math.abs(Math.sin(t * .7 + p)); dot(c, x * s.w, yy * s.h, z, '#fff'); }
       c.globalAlpha = 1;
       const ex = s.x + s.bw * .84, ey = s.y + s.bh * .2 + (1 - s.in(0, 1.4)) * 60, er = 48 * u;
       glow(c, ex, ey, er * 2.1, 'rgba(110,170,255,.4)');
@@ -94,7 +95,7 @@ function outpost() {
       dot(c, ax + 1 * q, ay - 35 * q, 10 * q, '#f3f1fa'); box(c, ax - 3 * q, ay - 41 * q, 13 * q, 11 * q, 5 * q, '#e8a13c');
 
       const R = 205 * u, sy0 = y + 40 * u;   // the shield, over the base and whoever is outside
-      if (blow > 0) { c.globalCompositeOperation = 'lighter'; const k = storm ? storm.hit : 1; for (const [a, b, d] of wind.slice(0, 50 + power * 140)) { const x = (k * 2.1 - a * .9) * s.w, yy = b * s.h * .95; if (x < 0 || x > s.w) continue; const inside = Math.hypot(x - bx, yy - sy0) < R; if (inside && shield > .4) continue; c.globalAlpha = blow * (.35 + d * .6); glow(c, x, yy + Math.sin(k * 8 + a * 9) * 8, 6 + d * 8, d > .5 ? 'rgba(255,196,110,.95)' : 'rgba(255,130,70,.9)'); dot(c, x, yy + Math.sin(k * 8 + a * 9) * 8, 1.2 + d * 1.3, '#fff0cc'); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+      if (blow > 0) { c.globalCompositeOperation = 'lighter'; const k = storm ? storm.hit : 1; for (const [a, b, d] of wind.slice(0, (50 + power * 140) * (s.light ? .45 : 1))) { const x = (k * 2.1 - a * .9) * s.w, yy = b * s.h * .95; if (x < 0 || x > s.w) continue; const inside = Math.hypot(x - bx, yy - sy0) < R; if (inside && shield > .4) continue; c.globalAlpha = blow * (.35 + d * .6); glow(c, x, yy + Math.sin(k * 8 + a * 9) * 8, 6 + d * 8, d > .5 ? 'rgba(255,196,110,.95)' : 'rgba(255,130,70,.9)'); dot(c, x, yy + Math.sin(k * 8 + a * 9) * 8, 1.2 + d * 1.3, '#fff0cc'); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
       if (shield > .02) {
         c.save(); c.globalAlpha = shield; const g = c.createRadialGradient(bx, sy0, R * .55, bx, sy0, R); g.addColorStop(0, 'rgba(120,220,255,0)'); g.addColorStop(1, `rgba(140,230,255,${.3 + blow * .25})`); c.fillStyle = g; c.beginPath(); c.arc(bx, sy0, R * spring(clamp(shield * 1.1)), Math.PI, 0); c.fill(); c.strokeStyle = '#c9f4ff'; c.lineWidth = 2.5; c.stroke();
         c.beginPath(); c.arc(bx, sy0, R, Math.PI, 0); c.clip(); c.globalAlpha = shield * .28; c.lineWidth = 1.3; for (let i = -7; i <= 7; i++) { c.beginPath(); c.ellipse(bx, sy0, Math.abs(i) / 7 * R, R, 0, i < 0 ? Math.PI : -Math.PI / 2, i < 0 ? Math.PI * 1.5 : 0); c.stroke(); } for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(bx - R, sy0 - i * R / 6); c.lineTo(bx + R, sy0 - i * R / 6); c.stroke(); } c.restore();
@@ -116,7 +117,7 @@ function voice() {
   let chosen = null, shown = 0, turn = 0;
   const WRONG = [...MODELS[0].dots.map((d, i) => [0, i, d.kind]), ...MODELS[1].dots.map((d, i) => [1, i, d.kind])].filter(q => q[2] === 1 || q[2] === 2), ORDER = [WRONG[0], WRONG.at(-1), WRONG[1], WRONG[2], WRONG.at(-2), WRONG[3], WRONG[4], WRONG[5]];
   // Each tree is painted once: a soft crown, limbs, and for every recording a twig of its own that grows out of the nearest limb.
-  const wood = new Map();
+  const wood = new Map(), ball = (c, x, y, r, i) => { dot(c, x, y, r, i % 3 ? '#8fcf62' : '#79bd52'); dot(c, x - r * .3, y - r * .3, r * .3, 'rgba(255,255,255,.55)'); };
   const growth = (tree, k) => {
     const key = k + ':' + Math.round(tree.R * 4), had = wood.get(key); if (had) return had;
     const {R} = tree, el = document.createElement('canvas'), w = R * 3, h = R * 3.7, z = Math.min(devicePixelRatio || 1, 1.75); el.width = w * z; el.height = h * z; const c = el.getContext('2d'); c.scale(z, z); c.translate(w / 2, R * 1.45);
@@ -129,7 +130,9 @@ function voice() {
     limb(0, fork + 2, -.02 * R, .1 * R, -.03 * R, -.6 * R, .17 * R, .05 * R);
     for (const [y0, tx, ty] of [[.5, -.74, .3], [.46, .74, .26], [.28, -.72, -.22], [.22, .72, -.28], [-.04, -.44, -.62], [-.1, .42, -.66]]) limb(0, y0 * R, tx * .42 * R, (y0 * .55 + ty * .45 - .02) * R, tx * R, ty * R, .105 * R, .036 * R);
     for (let i = 0; i < 39; i++) { const [px, py] = at({x: 0, y: 0, R}, i); let best = null, far = 1e9; for (const q of spots) { const d = Math.hypot(q[0] - px, q[1] - py) + (py > q[1] ? 0 : -.0) + Math.max(0, q[1] < py ? (py - q[1]) * .35 : 0); if (d < far) { far = d; best = q; } } const [bx, by] = best; c.lineWidth = Math.max(1.8, R * .032); c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(mix(bx, px, .6), by + (py - by) * .12, px, py); c.stroke(); }
-    const made = {el, w, h}; wood.set(key, made); return made;
+    // The same tree with its green balls on it, for once they have all grown.
+    const full = document.createElement('canvas'); full.width = el.width; full.height = el.height; const f = full.getContext('2d'); f.drawImage(el, 0, 0); f.scale(z, z); f.translate(w / 2, R * 1.45); tree.m.dots.forEach((d, i) => { if (d.kind === 0 || d.kind === 3) { const [x, y, q] = at({x: 0, y: 0, R}, i); ball(f, x, y, q, i); } });
+    if (wood.size > 5) wood.clear(); const made = {el, full, w, h}; wood.set(key, made); return made;
   };
   const layout = s => { const R = Math.min(s.bw * .222, s.bh * .235), gy = s.h - 122, y = gy - R * 1.9; return MODELS.map((m, k) => ({m, x: s.x + s.bw * (k ? .76 : .24), y, R, gy})); };
   const at = (tree, i) => { const a = i * 2.39996 + 1, d = Math.sqrt((i + .5) / 39) * tree.R; return [tree.x + Math.cos(a) * d, tree.y + Math.sin(a) * d * .92, tree.R * .108]; };
@@ -152,7 +155,7 @@ function voice() {
       });
       // The voice comes in from the left, along the top, and splits to feed both trees.
       const end = mix(0, mid, s.in(.1, .8)), near = x => Math.exp(-(((x - s.mx) / 130) ** 2)) * (s.over ? 1 : 0);
-      for (let k = 0; k < 4; k++) { c.globalAlpha = [.95, .5, .3, .18][k]; c.strokeStyle = k ? '#ffe4dc' : '#fffaf0'; c.lineWidth = k ? 1.6 : 3.2; c.beginPath(); for (let x = 0; x <= end; x += 4) { const env = (.25 + .75 * Math.abs(Math.sin(x * .0062 + t * .55 + k))) * Math.min(1, (mid - x) / 120) * (1 + near(x)); c.lineTo(x, sign + Math.sin(x * (.055 + k * .012) - t * (5 + k)) * env * (30 - k * 5) * u * Math.sin(x * .019 + t + k * 2)); } c.stroke(); }
+      for (let k = 0; k < (s.light ? 2 : 4); k++) { c.globalAlpha = [.95, .5, .3, .18][k]; c.strokeStyle = k ? '#ffe4dc' : '#fffaf0'; c.lineWidth = k ? 1.6 : 3.2; c.beginPath(); for (let x = 0; x <= end; x += s.light ? 8 : 5) { const env = (.25 + .75 * Math.abs(Math.sin(x * .0062 + t * .55 + k))) * Math.min(1, (mid - x) / 120) * (1 + near(x)); c.lineTo(x, sign + Math.sin(x * (.055 + k * .012) - t * (5 + k)) * env * (30 - k * 5) * u * Math.sin(x * .019 + t + k * 2)); } c.stroke(); }
       c.globalAlpha = 1;
       const split = s.in(.75, 1.4), knot = s.pop(.6, 1.1);
       // Each half of the signal runs along its own line, down into the top of its tree, and through the branches as sap.
@@ -164,14 +167,15 @@ function voice() {
       trees.forEach((tree, k) => {
         const {m, x, y, R} = tree, grow = s.in(.05 + k * .1, .9 + k * .1), up = s.pop(.05 + k * .1, .95 + k * .1);
         // The whole tree grows at once, from the ground.
-        if (up > 0) { const q = growth(tree, k); c.save(); c.translate(x, gy + 14); c.scale(mix(.55, 1, up), up); c.drawImage(q.el, -q.w / 2, y - gy - 14 - R * 1.45, q.w, q.h); c.restore(); }
         glow(c, x, y, R * 1.5, 'rgba(255,214,196,.35)', grow);
+        const grownUp = s.age > 1.7 + k * .1; if (up > 0) { const q = growth(tree, k); c.save(); c.translate(x, gy + 14); c.scale(mix(.55, 1, up), up); c.drawImage(grownUp ? q.full : q.el, -q.w / 2, y - gy - 14 - R * 1.45, q.w, q.h); c.restore(); }
         m.dots.forEach((d, i) => {
           const born = s.pop(.35 + i * .016 + k * .1, .85 + i * .016 + k * .1); if (born <= 0) return;
           const [dx, dy, r] = at(tree, i), on = chosen && chosen.k === k && chosen.i === i, hover = s.over && Math.hypot(dx - s.mx, dy - s.my) < 17, wrong = d.kind === 1 || d.kind === 2;
           d.big += ((on ? .75 : hover ? .4 : 0) - d.big) * Math.min(1, dt * 12);
-          const rr = r * born * (1 + d.big + Math.sin(t * 1.4 + i) * .03), px = dx;
-          if (wrong) { c.strokeStyle = '#b5620f'; c.lineWidth = r * .72; c.beginPath(); c.arc(px, dy, rr * .82, 0, TAU); c.stroke(); c.strokeStyle = '#ffd34f'; c.lineWidth = r * .46; c.beginPath(); c.arc(px, dy, rr * .82, 0, TAU); c.stroke(); } else { dot(c, px, dy, rr, i % 3 ? '#8fcf62' : '#79bd52'); dot(c, px - rr * .3, dy - rr * .3, rr * .3, 'rgba(255,255,255,.55)'); }
+          if (grownUp && !wrong && d.big < .01) return;
+          const rr = r * born * (1 + d.big + (wrong ? Math.sin(t * 1.4 + i) * .03 : 0)), px = dx;
+          if (wrong) { c.strokeStyle = '#b5620f'; c.lineWidth = r * .72; c.beginPath(); c.arc(px, dy, rr * .82, 0, TAU); c.stroke(); c.strokeStyle = '#ffd34f'; c.lineWidth = r * .46; c.beginPath(); c.arc(px, dy, rr * .82, 0, TAU); c.stroke(); } else ball(c, px, dy, rr, i);
         });
         c.globalAlpha = s.in(.9, 1.4); c.textAlign = 'center'; box(c, x - 66, gy + 22, 132, 58, 5, '#fff8ea'); c.fillStyle = '#a02643'; c.font = `400 ${Math.round(23 * u)}px Caprasimo, serif`; c.fillText(`${m.right} of 39`, x, gy + 47); c.fillStyle = '#5a3a44'; c.font = '600 15px "TikTok Sans", sans-serif'; c.fillText(m.name, x, gy + 69); c.globalAlpha = 1;
       });
@@ -645,7 +649,7 @@ function lake() {
       Object.assign(v, {w: s.w, h: s.h, small, scale: k, ox: x - 1854 * k, oy: s.h - 860 * k}); Object.assign(v, {l: -v.ox / k, r: (s.w - v.ox) / k, top: -v.oy / k});
       const gap = clamp(s.w * .05, 34, 76); v.card = (s.x - gap - 74 - v.ox) / k; v.post = (Math.max(28, (s.w - 1120) / 2) + 60 - v.ox) / k; mirror = null;
     }
-    return Object.assign(v, {t: s.t, dt: s.dt, still: s.still, over: s.over, mx: (s.mx - v.ox) / v.scale, my: (s.my - v.oy) / v.scale});
+    return Object.assign(v, {t: s.t, dt: s.dt, still: s.still, light: s.light, over: s.over, mx: (s.mx - v.ox) / v.scale, my: (s.my - v.oy) / v.scale});
   };
   // Everything on the far side. Painted twice: once as it is, once upside down for the water.
   const far = c => {
@@ -705,7 +709,7 @@ function lake() {
       // The far side upside down, in slices that slide against each other.
       if (!mirror) { mirror = document.createElement('canvas'); mirror.width = Math.ceil(wide * .5); mirror.height = 150; const m = mirror.getContext('2d'); m.setTransform(.5, 0, 0, -.5, -s.l * .5, SHORE * .5 + 3); far(m); }
       c.save(); c.beginPath(); c.moveTo(s.l, 900); for (let x = s.l; x <= s.r + 20; x += 20) c.lineTo(x, edge(x) + 1); c.lineTo(s.r + 20, 900); c.clip();
-      const rows = 36, step = 6; for (let i = 0; i < rows; i++) { const k = i / rows, off = Math.sin(t * 1.5 + i * .6) * (1 + k * 9) + Math.sin(t * .8 - i * .27) * k * 6; c.globalAlpha = .6 * (1 - k) ** .8; c.drawImage(mirror, 0, i * 150 / rows, mirror.width, 150 / rows, s.l + off, SHORE - 12 + i * step, wide, step + .7); }
+      const rows = s.light ? 20 : 36, step = 216 / rows; for (let i = 0; i < rows; i++) { const k = i / rows, off = Math.sin(t * 1.5 + i * .6) * (1 + k * 9) + Math.sin(t * .8 - i * .27) * k * 6; c.globalAlpha = .6 * (1 - k) ** .8; c.drawImage(mirror, 0, i * 150 / rows, mirror.width, 150 / rows, s.l + off, SHORE - 12 + i * step, wide, step + .7); }
       // Light on the water.
       const q = seeded(18); for (let i = 0; i < 34; i++) { const x = q() * 2880, y = 590 + q() ** .8 * 260, w = (24 + q() * 80) * (y - 480) / 200, sun = Math.exp(-(((x - 1880) / 240) ** 2)); c.globalAlpha = (.16 + sun * .5) * (.6 + .4 * Math.sin(t * 1.3 + i * 1.7)); c.fillStyle = sun > .3 ? '#fff0bd' : '#fffaf0'; c.beginPath(); c.ellipse(x + Math.sin(t * .7 + i) * 9, y, w / 2, 1.9, 0, 0, TAU); c.fill(); } c.restore(); c.globalAlpha = 1;
       for (let i = rings.length; i--;) { const q = rings[i]; q.t += dt / 2.1; if (q.t >= 1) { rings.splice(i, 1); continue; } const deep = clamp((q.y - SHORE) / 290, .15, 1); for (let n = 0; n < 3; n++) { const k = clamp(q.t * 1.35 - n * .14); if (k <= 0 || k >= 1) continue; c.globalAlpha = (1 - k) * .7; c.strokeStyle = '#fff8ee'; c.lineWidth = 2.6 * (1 - k * .5); c.beginPath(); c.ellipse(q.x, q.y, 130 * k * q.big * deep, 34 * k * q.big * deep, 0, 0, TAU); c.stroke(); } } c.globalAlpha = 1;
@@ -760,7 +764,7 @@ export function playScene(still, clear = Promise.resolve(), signal) {
   const hit = p => p && Math.abs(s.mx - p.x) < p.r && Math.abs(s.my - p.y) < p.r * (p.tall || 1);
   const paint = () => {
     if (!s.w) return;
-    c.clearRect(0, 0, s.w, s.h); c.globalAlpha = 1; c.save(); scene.draw(c, s); c.restore(); s.dx = 0;
+    s.light = site.level > 1; c.clearRect(0, 0, s.w, s.h); c.globalAlpha = 1; c.save(); scene.draw(c, s); c.restore(); s.dx = 0;
     spots = scene.hot?.(s) || []; const grab = scene.grab?.(s), k = Math.min(1, s.dt * 9);
     spots.forEach((p, i) => { const d = Math.hypot(s.mx - p.x, (s.my - p.y) / (p.tall || 1)); nears[i] = mix(nears[i] || 0, s.over ? clamp(1.7 - d / p.r) : 0, k || 1); });
     grabNear = mix(grabNear, grab && s.over ? clamp(1.8 - Math.hypot(s.mx - grab.x, s.my - grab.y) / grab.r) : 0, k || 1);
