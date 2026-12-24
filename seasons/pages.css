@@ -82,10 +82,7 @@ article ul:not([class]) li { position: relative; padding-left: 27px; }
 article ul:not([class]) li::before { content: ''; position: absolute; left: 1px; top: .52em; width: 14px; height: 14px; border-radius: 1px 90% 1px 90%; background: var(--ink); clip-path: var(--leaf, none); }
 body:not([data-page='iot-sustainable-living'], [data-page='certificates']) article ul:not([class]) li::before { border-radius: 0; }
 /* Problem, answer, my part: three torn notes. */
-.story { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
-.story > div { padding: 21px 20px 26px; background: var(--scrap); box-shadow: 0 3px 5px rgb(40 26 8 / .12), 0 13px 24px -15px rgb(40 26 8 / .42); font-size: 17px; line-height: 1.6; }
-.story > div:nth-child(1) { rotate: -1deg; } .story > div:nth-child(2) { rotate: .7deg; margin-top: 10px; } .story > div:nth-child(3) { rotate: -.4deg; background: color-mix(in srgb, var(--ink) 13%, var(--scrap)); }
-.story h3 { margin-bottom: 7px; color: var(--ink); }
+.story { display: grid; gap: 14px; max-width: 700px; margin-top: 20px; }
 .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; margin-top: 22px; } .verdict h3 { margin-bottom: 14px; }
 .cover { max-width: 760px; margin: 46px 0 0 !important; rotate: -.6deg; } .cover img { max-height: 470px; object-fit: cover; }
 .cover + .links { margin-top: 34px !important; }
@@ -95,9 +92,6 @@ body:not([data-page='iot-sustainable-living'], [data-page='certificates']) artic
 .play .tag:active { scale: .94; }
 .mark { position: absolute; top: 18px; right: 20px; color: var(--ink); opacity: .82; rotate: 9deg; }
 /* The lanterns over the lake are painted; these are the links that lie on them. */
-.lamps { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
-.lamps a { position: absolute; translate: -50% 0; pointer-events: auto; border-radius: 40%; text-align: center; }
-.lamps span { position: absolute; top: calc(100% + 6px); left: 50%; width: max-content; max-width: 230px; padding: 8px 15px 7px; translate: -50% -8px; rotate: -1.5deg; background: #fbf3df; color: #40240f; font: 400 18px/1.15 var(--display); box-shadow: 0 5px 14px -4px rgb(40 20 6 / .5); opacity: 0; pointer-events: none; transition: opacity .2s, translate .35s var(--settle); } .lamps a:is(:hover, :focus-visible) { z-index: 3; } .lamps a:is(:hover, :focus-visible) span { opacity: 1; translate: -50% 0; }
 .quote { font: 400 clamp(25px, 2.6vw, 32px)/1.3 var(--display); color: var(--ink); }
 
 .steps { margin: 24px 0 0; padding: 0; list-style: none; counter-reset: step; }
@@ -168,9 +162,7 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
 
 /* ---------------------------------------------------------------- walls of pictures */
 .board { padding-top: 38px; } .board section { padding-top: 58px; }
-.jump { display: flex; flex-wrap: wrap; gap: 14px 18px; } .jump + .aside { margin-top: 20px; }
 .wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 58px 38px; margin: 34px 0 0; padding: 0; list-style: none; }
-.wall.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; }
 .wall .photo { margin-bottom: 19px; transition: rotate .5s var(--settle), scale .5s var(--settle), box-shadow .4s ease; }
 .wall li:nth-child(3n + 1) .photo { rotate: -1.3deg; } .wall li:nth-child(3n + 2) .photo { rotate: .9deg; } .wall li:nth-child(3n) .photo { rotate: -.5deg; }
 .wall li:hover .photo { rotate: 0deg; scale: 1.03; }
@@ -179,6 +171,10 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
 .wall .photo::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / .75), rgb(255 246 214 / .22) 24%, transparent 48%); transition: opacity .35s ease; } .wall li:hover .photo::after { opacity: 1; }
 .wall img { aspect-ratio: 4 / 3; object-fit: contain; background: #f2ecdd; } .projects img { aspect-ratio: 16 / 10.5; object-fit: cover; object-position: 50% 20%; }
 .wall .hand { color: var(--soft); font-size: 24px; } .wall :is(h2, h3) { margin: 3px 0 8px; font-size: 24px; color: var(--ink); } .wall li p:not(.hand) { font-size: 17px; line-height: 1.6; } .wall .links { margin-top: 15px; }
+/* Achievements: just the title in the sky, then the certificates. */
+[data-page='certificates'] .title { display: block; min-height: 0; padding-top: 148px; padding-bottom: 44px; text-align: center; background: linear-gradient(#fbdfe6, #fdeef0); }
+[data-page='certificates'] .title-paper { padding: 0; background: none; box-shadow: none; rotate: none; } [data-page='certificates'] .title .lead { max-width: none; } [data-page='certificates'] .show { position: absolute; inset: 0; min-height: 0; z-index: 0; }
+.board.certs { padding-top: 8px; } .certs section { padding-top: 28px; } .certs section + section { padding-top: 64px; } .wall.best-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 54px 48px; margin-top: 14px; } .best-four h3 { font-size: 27px; } .certs section + section h3 { font-size: 21px; } .certs li { scroll-margin-top: 130px; }
 .projects { position: relative; } .projects li[hidden] { display: none; }
 #ap-results b { position: relative; display: inline-block; min-width: .62em; font-weight: 700; color: var(--ink); text-align: center; } .projects a { display: block; color: inherit; text-decoration: none; } .projects a:hover h2 { text-decoration: underline 2px; text-underline-offset: .14em; }
 .finder { display: grid; grid-template-columns: minmax(0, 330px) 1fr; align-items: center; gap: 14px 26px; }
@@ -193,7 +189,9 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
 .next svg { color: var(--ink); transition: translate .45s var(--settle); } .next:hover { translate: 0 -4px; box-shadow: 0 22px 36px -18px rgb(30 16 4 / .6); } .next:hover svg { translate: 7px 0; }
 .others { display: flex; flex-wrap: wrap; gap: 16px 20px; margin-top: 30px; } .others a { display: inline-flex; align-items: center; gap: 10px; }
 
-/* The end of every page: a few links and the train, all in the page's own sky. */
+[data-page='all-projects'] .title { background: linear-gradient(#7fb2df, #f0cdb0 44%, #ffd792 62%, #ffe3a8); }
+
+/* The end of every page: a few links and some cable cars, all in the page's own sky. */
 .foot { --on-sky: #2f2a22; position: relative; overflow: clip; padding-top: 12px; background: var(--sky); color: var(--on-sky); }
 .foot::before { content: ''; position: absolute; z-index: 3; left: 0; right: 0; top: -1px; height: 15px; background: var(--paper); clip-path: polygon(0 0, 100% 0, 100% 40%, 97% 78%, 94% 46%, 90% 92%, 86% 52%, 81% 84%, 77% 40%, 72% 90%, 68% 55%, 63% 82%, 58% 38%, 53% 88%, 48% 50%, 43% 94%, 38% 45%, 34% 80%, 29% 52%, 24% 92%, 19% 42%, 14% 84%, 10% 48%, 6% 90%, 3% 50%, 0 82%); }
 [data-page='outpost-07'] .foot { --on-sky: #f3ecff; background: radial-gradient(1.6px 1.6px at 12% 22%, #fff, transparent), radial-gradient(1.3px 1.3px at 27% 9%, #fff, transparent), radial-gradient(1.8px 1.8px at 44% 31%, #ffe9b8, transparent), radial-gradient(1.3px 1.3px at 58% 13%, #fff, transparent), radial-gradient(1.6px 1.6px at 73% 27%, #fff, transparent), radial-gradient(1.4px 1.4px at 88% 11%, #fff, transparent), radial-gradient(1.3px 1.3px at 94% 41%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 52%, #fff, transparent), var(--sky); }
@@ -202,12 +200,9 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
 .foot-row h2 { margin-bottom: 8px; color: inherit; font-size: 21px; }
 .foot-row nav { display: grid; align-content: start; } .foot-row nav a { padding: 5px 0; color: inherit; font-size: 16.5px; font-weight: 500; text-decoration: none; } .foot-row nav a:hover { text-decoration: underline 2px; }
 .foot-row > .tag { grid-column: 2 / -1; justify-self: end; font-size: 21px; } .foot :focus-visible { outline-color: var(--on-sky); }
-/* The bridge is painted once; the train has a layer of its own above it. */
-.rails { position: relative; height: 440px; margin-top: -160px; overflow: hidden; contain: strict; }
-.rails canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cars a, .rails button { position: absolute; left: 0; padding: 0; border: 0; background: none; cursor: pointer; }
-.cars span { position: absolute; left: 50%; bottom: calc(100% + 5px); padding: 5px 12px 6px; translate: -50% 8px; background: #fff6e0; color: #40240f; font: 700 15px/1.2 var(--type); white-space: nowrap; box-shadow: 0 3px 8px rgb(30 14 4 / .35); opacity: 0; pointer-events: none; transition: opacity .2s ease, translate .4s var(--settle); }
-.cars a:hover span { opacity: 1; translate: -50% 0; }
+/* Hills and stations are painted once; the cabins have a layer of their own above them. */
+.ropeway { position: relative; height: 392px; margin-top: -60px; overflow: hidden; contain: strict; }
+.ropeway canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .viewer { width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; background: rgb(22 17 12 / .93); color: #f6eddb; }
 .viewer[open] { display: grid; grid-template-columns: 88px minmax(0, 1fr) 88px; align-items: center; justify-items: center; }
@@ -233,7 +228,6 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
 .moves .photo.in { animation: drop-in 1s var(--settle) calc(var(--i, 0) * .11s) backwards; }
 @keyframes drop-in { from { opacity: 0; translate: 0 90px; rotate: 9deg; scale: 1.07; } 40% { opacity: 1; } }
 .moves .photo::before { transition: scale .3s ease calc(.5s + var(--i, 0) * .11s); transform-origin: 0 50%; } .moves .photo.arrive:not(.in)::before { scale: 0 1; }
-.moves .story > .in { animation: drop-in .95s var(--settle) calc(var(--i, 0) * .14s) backwards; }
 .moves article li.in, .moves .facts > .in { animation: slide-in .65s var(--settle) calc(var(--i, 0) * .08s) backwards; }
 @keyframes slide-in { from { opacity: 0; translate: -30px 0; } }
 .moves article ul:not([class]) li.in::before { animation: bullet-in .7s var(--settle) calc(.18s + var(--i, 0) * .08s) backwards; }
@@ -257,10 +251,10 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
 @media (max-width: 767px) {
   body { font-size: 17.5px; line-height: 1.68; }
   .title { padding: 104px 18px 72px; gap: 44px; } .title-paper { padding: 24px 22px 40px; } .title h1 { font-size: clamp(33px, 9.6vw, 44px); overflow-wrap: break-word; } .title .back { right: 16px; }
-  .show { min-height: 330px; } .mark { width: 46px; height: 46px; top: 14px; right: 14px; } .story > div:nth-child(2) { margin-top: 0; }
+  .show { min-height: 330px; } .mark { width: 46px; height: 46px; top: 14px; right: 14px; }
   .sheet { padding: 34px 20px 64px; } .proof { width: 112px; left: 20px; bottom: -66px; } .title:has(.proof) { gap: 74px; }
-  .onward { padding: 0 20px 50px; } .next { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; padding: 12px 16px 12px 12px; } .foot-row { grid-template-columns: 1fr 1fr; padding: 40px 20px 0; } .foot-me { grid-column: 1 / -1; } .foot-row > .tag { grid-column: 1 / -1; justify-self: start; } .rails { height: 330px; margin-top: -112px; }
-  article > section + section { margin-top: 58px; } .story, .verdict, .photos, .mechanism, .facts, .wall, .wall.wide { grid-template-columns: minmax(0, 1fr); } .facts { gap: 18px; } .wall { gap: 46px; }
+  .onward { padding: 0 20px 50px; } .next { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; padding: 12px 16px 12px 12px; } .foot-row { grid-template-columns: 1fr 1fr; padding: 40px 20px 0; } .foot-me { grid-column: 1 / -1; } .foot-row > .tag { grid-column: 1 / -1; justify-self: start; } .ropeway { height: 270px; margin-top: -26px; }
+  article > section + section { margin-top: 58px; } .verdict, .photos, .mechanism, .facts, .wall, .wall.best-four { grid-template-columns: minmax(0, 1fr); } .facts { gap: 18px; } .wall { gap: 46px; }
   .photo.side { float: none; width: 100%; margin: 20px 0 26px !important; } .steps li { padding-left: 57px; } .dots { gap: 6px; }
   .viewer[open] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; padding: 0 12px 18px; } .viewer figure { grid-column: 1 / -1; } .viewer figure img { max-height: 70dvh; border-width: 6px; } .viewer-prev { grid-column: 1; grid-row: 2; } .viewer-next { grid-column: 2; grid-row: 2; }
   table { min-width: 0; font-size: 16px; } :is(th, td) { padding-right: 9px; }

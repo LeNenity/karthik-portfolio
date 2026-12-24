@@ -119,11 +119,15 @@ html.seasons #main-content .stop[data-stop='hero'] .stop-view { justify-content:
 .season-title :is(.season-buttons a, .season-rounds a):active { transform: translateY(2px); }
 .season-title :is(a, button):focus-visible { outline: 2px solid #fff !important; outline-offset: 4px; }
 .season-continue {
-  position: absolute; left: 50%; bottom: 24px; width: 48px; height: 48px; margin-left: -24px;
-  display: grid; place-items: center; color: #fff; font-size: 23px; border-radius: 50%; background: rgb(22 42 16 / .4);
+  position: absolute; left: 50%; bottom: 26px; width: 54px; height: 50px; margin-left: -27px;
+  display: grid; place-items: center; color: #40240f; rotate: -2deg; filter: drop-shadow(0 4px 6px rgb(20 30 10 / .35));
 }
-.season-continue .icon { animation: nod 2.4s ease-in-out infinite; }
-@keyframes nod { 0%, 100% { translate: 0 -2px; } 50% { translate: 0 5px; } }
+/* A scrap of the same paper as the menu, that bobs every few seconds. */
+.season-continue::before { content: ''; position: absolute; inset: 0; background: #fbf3df; clip-path: polygon(2% 9%, 34% 3%, 71% 8%, 98% 2%, 96% 48%, 99% 95%, 62% 90%, 28% 97%, 1% 92%, 4% 51%); }
+.season-continue .icon { position: relative; stroke-width: 2.8; width: 25px; height: 25px; }
+html.season-ready .season-continue .icon { animation: nod 5s ease-in-out infinite; }
+.season-continue:hover::before { background: #fff; } .season-continue:hover .icon { animation-duration: 1.6s !important; }
+@keyframes nod { 0%, 62%, 100% { translate: 0 0; } 72% { translate: 0 6px; } 81% { translate: 0 -1px; } 90% { translate: 0 4px; } }
 /* It has said its piece once you start scrolling. */
 html.has-scrolled #main-content .season-continue { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; transition-delay: 0s !important; }
 /* The address itself is the button. */
@@ -270,7 +274,6 @@ html.seasons #main-content .notes-projects { display: grid; grid-template-column
 .notes-projects .label { --lean: -2deg; position: absolute !important; z-index: 90; top: 0; left: 0; }
 .lantern-web { position: relative; align-self: stretch; margin: 0 0 0 -3vw; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .lantern-web.is-dragging, .lantern-web.is-dragging * { cursor: grabbing !important; }
-.lantern-web canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .lantern-web:not(.is-ready) { display: flex; flex-wrap: wrap; place-content: center; cursor: auto; } .lantern-web:not(.is-ready) canvas { display: none; }
 html.seasons #main-content .lantern-web:not(.is-ready) .web-lantern > span { display: block; padding: 9px 16px 8px; font-size: 16px; opacity: 1; }
 html.seasons #main-content .lantern-web .web-lantern { position: absolute; top: 0; left: 0; display: block; width: 0; height: 0; min-height: 0; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none !important; text-decoration: none; -webkit-tap-highlight-color: transparent; }

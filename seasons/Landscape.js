@@ -16,7 +16,7 @@ export const PATH_GLSL = `
     return clamp((1.35 - edge) / .7, 0., 1.) * clamp((p.y - .7) / .8, 0., 1.);
   }`;
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 export class Landscape {
   constructor(scene, keep, nodes, shared) {
@@ -52,7 +52,7 @@ export class Landscape {
       const line = new Mesh(g, rope); line.castShadow = true; line.frustumCulled = false; swing.add(line);
       return {g, side, rings, sides, mesh: line};
     });
-    Object.assign(this, {angle: .015, speed: 0, tilt: 0, twist: 0, spin: 0, bow: 0, held: null, tuck: 0});
+    Object.assign(this, {angle: .015, speed: 0, tilt: 0, twist: 0, spin: 0, bow: 0, shove: 0, held: null, tuck: 0});
     swing.position.set(limb.x, limb.y, limb.z);
     swing.rotation.y = this.facing = 1.02;   // turned, so it swings across the view and not only towards you
     this.scene.add(swing);
@@ -60,8 +60,11 @@ export class Landscape {
     for (const {g} of this.ropes) g.computeVertexNormals();
   }
 
-  /** A hand on the seat gives it a shove. */
-  push(by) { this.speed = clamp(this.speed + by, -3.1, 3.1); this.spin += by * .12; }
+  /** How high it is swinging: the angle it will reach at the top. */
+  get height() { return Math.hypot(this.angle, this.speed / Math.sqrt(9.8 / this.drop)); }
+
+  /** A hand on the seat gives it a shove. The higher it already swings, the less a shove adds. */
+  push() { this.shove = Math.min(1.5, this.shove + 1.1 * clamp(1.08 - this.height / .86)); }
 
   /** Held by the seat, it follows the hand. Let go, it keeps the speed the hand gave it. */
   grab(angle) { this.held = angle === null ? null : clamp(angle, -1.02, 1.02); }
@@ -72,12 +75,14 @@ export class Landscape {
       const dt = Math.min(left, .008);
       if (this.held !== null) { const go = clamp((this.held - this.angle) * 14, -3.4, 3.4); this.speed += (go - this.speed) * Math.min(1, dt * 22); }
       else {
-        const breath = Math.sin(time * .8) * Math.sin(time * .23 + .8) * .05 * wind, over = Math.abs(this.angle) - .95;
-        this.speed += (-9.8 / this.drop * Math.sin(this.angle) - this.speed * (.2 + Math.abs(this.speed) * .07) + breath - (over > 0 ? Math.sign(this.angle) * over * 60 : 0)) * dt;
+        const breath = Math.sin(time * .8) * Math.sin(time * .23 + .8) * .05 * wind, over = Math.max(0, Math.abs(this.angle) - .74), way = Math.abs(this.speed) > .12 ? Math.sign(this.speed) : Math.sign(-this.angle) || 1, give = this.shove * Math.min(1, dt * 6.5);
+        // A shove is spread over a moment and always goes with the swing.
+        this.shove -= give; this.speed += way * give; this.spin += way * give * .09;
+        this.speed += (-9.8 / this.drop * Math.sin(this.angle) - this.speed * (.2 + Math.abs(this.speed) * .07) + breath - Math.sign(this.angle) * over * 14) * dt;
       }
       this.angle += this.speed * dt;
       this.tilt += (this.speed * .12 - this.tilt) * Math.min(1, dt * 5);
-      this.bow += (this.speed * .045 - this.bow) * Math.min(1, dt * 6);
+      this.bow += (this.speed * .045 + Math.sign(this.angle) * Math.max(0, Math.abs(this.angle) - .5) * .16 - this.bow) * Math.min(1, dt * 6);
       this.spin += (-this.twist * 6 - this.spin * 1.4) * dt; this.twist += this.spin * dt;
     }
   }

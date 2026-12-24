@@ -1,7 +1,7 @@
 // Small behaviours shared by every page except the homepage.
 import {startBar} from './bar.js';
-import {confetti, playScene} from './scenes.js';
-import {startTrain} from './train.js';
+import {playScene} from './scenes.js';
+import {startCableCars} from './cablecars.js';
 import {startScrollBar} from './scrollbar.js';
 
 const $ = (selector, from = document) => from.querySelector(selector), $$ = (selector, from = document) => [...from.querySelectorAll(selector)];
@@ -48,8 +48,6 @@ export function open() {
     viewer.classList.toggle('is-single', slides.length < 2);
     show(slides.findIndex(s => s.link === link));
     viewer.showModal();
-    // A small pop for every certificate opened.
-    if (body.dataset.page === 'certificates') confetti(viewer, event.clientX || innerWidth / 2, event.clientY || innerHeight / 2);
   });
   $('.viewer-prev').addEventListener('click', () => show(slide - 1));
   $('.viewer-next').addEventListener('click', () => show(slide + 1));
@@ -70,7 +68,7 @@ export function open() {
   // ---- the moving picture at the top
   playScene(still, storm.clear, signal);
 
-  startTrain(still, signal); startScrollBar(signal);
+  startCableCars(still, signal); startScrollBar(signal);
 
   // ---- two of the leaves that brought you here come to rest on the title, then slip off it
   const paper = $('.title-paper');
@@ -97,11 +95,11 @@ export function open() {
     const watch = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting || entry.boundingClientRect.top < 0) { entry.target.classList.add('in'); watch.unobserve(entry.target); }
     }, {rootMargin: '0px 0px -9% 0px', threshold: .08});
-    const groups = '.sheet h2, .glance > div, .photo, .story > div, article li, .facts > div, article section > p, .lab, .table, article details';
+    const groups = '.sheet h2, .glance > div, .photo, article li, .facts > div, article section > p, .lab, .table, article details';
     for (const item of $$(groups)) {
       if (item.closest('details') && item.tagName === 'LI' || item.closest('.projects a') && item.tagName === 'H2') continue;
       item.classList.add('arrive');
-      if (item.matches('.photo, .story > div, .facts > div, .tools li')) item.style.setProperty('--i', [...item.parentElement.children].indexOf(item) % (item.matches('.photo') ? 3 : 12));
+      if (item.matches('.photo, .facts > div, .tools li')) item.style.setProperty('--i', [...item.parentElement.children].indexOf(item) % (item.matches('.photo') ? 3 : 12));
       watchers.push(() => watch.observe(item));
     }
     for (const item of $$('.wall li')) $('.photo', item)?.style.setProperty('--i', [...item.parentElement.children].indexOf(item) % 3);
@@ -137,14 +135,6 @@ export function open() {
     }
   }
 
-  // ---- all projects: the lanterns follow the pointer and the search
-  const lamps = $$('.lamps a');
-  for (const lamp of lamps) {
-    const card = $(`[data-slug="${lamp.dataset.lamp}"]`);
-    card.addEventListener('pointerenter', () => lamp.classList.add('is-lit'));
-    card.addEventListener('pointerleave', () => lamp.classList.remove('is-lit'));
-  }
-
   // ---- Parkinson's: the two models' recorded results
   const models = $('[data-lab="models"]');
   if (models) {
@@ -168,12 +158,11 @@ export function open() {
   // ---- road safety: reported endpoints, as they are or indexed to 100
   const roads = $('[data-lab="roads"]');
   if (roads) {
-    const rows = [['Road traffic death rate', [[2006, 4.7], [2016, 2.2]]], ['Road traffic injury-rate measure', [[2008, 12.2], [2016, 10.3]]]], box = $('.switch input', roads);
+    const rows = [['Death rate', [[2006, 4.7], [2016, 2.2]]], ['Injury rate', [[2008, 12.2], [2016, 10.3]]]], box = $('.switch input', roads);
     $('.bars', roads).innerHTML = rows.map(([name, ends]) => `<div><b>${name}</b>${ends.map(([year]) => `<div class="bar-row"><span>${year}</span><i></i><span></span></div>`).join('')}</div>`).join('');
     const lines = $$('.bar-row', roads), ends = rows.flatMap(([, [a, b]]) => [[a[1], a[1]], [b[1], a[1]]]);
     const render = () => {
       lines.forEach((line, i) => { const [value, first] = ends[i]; $('i', line).style.width = value / first * 100 + '%'; line.lastElementChild.textContent = (box.checked ? value / first * 100 : value).toFixed(1); });
-      $('[data-note]', roads).textContent = box.checked ? 'Indexed values compare relative changes, not counts or causal effects.' : 'Original reported values. Each measure uses its own bar scale; do not compare bar length between measures.';
     };
     box.addEventListener('change', render);
     render();
@@ -208,7 +197,6 @@ export function open() {
       let count = 0;
       for (const card of cards) {
         const fit = fits(card), box = before.get(card), gone = leaving.has(card);
-        lamps.find(lamp => lamp.dataset.lamp === card.dataset.slug)?.classList.toggle('is-dim', !fit);
         count += fit;
         if (fit) { if (gone) clean(card); card.hidden = false; card.returning = gone; }
         else if (box && moves && !card.hidden) { leaving.add(card); Object.assign(card.style, {position: 'absolute', left: box.left - was.left + 'px', top: box.top - was.top + 'px', width: box.width + 'px', zIndex: 0, pointerEvents: 'none'}); }

@@ -5,34 +5,19 @@ import {PROJECTS as ALL, TOOL_ICONS} from './projects.js';
 const PROJECTS = ALL.filter(project => project.featured).slice(0, 8);
 const TAU = Math.PI * 2, STEP = TAU / PROJECTS.length;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = t => t * t * (3 - 2 * t);
 const wrap = i => (i % PROJECTS.length + PROJECTS.length) % PROJECTS.length;
 
-function sprite(size, paint) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  paint(canvas.getContext('2d'), size);
-  return canvas;
-}
-const glowSprite = () => sprite(96, (c, s) => {
-  const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  g.addColorStop(0, 'rgba(255,214,130,.9)'); g.addColorStop(.25, 'rgba(255,170,70,.42)'); g.addColorStop(1, 'rgba(255,140,40,0)');
-  c.fillStyle = g; c.fillRect(0, 0, s, s);
-});
 export class LanternWeb {
   constructor(panel, reduced) {
     this.panel = panel;
     this.reduced = reduced;
     this.projects = PROJECTS;
     this.web = panel.querySelector('.lantern-web');
-    this.canvas = this.web.querySelector('canvas');
-    this.c = this.canvas.getContext('2d');
     this.note = panel.querySelector('.lantern-note');
     this.status = panel.querySelector('.lantern-status');
     this.count = panel.querySelector('.web-steps span');
-    this.turn = this.goal = this.speed = this.time = this.reveal = 0;
-    this.index = 0; this.leaving = -1; this.waited = 0; this.held = false; this.auto = false; this.over = null; this.hover = -1; this.sparks = [];
-    this.glow = glowSprite();
+    this.turn = this.goal = this.speed = this.reveal = 0;
+    this.index = 0; this.leaving = -1; this.waited = 0; this.held = false; this.auto = false; this.over = null; this.hover = -1;
     this.steps = panel.querySelector('.web-steps');
     this.build();
     this.write();
@@ -134,10 +119,9 @@ export class LanternWeb {
   }
 
   resize() {
-    const w = this.web.clientWidth, h = this.web.clientHeight, ratio = Math.min(devicePixelRatio || 1, w < 600 ? 2 : 1.5);
+    const w = this.web.clientWidth, h = this.web.clientHeight;
     if (!w) return;
-    Object.assign(this, {width: w, height: h, ratio, small: w < 600, pull: w < 600 ? 210 : 430});
-    this.canvas.width = Math.round(w * ratio); this.canvas.height = Math.round(h * ratio);
+    Object.assign(this, {width: w, height: h, small: w < 600, pull: w < 600 ? 210 : 430});
     for (const item of this.links) item.w = 0;
   }
 
@@ -157,7 +141,7 @@ export class LanternWeb {
     this.index = wrap(slot);
     this.over = null;
     if (this.reduced.matches) { this.turn = this.goal; this.speed = 0; }
-    if (this.index !== before) { this.reveal = this.reduced.matches ? 1 : 0; this.burst = true; }
+    if (this.index !== before) { this.reveal = this.reduced.matches ? 1 : 0; }
     if (this.index !== before) {
       this.write();
       const p = PROJECTS[this.index];
@@ -206,7 +190,6 @@ export class LanternWeb {
       if ((this.waited += delta) > 5.2) { this.waited = 0; this.auto = true; this.next(1); }
     } else if (near < .5) this.waited = 0;
     if (!near) this.shift = 0;
-    this.time += delta;
     if (!this.drag || !this.dragged) {
       // A soft spring, so it leans past the project slightly and settles.
       for (let left = Math.min(delta, .1); left > 0; left -= .012) {
@@ -221,23 +204,15 @@ export class LanternWeb {
   }
 
   draw() {
-    const on = this.near > .35, {c} = this;
+    const on = this.near > .35;
     if (!on && !this.wasOn) return;
     this.wasOn = on;
-    c.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-    c.clearRect(0, 0, this.width, this.height);
     if (!on) { for (const item of this.links) this.name(item, false); return; }
     const box = this.web.getBoundingClientRect();
     // On phones a long note scrolls this area up. The scene is told, so the lanterns go with it.
     this.shift = clamp(this.web.offsetTop + this.panel.offsetTop - box.top, 0, innerHeight * .4);
-    const time = this.time, moving = this.reduced.matches ? 0 : 1;
     const lamps = this.festival.locate().map(l => ({...l.screen, x: l.screen.x - box.left, y: l.screen.y - box.top}));
-    const lead = lamps[this.index], show = this.reduced.matches ? 1 : this.reveal;
-    if (this.burst && show > .02) { this.burst = false; if (moving) this.spark(lead); }
-
-    c.lineCap = 'round';
-    this.fly(lead, moving);
-    c.globalAlpha = 1;
+    const lead = lamps[this.index];
 
     // Only the lead is named, and whichever lantern you point at.
     const placed = [];
@@ -265,36 +240,4 @@ export class LanternWeb {
   }
 
   name(item, shown) { if (item.shown !== shown) { item.shown = shown; item.el.classList.toggle('is-named', shown); } }
-
-  spark({x, y, unit}) {
-    for (let i = 0; i < 34; i++) {
-      const a = i * 2.39996, v = unit * (.35 + (i * .618 % 1) * .9);
-      this.sparks.push({x: x + Math.cos(a) * unit * .42, y: y + Math.sin(a) * unit * .4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - unit * .4, life: 1, fade: .45 + (i * .37 % 1) * .5, turn: i % 2 ? 1 : -1});
-    }
-  }
-
-  // Sparks when a lantern arrives, and two moths that cannot leave it alone.
-  fly(lead, moving) {
-    const {c, time} = this, dt = Math.min(.05, time - (this.flown ?? time));
-    this.flown = time;
-    if (!moving) return;
-    c.globalCompositeOperation = 'lighter';
-    this.sparks = this.sparks.filter(s => (s.life -= dt * s.fade) > 0);
-    for (const s of this.sparks) {
-      const drag = Math.exp(-dt * 2.2);
-      s.vx = s.vx * drag + Math.sin(time * 5 + s.fade * 40) * 26 * dt * s.turn; s.vy = s.vy * drag - 34 * dt;
-      s.x += s.vx * dt; s.y += s.vy * dt;
-      const r = 8 * s.life + 3;
-      c.globalAlpha = s.life; c.drawImage(this.glow, s.x - r, s.y - r, r * 2, r * 2);
-    }
-    c.globalCompositeOperation = 'source-over';
-    for (let i = 0; i < 2; i++) {
-      const t = time * (1.25 + i * .32) + i * 2.6, r = lead.unit * (.62 + .16 * Math.sin(t * 1.7)), x = lead.x + Math.cos(t) * r, y = lead.y - lead.unit * .1 + Math.sin(t * 1.55) * r * .62;
-      const flap = Math.abs(Math.sin(time * 17 + i)) * .85 + .15, s = this.small ? 4 : 5.5;
-      c.globalAlpha = .92 * this.near * lead.open; c.fillStyle = '#fff0cf';
-      c.save(); c.translate(x, y); c.rotate(Math.sin(t * 2) * .6);
-      for (const side of [-1, 1]) { c.beginPath(); c.ellipse(side * s * .55 * flap, -s * .2, s * .62 * flap, s * .8, side * .5, 0, TAU); c.fill(); }
-      c.restore();
-    }
-  }
 }
