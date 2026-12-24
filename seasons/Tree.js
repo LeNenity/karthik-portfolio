@@ -77,7 +77,7 @@ export function growTree(random, hill) {
     let x = Math.cos(a) * .2, z = Math.sin(a) * .2;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps, r = girth * Math.pow(1 - t, .7) + .008;
-      nodes.push({x, y: hill(x, z) + .2 * Math.pow(1 - t, 3) + r * .25 + Math.sin(i * 1.3 + k) * .012 - t * t * .09, z, parent, kids: 0, r, born: t * .22 + .01, root: true});
+      nodes.push({x, y: hill(x, z) + .2 * Math.pow(1 - t, 3) + r * .25 + Math.sin(i * 1.3 + k) * .012 - t * t * .09, z, parent, kids: 0, r, born: .42 + t * .3, root: true});
       parent = nodes.length - 1;
       a += (random() - .5) * .42;
       x += Math.cos(a) * .15; z += Math.sin(a) * .15;
@@ -169,7 +169,7 @@ export function leafSprays(nodes, total, random) {
     clumps.push({x: tip.x, y: tip.y, z: tip.z, r, seed: random(), born: tip.born});
   }
   // Under the middle of the crown, where the trunk goes in.
-  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? .55 + i * .14 : 0; clumps.push({x: Math.cos(a) * r, y: (i < 4 ? 2.72 : 2.98) + (i % 3) * .1, z: Math.sin(a) * r, r: .82, seed: random(), born: .42}); }
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? .55 + i * .14 : 0; clumps.push({x: Math.cos(a) * r, y: (i < 4 ? 2.72 : 2.98) + (i % 3) * .1, z: Math.sin(a) * r, r: .82, seed: random(), born: .8 + i % 3 * .06}); }
   const at = new Float32Array(total * 3), out = new Float32Array(total * 3), rnd = new Float32Array(total * 4), clump = new Float32Array(total * 2), born = new Float32Array(total), sums = [];
   let sum = 0; for (const q of clumps) sums.push(sum += q.r * q.r);
   const n = new Vector3(), o = new Vector3(), p = new Vector3();

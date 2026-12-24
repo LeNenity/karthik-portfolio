@@ -13,7 +13,7 @@ import {Landscape, PATH_GLSL, pathMask} from './Landscape.js';
 import {SKY_FRAGMENT} from './Sky.js';
 import {Life} from './Life.js';
 import {Snowmen} from './Snowmen.js';
-import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, DAWN, NIGHT} from './seasons.js';
+import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, DAWN} from './seasons.js';
 
 const TAU = Math.PI * 2;
 const RAD = Math.PI / 180;
@@ -94,13 +94,15 @@ const WIND = `
 
 // uGrow runs from 0 (seed) to 1.2 (grown). Limbs lengthen from the root and thicken with age.
 // While the crown is full, its smaller limbs draw in, so none poke out through the leaves.
+// A young tree is slim for its height, and fills out sideways last.
+const YOUNG = `vec3 young(vec3 p) { float wide = pow(uTreeScale, 1.45); return p * vec3(wide, uTreeScale, wide); }`;
 const GROWTH = `
-  attribute vec4 aAxis; attribute vec3 aLimb; uniform float uGrow, uTreeScale, uLeafyA, uLeafyB; ${SWEEP}
+  attribute vec4 aAxis; attribute vec3 aLimb; uniform float uGrow, uTreeScale, uLeafyA, uLeafyB; ${SWEEP} ${YOUNG}
   vec3 grown(vec3 p) {
     float girth = smoothstep(0., .1, uGrow - aAxis.w) * (.2 + .8 * smoothstep(.1, 1., uGrow));
     float leafy = mix(uLeafyA, uLeafyB, sweep(clamp((7.6 - aAxis.y) / 7.6, 0., 1.)));
     girth *= 1. - leafy * smoothstep(1.7, 2., aAxis.y) * smoothstep(.15, .11, aLimb.y) * smoothstep(.75, 1.1, uGrow);
-    return (aAxis.xyz + (p - aAxis.xyz) * girth) * uTreeScale;
+    return young(aAxis.xyz + (p - aAxis.xyz) * girth);
   }`;
 
 const LEAF_VERTEX = `
@@ -110,7 +112,7 @@ const LEAF_VERTEX = `
   attribute vec4 aRandom;   // rank, tint, spin, size
   attribute vec2 aClump;    // clump seed, depth in crown
   uniform float uDensityA, uDensityB, uScaleA, uScaleB, uBlossomA, uBlossomB;
-  ${SWEEP} ${WIND}
+  ${SWEEP} ${WIND} ${YOUNG}
   varying vec2 vLeafUv;
   varying float vSeason, vHue;
   vec4 leafPosition() {
@@ -125,16 +127,16 @@ const LEAF_VERTEX = `
     float blossom = step(.5, mix(uBlossomA, uBlossomB, step(.5, m)));
     float swap = 1. - abs(uBlossomA - uBlossomB) * .55 * pow(1. - abs(m * 2. - 1.), 2.);
     float size = aRandom.w * grown * mix(uScaleA, uScaleB, m) * swap;
-    float open = clamp((uGrow - aBorn) / .13, 0., 1.);
+    float open = clamp((uGrow - aBorn) / .2, 0., 1.);
     // The lowest leaves draw back while lanterns hang among them.
     size *= 1. - clamp(uRing * 2., 0., 1.) * step(1.4, aAt.y) * smoothstep(3.05, 2.6, aAt.y) * smoothstep(1., 1.7, length(aAt.xz));
     // Leaves overshoot a touch as they burst open.
-    size *= pow(uTreeScale, .72) * open * (1. + sin(open * 3.1416) * .35);
+    size *= pow(uTreeScale, .85) * open * (1. + sin(open * 3.1416) * .12);
     vec3 sway = wind(aAt, aClump.x) * .085 * (.4 + length(aAt.xz) * .2);
     float spin = aRandom.z * 6.2832 + sin(uTime * 1.9 + aRandom.y * 40.) * .07 * uWind;
     vec2 corner = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * position.xy * size;
     vLeafUv = vec2((mix(.006, .994, uv.x) + blossom * 2. + step(.5, fract(aRandom.y * 17.))) * .25, uv.y);
-    vec4 view = viewMatrix * vec4(aAt * uTreeScale + sway, 1.);
+    vec4 view = viewMatrix * vec4(young(aAt) + sway * uTreeScale, 1.);
     view.xy += corner;
     return view;
   }`;
@@ -166,7 +168,7 @@ export class TreeScene {
       uSunDirection: {value: new Vector3()}, uKeyDirection: {value: new Vector3()},
       uKeyColor: {value: c()}, uAmbient: {value: c()}, uBounce: {value: c()},
       uHorizon: {value: c()}, uFog: {value: .01}, uEvening: {value: 0}, uBloomed: {value: 99}, uGrow: {value: 1.2}, uTreeScale: {value: 1},
-      uLamp: {value: new Vector4()}, uRing: {value: 0}, uCut: {value: 1e4}
+      uLamp: {value: new Vector4()}, uRing: {value: 0}
     };
     const random = seeded(20261);
     this.buildLights();
@@ -234,7 +236,7 @@ export class TreeScene {
 
   buildTree(random) {
     this.nodes = growTree(random, hill);
-    this.barkUniforms = this.uniforms({uBark: {value: this.keep(barkTexture(this.art.bark))}, uSnowA: {value: 0}, uSnowB: {value: 0}, uMossA: {value: 0}, uMossB: {value: 0}, uLeafyA: {value: 0}, uLeafyB: {value: 0}});
+    this.barkUniforms = this.uniforms({uBark: {value: this.keep(barkTexture(this.art.bark))}, uSnowA: {value: 0}, uSnowB: {value: 0}, uMossA: {value: 0}, uMossB: {value: 0}, uLeafyA: {value: 0}, uLeafyB: {value: 0}, uYoung: {value: 0}});
     const material = this.surface({}, this.barkUniforms, {
       head: `${GROWTH}
  attribute vec3 aAlong; varying vec3 vLimb, vAt, vUp, vAround, vAlongside;\n`,
@@ -242,7 +244,7 @@ export class TreeScene {
         vLimb = aLimb; vAt = position; vUp = objectNormal;
         vAround = normalMatrix * cross(aAlong, objectNormal); vAlongside = normalMatrix * aAlong;`
     }, {
-      head: `uniform sampler2D uBark; uniform float uSnowA, uSnowB, uMossA, uMossB; uniform vec4 uLamp; varying vec3 vLimb, vAt, vUp, vAround, vAlongside; ${SWEEP}
+      head: `uniform sampler2D uBark; uniform float uYoung, uSnowA, uSnowB, uMossA, uMossB; uniform vec4 uLamp; varying vec3 vLimb, vAt, vUp, vAround, vAlongside; ${SWEEP}
         float bh(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
         float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
           return mix(mix(bh(i), bh(i + vec2(1., 0.)), f.x), mix(bh(i + vec2(0., 1.)), bh(i + 1.), f.x), f.y); }\n`,
@@ -254,6 +256,8 @@ export class TreeScene {
         bark = mix(vec3(.14, .09, .06), bark, thick);
         // Darker down in the roots, where the ground shades it.
         bark *= mix(.5, 1., smoothstep(-.05, .6, vAt.y));
+        // Green while it is young.
+        bark = mix(bark, mix(vec3(.1, .3, .035), vec3(.2, .5, .07), broad), uYoung);
         float turned = sweep(clamp((7.6 - vAt.y) / 7.6, 0., 1.)), snow = mix(uSnowA, uSnowB, turned);
         // Moss on top of roots and limbs, and up the shaded side of the trunk, thickest in the furrows.
         float damp = vUp.y * .55 + smoothstep(1.9, .0, vAt.y) * .34 + vUp.x * -.16 + (broad - .5) * 1.15 + (.55 - high) * .3, moss = smoothstep(.46, .78, damp) * mix(uMossA, uMossB, turned) * smoothstep(.04, .1, vLimb.y);
@@ -562,7 +566,7 @@ export class TreeScene {
     g.setIndex(index);
     g.computeVertexNormals();
     if (g.attributes.normal.getY(400) < 0) { for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]]; g.setIndex(index); g.computeVertexNormals(); }
-    const FIELD = `uniform float uCut; uniform vec3 uRootA, uRootB, uTipA, uTipB; uniform float uSnowA, uSnowB; varying vec3 vGround; ${SWEEP} ${PHASE} ${PATH_GLSL}
+    const FIELD = `uniform vec3 uRootA, uRootB, uTipA, uTipB; uniform float uSnowA, uSnowB; varying vec3 vGround; ${SWEEP} ${PHASE} ${PATH_GLSL}
       float gh(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(gh(i), gh(i + vec2(1., 0.)), f.x), mix(gh(i + vec2(0., 1.)), gh(i + 1.), f.x), f.y); }\n`;
@@ -570,7 +574,6 @@ export class TreeScene {
       head: 'varying vec3 vGround;\n', body: '#include <begin_vertex>\n vGround = position;'
     }, {
       head: FIELD, body: `
-        if (vGround.z > uCut) discard;
         float m = sweep(groundPhase(vGround.xz));
         float patches = gn(vGround.xz * .55) * .6 + gn(vGround.xz * 2.7) * .25 + gn(vGround.xz * 11.) * .15;
         vec3 root = mix(uRootA, uRootB, m), tip = mix(uTipA, uTipB, m);
@@ -630,7 +633,6 @@ export class TreeScene {
         vTall = aTall; vTint = aVary.y; vGround = aSpot.xyz; vRoll = roll;`
     }, {
       head: FIELD + 'varying float vTall, vTint, vRoll;\n', body: `
-        if (vGround.z > uCut) discard;
         float m = sweep(groundPhase(vGround.xz));
         float patches = gn(vGround.xz * .55);
         vec3 root = mix(uRootA, uRootB, m), tip = mix(uTipA, uTipB, m);
@@ -805,9 +807,9 @@ export class TreeScene {
     if (immediate) this.position = this.target;
   }
 
-  /** Plays the opening film once. `name` is called when the words may come in, `gust` as the crown bursts open, `done` on the last frame. */
-  startOpening({done, name, gust}) {
-    this.opening = new Opening(this, hill, {short: this.level > 1, done, name, gust});
+  /** Plays the opening once. `name` is called when the words may come in, `done` on the last frame. */
+  startOpening({done, name}) {
+    this.opening = new Opening(this, hill, {short: this.level > 1, done, name});
     this.opening.update(0);
     this.renderer.compile(this.scene, this.camera);
   }
@@ -823,19 +825,19 @@ export class TreeScene {
       this.position += (this.target - this.position) * (1 - Math.exp(-MOTION.damping * delta));
     }
     if (this.opening) this.opening.update(delta);
-    this.dawn = this.opening?.dawn || 0; this.night = this.opening?.night || 0;
+    this.dawn = this.opening?.dawn || 0;
     const i = Math.min(STOPS.length - 2, Math.floor(this.position));
     const raw = this.position - i, t = ease(raw);
     const a = STOPS[i], b = STOPS[i + 1];
     this.festival?.update(this.still ? 0 : delta);
-    if (this.opening && this.position < .02) { const [from, to, k] = this.opening.years(); this.applySeason(SEASONS[from], SEASONS[to], k); } else this.applySeason(SEASONS[a.season], SEASONS[b.season], t);
+    this.applySeason(SEASONS[a.season], SEASONS[b.season], t);
     this.applyCamera(a, b, t);
     this.shared.uTime.value = this.time;
     this.shared.uWind.value = this.still ? 0 : MOTION.windStrength * (this.opening?.breeze || 1);
   }
 
   applySeason(a, b, t) {
-    const dawn = this.dawn, night = this.night, flash = this.opening?.flash || 0;
+    const dawn = this.dawn;
     const pair = this.pair ||= {x: new Color(), y: new Color()};
     const blend = (out, x, y) => out.copy(pair.x.set(x)).lerp(pair.y.set(y), t);
     const num = (x, y) => mix(x, y, t);
@@ -845,33 +847,32 @@ export class TreeScene {
     const dust = this.landscape.dust, lies = (season, part) => part * ((SEASONS[season] === a ? 1 - t : 0) + (SEASONS[season] === b ? t : 0));
     for (const season in dust) { const amount = clamp(lies(season, 1) * 1.6 - .6); dust[season].visible = amount > .01; dust[season].scale.setScalar(Math.max(.01, amount)); }
     s.uEvening.value = num(a.sky.evening || 0, b.sky.evening || 0);
-    blend(sky.uTop.value, a.sky.top, b.sky.top).lerp(pair.x.set(DAWN.top), dawn).lerp(pair.x.set(NIGHT.top), night);
-    blend(sky.uMid.value, a.sky.mid, b.sky.mid).lerp(pair.x.set(DAWN.mid), dawn).lerp(pair.x.set(NIGHT.mid), night);
-    blend(sky.uLow.value, a.sky.low, b.sky.low).lerp(pair.x.set(DAWN.low), dawn).lerp(pair.x.set(NIGHT.low), night);
-    blend(s.uHorizon.value, a.sky.horizon, b.sky.horizon).lerp(pair.x.set(DAWN.horizon), dawn).lerp(pair.x.set(NIGHT.horizon), night);
-    blend(sky.uSunColor.value, a.sun.color, b.sun.color).lerp(pair.x.set(DAWN.light), dawn).lerp(pair.x.set('#dfe9ff'), night);
-    sky.uGlow.value = num(a.sun.glow, b.sun.glow) * (1 - night * .85) * (1 + flash * 1.6);
-    s.uEvening.value = mix(s.uEvening.value, 1, night);
-    sky.uRays.value = num(a.sun.rays || 0, b.sun.rays || 0) * (1 - night) + dawn * .5 + flash * .6;
+    blend(sky.uTop.value, a.sky.top, b.sky.top).lerp(pair.x.set(DAWN.top), dawn);
+    blend(sky.uMid.value, a.sky.mid, b.sky.mid).lerp(pair.x.set(DAWN.mid), dawn);
+    blend(sky.uLow.value, a.sky.low, b.sky.low).lerp(pair.x.set(DAWN.low), dawn);
+    blend(s.uHorizon.value, a.sky.horizon, b.sky.horizon).lerp(pair.x.set(DAWN.horizon), dawn);
+    blend(sky.uSunColor.value, a.sun.color, b.sun.color).lerp(pair.x.set(DAWN.light), dawn);
+    sky.uGlow.value = num(a.sun.glow, b.sun.glow);
+    sky.uRays.value = num(a.sun.rays || 0, b.sun.rays || 0) + dawn * .5;
     sky.uWisps.value = num(a.sky.wisps || 0, b.sky.wisps || 0);
-    sky.uRainbow.value = num(a.sky.rainbow || 0, b.sky.rainbow || 0) * (this.opening ? 0 : 1);
+    sky.uRainbow.value = num(a.sky.rainbow || 0, b.sky.rainbow || 0);
     sky.uAurora.value = num(a.sky.aurora || 0, b.sky.aurora || 0);
     const cloud = this.landscape.clouds.material.uniforms;
     cloud.uCover.value = num(a.sky.clouds || 0, b.sky.clouds || 0);
-    blend(cloud.uLit.value, a.sky.cloud[0], b.sky.cloud[0]).lerp(pair.x.set(DAWN.cloud[0]), dawn).lerp(pair.x.set(NIGHT.cloud[0]), night);
-    blend(cloud.uBody.value, a.sky.cloud[1], b.sky.cloud[1]).lerp(pair.x.set(DAWN.cloud[1]), dawn).lerp(pair.x.set(NIGHT.cloud[1]), night);
-    blend(cloud.uShade.value, a.sky.cloud[2], b.sky.cloud[2]).lerp(pair.x.set(DAWN.cloud[2]), dawn).lerp(pair.x.set(NIGHT.cloud[2]), night);
+    blend(cloud.uLit.value, a.sky.cloud[0], b.sky.cloud[0]).lerp(pair.x.set(DAWN.cloud[0]), dawn);
+    blend(cloud.uBody.value, a.sky.cloud[1], b.sky.cloud[1]).lerp(pair.x.set(DAWN.cloud[1]), dawn);
+    blend(cloud.uShade.value, a.sky.cloud[2], b.sky.cloud[2]).lerp(pair.x.set(DAWN.cloud[2]), dawn);
     this.landscape.clouds.visible = cloud.uCover.value > .01;
     const alive = this.still || this.opening ? 0 : 1;
     this.life.show(num(a.particles.butterflies || 0, b.particles.butterflies || 0) * alive, num(a.particles.fireflies || 0, b.particles.fireflies || 0) * alive);
     this.sunHeight = num(a.sun.height, b.sun.height);
     this.keyHeight = num(a.key.height, b.key.height);
 
-    blend(this.key.color, a.key.color, b.key.color).lerp(pair.x.set(DAWN.light), dawn).lerp(pair.x.set(NIGHT.light), night);
-    this.key.intensity = num(a.key.intensity, b.key.intensity) * (1 + dawn * .12) * (1 - night * .72) * (1 + flash * .55);
+    blend(this.key.color, a.key.color, b.key.color).lerp(pair.x.set(DAWN.light), dawn);
+    this.key.intensity = num(a.key.intensity, b.key.intensity) * (1 + dawn * .12);
     blend(this.hemi.color, a.hemi.sky, b.hemi.sky).lerp(pair.x.set('#e9c9d6'), dawn);
     blend(this.hemi.groundColor, a.hemi.ground, b.hemi.ground).lerp(pair.x.set('#a98a63'), dawn);
-    this.hemi.intensity = num(a.hemi.intensity, b.hemi.intensity) * (1 + dawn * .75) * (1 - night * .8) * (1 + flash * .3);
+    this.hemi.intensity = num(a.hemi.intensity, b.hemi.intensity) * (1 + dawn * .75);
     s.uKeyColor.value.copy(this.key.color).multiplyScalar(this.key.intensity * .3);
     s.uAmbient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .4);
     s.uBounce.value.copy(this.hemi.groundColor).multiplyScalar(this.hemi.intensity * .35);
@@ -910,7 +911,7 @@ export class TreeScene {
 
     const f = this.flowers.material.uniforms;
     f.uA.value = a.flowers; f.uB.value = b.flowers;
-    this.flowers.visible = a.flowers + b.flowers > 0 && !(this.opening?.at < 3.9);
+    this.flowers.visible = a.flowers + b.flowers > 0;
     const d = this.litter.material.uniforms, late = a.litter ? (b.litter ? t > .5 : false) : true;
     d.uA.value = a.litter; d.uB.value = b.litter;
     // Petals sink into the grass before autumn leaves take their place.
@@ -918,9 +919,9 @@ export class TreeScene {
     const on = late ? b : a;
     d.uC1.value.set(on.litterColors[0]); d.uC2.value.set(on.litterColors[1]);
     d.uCell.value = on.blossom ? 1 : 2;
-    this.litter.visible = a.litter + b.litter > 0 && !(this.opening?.at < 4);
+    this.litter.visible = a.litter + b.litter > 0;
     for (const [name, mesh] of Object.entries(this.air)) {
-      const w = this.still ? 0 : num(a.particles[name], b.particles[name]) * (this.opening ? 1 - this.opening.sky : 1);
+      const w = this.still ? 0 : num(a.particles[name], b.particles[name]);
       mesh.material.uniforms.uWeight.value = w;
       mesh.visible = w > .002;
     }
@@ -952,12 +953,8 @@ export class TreeScene {
     this.camera.setViewOffset(this.width, this.height, -shift * this.width / 2,
       m ? mix(a.mobileLift ?? CAMERA.mobile.lift, b.mobileLift ?? CAMERA.mobile.lift, t) * this.height * (film ? film.frame : 1) + (this.festival?.lift || 0) : 0, this.width, this.height);
 
-    let sun = angle + Math.PI - mix(a.sun, b.sun, t) * RAD;
+    const sun = angle + Math.PI - mix(a.sun, b.sun, t) * RAD;
     if (a.sunHeight || b.sunHeight) this.sunHeight = mix(a.sunHeight ?? SEASONS[a.season].sun.height, b.sunHeight ?? SEASONS[b.season].sun.height, t);
-    // Before that a moon stands high on the left; the sun then comes up right behind the shoot.
-    if (film && this.opening.at < 3.9) { const k = clamp((this.opening.at - 3.55) / .35), up = this.opening.at > 2.4; sun = mix(up ? angle + film.turn + Math.PI : angle + Math.PI + .42, sun, up ? k : 0); this.sunHeight = up ? mix(-.02 + .12 * ease(clamp((this.opening.at - 2.85) / .7)), this.sunHeight, k) : .4; }
-    // In the film the sun crosses the sky once for every day that goes by.
-    if (film && this.opening.at < 6.2 && this.opening.at > 3.9) { const day = ((this.opening.sweep % 1) + 1) % 1, k = clamp((6.2 - this.opening.at) / .4) * clamp((this.opening.at - 3.9) / .2); sun = mix(sun, film.turn + angle + Math.PI + (day - .5) * 2.6, k); this.sunHeight = mix(this.sunHeight, Math.sin(day * Math.PI) * .62 - .06, k); }
     this.shared.uSunDirection.value.set(Math.sin(sun), this.sunHeight, Math.cos(sun)).normalize();
     const key = angle + Math.PI - mix(a.key, b.key, t) * RAD;
     const dir = this.shared.uKeyDirection.value.set(Math.sin(key), this.keyHeight, Math.cos(key)).normalize();

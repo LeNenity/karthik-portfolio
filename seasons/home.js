@@ -28,7 +28,7 @@ export function open() {
     for (const type of ['wheel', 'touchmove', 'keydown', 'scroll']) addEventListener(type, hurry, listen);
     skip.addEventListener('click', hurry, listen);
     root.classList.add('season-growing');
-    scene.startOpening({done: () => { stop.abort(); root.classList.remove('season-growing'); reveal(); }, name: () => reveal(), gust: () => storm.gust('summer')});
+    scene.startOpening({done: () => { stop.abort(); root.classList.remove('season-growing'); reveal(); }, name: () => reveal()});
   }
   const overlay = new ScrollOverlay((position, now) => {
     if (!scene) return;
@@ -134,7 +134,7 @@ export function open() {
     });
   }
 
-  startBar({drowsy: true});
+  startBar({hide: false});
   const arrived = Promise.all([opened, storm.clear]);
   arrived.then(() => { root.classList.add('season-greeting'); if (scene?.still) for (const wait of [30, 400]) setTimeout(() => { if (!away) paint(); }, wait); });
   for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, arrived);

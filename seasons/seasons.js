@@ -117,8 +117,3 @@ export const QUALITY = [
 export const DAWN = {
   top: '#8fa9d8', mid: '#e9c3c4', low: '#ffd2a2', horizon: '#ffe2a0', light: '#ffd9a4', cloud: ['#fff3dc', '#ffdcb8', '#d9a7a8']
 };
-
-/** The hour before that, and the nights that go by in the film. */
-export const NIGHT = {
-  top: '#0b1434', mid: '#1a2a5c', low: '#38487f', horizon: '#5a628f', light: '#9db4ea', cloud: ['#6f7fb4', '#46558c', '#2b3768']
-};
