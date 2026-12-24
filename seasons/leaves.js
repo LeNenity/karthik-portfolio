@@ -174,6 +174,7 @@
     /** Resolves once the page can be seen: at once, or as the leaves start to thin. */
     get clear() { return clear; },
     get covering() { return phase === 'covering'; },
+    get falling() { return phase === 'falling'; },
     /** True once this page is hidden for good, on its way to the next. */
     get leaving() { return phase === 'covering' && gone; },
     /** Set by main.js: puts the next page in place behind the leaves. Without it the browser loads the page. */

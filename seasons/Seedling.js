@@ -106,7 +106,7 @@ export class Seedling {
   }
 
   update(sprout, rise, handover, time) {
-    const height = sprout * .42 + rise * .3, hook = 1 - Math.min(1, sprout * 1.25);
+    const height = (sprout * .42 + rise * .3) * (1 - handover * .8), hook = 1 - Math.min(1, sprout * 1.25);
     const shiver = this.shake > 0 && this.shake < 1 ? Math.sin(this.shake * 30) * .09 * (1 - this.shake) : 0, sway = Math.sin(time * 1.7) * .025 * (sprout + rise) + shiver;
     const p = this.stem.geometry.attributes.position, girth = (.014 + .016 * rise) * Math.min(1, sprout * 4) * (1 - handover * .6);
     for (let r = 0; r <= this.rings; r++) {

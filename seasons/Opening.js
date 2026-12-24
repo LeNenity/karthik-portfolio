@@ -164,7 +164,7 @@ export class Opening {
     // ---- the shoot, the sapling, the tree
     const sprout = part(t, 3.0, 3.5), rise = part(t, 3.35, 3.9), over = part(t, 3.62, 3.95);
     this.seedling.update(sprout, rise, over, t); if (t > 4.4) this.seedling.remove();
-    s.uGrow.value = 1.2 * Math.sqrt(part(t, 3.5, 4.75)); s.uTreeScale.value = .1 + .9 * Math.pow(part(t, 3.6, 5.95), 1.3);
+    s.uGrow.value = 1.2 * Math.sqrt(part(t, 3.3, 4.4)); s.uTreeScale.value = .1 + .9 * Math.pow(part(t, 3.6, 5.95), 1.3);
     this.bloom = part(t, 3.9, 5.4); s.uBloomed.value = t < 6 ? Math.pow(clamp((t - 3.4) / 2.2), 1.5) * 30 : 99;
     // Earth and dew thrown up. They fall back in slow motion.
     const {crumbs, swarm} = this, b = t - 3.12; crumbs.mesh.visible = b > 0 && b < 1.5;

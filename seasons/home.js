@@ -18,7 +18,7 @@ export function open() {
   // then the name and buttons arrive. Scrolling, a key or Skip hurries it along.
   let reveal;
   const opened = root.classList.contains('season-opening') ? new Promise(resolve => {
-    reveal = () => { root.classList.remove('season-opening'); resolve(); };
+    reveal = () => { root.classList.add('season-grown'); root.classList.remove('season-opening'); resolve(); };
   }) : null;
   function playOpening() {
     if (!opened) return;
@@ -47,7 +47,7 @@ export function open() {
   function tick(now) {
     frame = requestAnimationFrame(tick);
     // The slowest machines draw every other frame: steady and even beats fast and uneven.
-    if (site.level > 2 && !scene.opening && (half = !half)) return;
+    if ((site.level > 2 && !scene.opening || storm.falling) && (half = !half)) return;
     if (!scene.opening) watch(now - last);
     const delta = Math.min(scene.opening ? .2 : .05, (now - last) / 1000);
     last = now;

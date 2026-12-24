@@ -34,7 +34,7 @@ main:focus { outline: none; }
 #season-canvas { display: block; width: 100%; height: 100%; visibility: hidden; }
 .season-ready #season-canvas { visibility: visible; animation: scene-in .5s ease backwards; }
 /* Behind the leaves, or before the opening, there is nothing to fade from. */
-:is(.is-covered, .season-opening).season-ready #season-canvas { animation: none; }
+:is(.is-covered, .season-opening, .season-grown).season-ready #season-canvas { animation: none; }
 @keyframes scene-in { from { opacity: 0; } }
 #portfolio { position: relative; z-index: 1; }
 .season-waiting #portfolio { visibility: hidden; }

@@ -68,6 +68,19 @@ export function open() {
   // ---- the moving picture at the top
   playScene(still, storm.clear, signal);
 
+  // ---- two of the leaves that brought you here come to rest on the title, then slip off it
+  const paper = $('.title-paper');
+  if (!still.matches && window.siteTier.level < 3 && root.classList.contains('is-covered')) storm.clear.then(() => {
+    const {front} = storm.paint(storm.kindOf(new URL(location.href))), wide = paper.offsetWidth;
+    [[.2, 0, 3400, 1], [.74, 4, 4300, -1]].forEach(([at, kind, stay, way]) => {
+      const leaf = document.createElement('canvas'), size = 58, x = wide * at; leaf.width = leaf.height = 116; leaf.getContext('2d').drawImage(front[kind], 0, 0, 116, 116); leaf.setAttribute('aria-hidden', 'true');
+      leaf.style.cssText = `position:absolute;left:0;top:0;width:${size}px;height:${size}px;z-index:4;pointer-events:none;will-change:transform`; paper.append(leaf);
+      const pose = (dx, y, turn, flat = 1, opacity = 1) => ({transform: `translate(${(x + dx).toFixed(0)}px,${y}px) rotate(${turn}deg) scaleY(${flat})`, opacity}), whole = 900 + stay + 900, t = ms => ms / whole;
+      leaf.animate([{...pose(-150 * way, -330, -150 * way), easing: 'ease-in-out'}, {...pose(50 * way, -200, -40 * way, .7), offset: t(300), easing: 'ease-in-out'}, {...pose(-26 * way, -100, -110 * way, .9), offset: t(600), easing: 'ease-in-out'}, {...pose(0, -size * .66, -76 * way, .62), offset: t(900), easing: 'ease-out'}, {...pose(0, -size * .64, -72 * way, .6), offset: t(900 + stay * .8), easing: 'ease-in'},
+        {...pose(16 * way, -size * .5, -50 * way, .7), offset: t(900 + stay), easing: 'ease-in'}, {...pose(90 * way, 190, 40 * way, .9), offset: t(900 + stay + 500)}, pose(40 * way, 420, 120 * way, .6, 0)], {duration: whole, fill: 'both'}).finished.then(() => leaf.remove(), () => {});
+    });
+  });
+
   // ---- things arrive as you reach them
   root.classList.add('is-live');
   // The page is ready behind the leaves: let them go once the first frame of the picture is painted.
