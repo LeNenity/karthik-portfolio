@@ -21,7 +21,7 @@ export function startCableCars(still, signal) {
   if (!holder) return;
   const [ground, sheet] = holder.querySelectorAll('canvas'), g = ground.getContext('2d'), c = sheet.getContext('2d'), site = window.siteTier;
   const night = document.body.dataset.page === 'outpost-07', season = night ? 'night' : document.documentElement.dataset.season || 'autumn', tones = LAND[season], leaf = LEAF[season];
-  let W, H, k, ratio, art, ends, cars = [], turn = 0, seen = false, frame = 0, last = 0, time = 0, half = false, near = false, px = -1e4, py = 0, push = 0;
+  let W, H, k, ratio, art, ends, cars = [], turn = 0, seen = false, frame = 0, last = 0, time = 0, half = false;
   // Two wires, one each way. Between the stations they sag like a real rope.
   const wire = (x, lane) => { const t = (x - ends[0]) / (ends[1] - ends[0]); return mix(ends[2], ends[3], t) + ends[4] * 4 * t * (1 - t) + lane * 15 * k; };
 
@@ -79,17 +79,14 @@ export function startCableCars(still, signal) {
     cars.map((q, i) => ({...place(q), a: q.a, img: art[i % 6]})).sort((a, b) => a.z - b.z).forEach(({x, y, z, a, img}) => { c.save(); c.translate(x, y); c.rotate(a); c.drawImage(img, -32 * k * z, -6 * k * z, 64 * k * z, 92 * k * z); c.restore(); });
   }
   function step(dt) {
-    time += dt; turn += dt * 30 / (RX * k); push *= Math.exp(-dt * 6);
+    time += dt; turn += dt * 30 / (RX * k);
     cars.forEach((q, i) => {
-      q.at = (q.at + dt * 30 / (ends[1] - ends[0]) / 2) % 1; const {x, y} = place(q);
-      if (near && Math.abs(px - x) < 34 * k && py > y - 8 && py < y + 84 * k) q.v += clamp(push, -40, 40) * dt * -.9;
+      q.at = (q.at + dt * 30 / (ends[1] - ends[0]) / 2) % 1;
       q.v += (-(q.a - Math.sin(time * 1.1 + i * 2.1) * .022) * 9 - q.v * 1.1) * dt; q.a = clamp(q.a + q.v * dt, -.42, .42);
     });
   }
   const tick = now => { frame = 0; if (site.level > 1 && (half = !half)) return wake(); const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); paint(); wake(); };
   const wake = () => { if (frame || !art || !seen || signal?.aborted || document.hidden || still.matches) return; if (performance.now() - last > 300) last = performance.now(); frame = requestAnimationFrame(tick); };
-  holder.addEventListener('pointermove', e => { const b = holder.getBoundingClientRect(), x = e.clientX - b.left; if (near) push += clamp(x - px, -30, 30); px = x; py = e.clientY - b.top; near = true; }, {passive: true});
-  holder.addEventListener('pointerleave', () => { near = false; });
   // Nothing is drawn, or even prepared, until the end of the page is getting close.
   new IntersectionObserver(([e], self) => { if (!e.isIntersecting) return; self.disconnect(); new ResizeObserver(size).observe(holder); }, {rootMargin: '700px'}).observe(holder);
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(holder);
