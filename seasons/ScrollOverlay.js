@@ -6,9 +6,9 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const SECTIONS = {home: 'hero', about: 'about', skills: 'skills', projects: 'projects', contact: 'contact'};
 
 export class ScrollOverlay {
-  constructor(onMove) {
+  constructor(onMove, onTravel) {
     this.root = document.documentElement;
-    this.onMove = onMove;
+    this.onMove = onMove; this.onTravel = onTravel;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.stops = STOPS.map(config => {
       const element = document.querySelector(`[data-stop="${config.id}"]`);
@@ -53,26 +53,18 @@ export class ScrollOverlay {
 
   jump(id) { scrollTo({top: this.target(id).top, behavior: 'instant'}); this.read(); }
 
-  /** Straight there: the words step aside, the camera walks round the tree, and only the last stop speaks. */
+  /** Straight there: the words fade, the camera makes one move, and only the last stop speaks. */
   glide(id) {
     const {i, top} = this.target(id), from = this.position, far = Math.abs(i - from);
-    if (this.reduced.matches || far < .3) { cancelAnimationFrame(this.frame); this.gliding = false; scrollTo({top, behavior: this.reduced.matches ? 'instant' : 'smooth'}); return; }
-    cancelAnimationFrame(this.frame);
-    this.gliding = true;
+    if (this.reduced.matches || far < .3) { this.land(); scrollTo({top, behavior: this.reduced.matches ? 'instant' : 'smooth'}); return; }
+    this.gliding = {top};
     this.root.classList.add('is-gliding');
     for (const stop of this.stops) this.activate(stop, false);
-    scrollTo({top, behavior: 'instant'});
     this.paint(STOPS[i]);
-    const time = clamp(1050 + far * 260, 1300, 2000);
-    let began = 0;
-    const step = now => {
-      began ||= now;
-      const t = clamp((now - began) / time, 0, 1);
-      this.position = from + (i - from) * (t * t * t * (t * (t * 6 - 15) + 10));
-      this.onMove(this.position, true);
-      if (t < 1) this.frame = requestAnimationFrame(step); else this.land();
-    };
-    this.frame = requestAnimationFrame(step);
+    const seconds = this.onTravel(i, clamp(1.05 + far * .12, 1.1, 1.5));
+    clearTimeout(this.timer);
+    // The page itself moves once its words are gone, and the next ones come in while the camera is still settling.
+    this.timer = setTimeout(() => { scrollTo({top, behavior: 'instant'}); this.timer = setTimeout(() => this.land(), seconds * 700 - 210); }, 210);
   }
 
   /** While another page is showing, and back again. */
@@ -81,8 +73,9 @@ export class ScrollOverlay {
 
   land() {
     if (!this.gliding) return;
-    cancelAnimationFrame(this.frame);
-    this.gliding = false;
+    clearTimeout(this.timer);
+    if (Math.abs(scrollY - this.gliding.top) > 2) scrollTo({top: this.gliding.top, behavior: 'instant'});
+    this.gliding = null;
     this.root.classList.remove('is-gliding');
     this.read();
   }

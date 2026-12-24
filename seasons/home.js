@@ -34,7 +34,7 @@ export function open() {
     if (!scene) return;
     scene.goTo(position, now);
     if (scene.still) paint();
-  });
+  }, (stop, seconds) => { if (!scene) return .5; scene.travel(stop, seconds); return seconds; });
 
   function paint() {
     scene.update(0);
@@ -115,23 +115,49 @@ export function open() {
     });
   }
 
-  // The swing takes a push, and the snowmen notice you.
+  // The swing can be pulled or pushed, birds keep their distance, and the snowmen notice you.
   function playWith() {
     const free = event => !event.target.closest?.('a, button, input, .scrap, .lantern-web, .bar, .vine');
-    const seat = scene.landscape.seat, spot = seat.position.clone(), {camera} = scene;
-    const near = event => { seat.getWorldPosition(spot); const p = spot.project(camera), dx = (p.x + 1) / 2 * scene.width - event.clientX, dy = (1 - p.y) / 2 * scene.height - event.clientY; return p.z < 1 && Math.abs(dx) < 62 && dy < 46 && dy > -80; };
-    let over = false;
+    const {camera, landscape} = scene, {swing, seat} = landscape, at = seat.position.clone(), top = seat.position.clone();
+    const onScreen = v => { v.project(camera); return [(v.x + 1) / 2 * scene.width, (1 - v.y) / 2 * scene.height, v.z]; };
+    // Anywhere along the ropes will do, and a good way round the seat.
+    const near = event => {
+      if (landscape.tuck > .1) return false;
+      const [x, y, z] = onScreen(seat.getWorldPosition(at)), [tx, ty] = onScreen(swing.getWorldPosition(top)); if (z > 1) return false;
+      const dx = x - tx, dy = y - ty, k = Math.min(1.15, Math.max(.25, ((event.clientX - tx) * dx + (event.clientY - ty) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(event.clientX - tx - dx * k, event.clientY - ty - dy * k) < (event.pointerType === 'mouse' ? 34 : 48) + 14 * k;
+    };
+    // How far the seat moves on the screen for each radian: the hand and the seat stay together.
+    const across = () => { const one = angle => { at.set(0, -Math.cos(angle) * landscape.drop, Math.sin(angle) * landscape.drop); swing.localToWorld(at); return onScreen(at)[0]; }; return (one(.3) - one(-.3)) / .6; };
+    const idle = () => away || scene.still || scene.opening;
+    let over = false, hand = null;
+    const point = yes => { if (over !== yes) root.classList.toggle('can-touch', over = yes); };
     addEventListener('pointermove', event => {
-      if (away || scene.still || scene.opening || event.pointerType === 'touch') return;
-      const open = free(event), swing = open && near(event), snow = root.dataset.at === 'contact' && scene.snowmen.touch(camera, scene.width, scene.height, event.clientX, event.clientY) && open;
-      if (swing) scene.landscape.push(Math.max(-22, Math.min(22, event.movementX)) * .012);
-      if (over !== (swing || snow)) root.classList.toggle('can-touch', over = swing || snow);
-    }, {passive: true});
-    addEventListener('click', event => {
-      if (away || scene.still || scene.opening || !free(event)) return;
-      if (near(event)) scene.landscape.push(scene.landscape.angle < 0 ? -1.3 : 1.3);
-      else if (root.dataset.at === 'contact') scene.snowmen.touch(camera, scene.width, scene.height, event.clientX, event.clientY, true);
+      if (idle()) return;
+      if (hand?.id === event.pointerId) {
+        const by = event.clientX - hand.x; if (Math.abs(by) > 4) hand.moved = true;
+        landscape.grab(hand.from + by / hand.scale); event.preventDefault(); return;
+      }
+      if (event.pointerType === 'touch') return;
+      scene.birds?.mind(event.clientX / scene.width * 2 - 1, 1 - event.clientY / scene.height * 2);
+      const open = free(event);
+      point(!event.buttons && open && (near(event) || root.dataset.at === 'contact' && scene.snowmen.touch(camera, scene.width, scene.height, event.clientX, event.clientY)));
     });
+    addEventListener('pointerdown', event => {
+      if (idle() || event.button || !free(event) || !near(event)) return;
+      const scale = across(); hand = {id: event.pointerId, x: event.clientX, from: landscape.angle, scale: Math.abs(scale) < 30 ? 30 * Math.sign(scale || 1) : scale, moved: false};
+      root.classList.add('is-holding');
+      if (event.pointerType === 'mouse') event.preventDefault();
+    });
+    const release = event => {
+      if (hand?.id !== event.pointerId) return;
+      const {moved} = hand; hand = null; root.classList.remove('is-holding'); landscape.grab(null);
+      if (!moved && event.type === 'pointerup') landscape.push(landscape.speed < 0 || !landscape.speed && landscape.angle > 0 ? -1.5 : 1.5);
+      // A really good push shakes a bird out of the leaves.
+      if (Math.abs(landscape.speed) > 1.9 || Math.abs(landscape.angle) > .72) scene.birds?.startle(swing.getWorldPosition(top).clone());
+    };
+    for (const type of ['pointerup', 'pointercancel']) addEventListener(type, release);
+    addEventListener('click', event => { if (!idle() && free(event) && root.dataset.at === 'contact') scene.snowmen.touch(camera, scene.width, scene.height, event.clientX, event.clientY, true); });
   }
 
   startBar({hide: false});

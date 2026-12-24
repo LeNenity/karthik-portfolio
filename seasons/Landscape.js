@@ -16,6 +16,8 @@ export const PATH_GLSL = `
     return clamp((1.35 - edge) / .7, 0., 1.) * clamp((p.y - .7) / .8, 0., 1.);
   }`;
 
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
 export class Landscape {
   constructor(scene, keep, nodes, shared) {
     this.scene = scene; this.keep = keep; this.shared = shared;
@@ -48,33 +50,40 @@ export class Landscape {
       for (let i = 1; i < rings; i++) for (let k = 0; k < sides; k++) { const a = (i - 1) * sides + k, b = (i - 1) * sides + (k + 1) % sides; index.push(a, a + sides, b, b, a + sides, b + sides); }
       g.setIndex(index);
       const line = new Mesh(g, rope); line.castShadow = true; line.frustumCulled = false; swing.add(line);
-      return {g, side, rings, sides};
+      return {g, side, rings, sides, mesh: line};
     });
-    Object.assign(this, {angle: .1, speed: 0, tilt: 0, twist: 0, spin: 0, bow: 0});
+    Object.assign(this, {angle: .015, speed: 0, tilt: 0, twist: 0, spin: 0, bow: 0, held: null, tuck: 0});
     swing.position.set(limb.x, limb.y, limb.z);
-    swing.rotation.y = .35;
+    swing.rotation.y = this.facing = 1.02;   // turned, so it swings across the view and not only towards you
     this.scene.add(swing);
     this.hangSwing();
     for (const {g} of this.ropes) g.computeVertexNormals();
   }
 
-  /** A hand on the swing. */
-  push(by) { this.speed = Math.max(-2.6, Math.min(2.6, this.speed + by)); this.spin += by * .5; }
+  /** A hand on the seat gives it a shove. */
+  push(by) { this.speed = clamp(this.speed + by, -3.1, 3.1); this.spin += by * .12; }
 
-  // Weight pulls it back, gusts push it on, and the ropes and the seat are always a little late.
+  /** Held by the seat, it follows the hand. Let go, it keeps the speed the hand gave it. */
+  grab(angle) { this.held = angle === null ? null : clamp(angle, -1.02, 1.02); }
+
+  // Weight pulls it back; the air and the ropes take a little from every swing. Ropes and seat are always a little late.
   swingOn(delta, time, wind) {
-    for (let left = Math.min(delta, .1); left > 0; left -= .016) {
-      const dt = Math.min(left, .016), front = Math.sin(time * .95 - .6) * .5 + .5, lull = Math.sin(time * .21 + .8) * .5 + .5, gust = front * front * (.25 + .75 * lull) - .16;
-      const pull = -9.8 / this.drop * Math.sin(this.angle);
-      this.speed += (pull - this.speed * .24 + gust * .72 * wind) * dt; this.angle += this.speed * dt;
-      this.tilt += (this.speed * .16 - this.tilt) * Math.min(1, dt * 3.2);
-      this.bow += (this.speed * .05 - this.bow) * Math.min(1, dt * 5);
-      this.spin += (-this.twist * 1.7 - this.spin * .5 + Math.sin(time * .33) * Math.sin(time * .71) * .22 * wind) * dt; this.twist += this.spin * dt;
+    for (let left = Math.min(delta, .1); left > 0; left -= .008) {
+      const dt = Math.min(left, .008);
+      if (this.held !== null) { const go = clamp((this.held - this.angle) * 14, -3.4, 3.4); this.speed += (go - this.speed) * Math.min(1, dt * 22); }
+      else {
+        const breath = Math.sin(time * .8) * Math.sin(time * .23 + .8) * .05 * wind, over = Math.abs(this.angle) - .95;
+        this.speed += (-9.8 / this.drop * Math.sin(this.angle) - this.speed * (.2 + Math.abs(this.speed) * .07) + breath - (over > 0 ? Math.sign(this.angle) * over * 60 : 0)) * dt;
+      }
+      this.angle += this.speed * dt;
+      this.tilt += (this.speed * .12 - this.tilt) * Math.min(1, dt * 5);
+      this.bow += (this.speed * .045 - this.bow) * Math.min(1, dt * 6);
+      this.spin += (-this.twist * 6 - this.spin * 1.4) * dt; this.twist += this.spin * dt;
     }
   }
 
   hangSwing() {
-    const {angle, drop, twist, bow} = this, sin = Math.sin(angle), cos = Math.cos(angle), tx = Math.cos(twist) * .3, tz = Math.sin(twist) * .3;
+    const {angle, twist, bow} = this, drop = this.drop * (1 - this.tuck * .97), sin = Math.sin(angle), cos = Math.cos(angle), tx = Math.cos(twist) * .3, tz = Math.sin(twist) * .3;
     for (const {g, side, rings, sides} of this.ropes) {
       const p = g.attributes.position;
       for (let i = 0; i < rings; i++) {
@@ -88,7 +97,11 @@ export class Landscape {
     this.seat.rotation.set(-angle - this.tilt * .7, -twist, 0);
   }
 
-  update(time, wind, delta = 0) {
-    if (delta && wind) { this.swingOn(delta, time, wind); this.hangSwing(); }
+  /** `tuck` draws it up into the leaves, out of the way of the lanterns. */
+  update(time, wind, delta = 0, tuck = 0) {
+    const moved = this.tuck !== tuck; this.tuck = tuck; if (tuck > .5) this.held = null;
+    if (moved) { this.seat.visible = this.ropes[0].mesh.visible = this.ropes[1].mesh.visible = tuck < .97; }
+    if (delta && wind) this.swingOn(delta, time, wind);
+    if (delta && wind || moved) this.hangSwing();
   }
 }

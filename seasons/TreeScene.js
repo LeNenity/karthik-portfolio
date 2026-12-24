@@ -12,6 +12,7 @@ import {Opening} from './Opening.js';
 import {Landscape, PATH_GLSL, pathMask} from './Landscape.js';
 import {SKY_FRAGMENT} from './Sky.js';
 import {Life} from './Life.js';
+import {Birds} from './Birds.js';
 import {Snowmen} from './Snowmen.js';
 import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, DAWN} from './seasons.js';
 
@@ -129,7 +130,7 @@ const LEAF_VERTEX = `
     float size = aRandom.w * grown * mix(uScaleA, uScaleB, m) * swap;
     float open = clamp((uGrow - aBorn) / .2, 0., 1.);
     // The lowest leaves draw back while lanterns hang among them.
-    size *= 1. - clamp(uRing * 2., 0., 1.) * step(1.4, aAt.y) * smoothstep(3.05, 2.6, aAt.y) * smoothstep(1., 1.7, length(aAt.xz));
+    size *= 1. - clamp(uRing * 7., 0., 1.) * step(1.4, aAt.y) * smoothstep(3.05, 2.6, aAt.y) * smoothstep(1., 1.7, length(aAt.xz));
     // Leaves overshoot a touch as they burst open.
     size *= pow(uTreeScale, .85) * open * (1. + sin(open * 3.1416) * .12);
     vec3 sway = wind(aAt, aClump.x) * .085 * (.4 + length(aAt.xz) * .2);
@@ -179,6 +180,7 @@ export class TreeScene {
     this.buildSprites(random);
     this.buildPlanting(seeded(77));
     this.life = new Life(this.scene, thing => this.keep(thing), this.shared, seeded(31), hill, this.mobile);
+    if (!still) this.birds = new Birds(this, seeded(77), mobile || level > 1 ? 7 : 12);
     this.snowmen = new Snowmen(this.scene, thing => this.keep(thing), hill, mobile);
     this.landscape = new Landscape(this.scene, thing => this.keep(thing), this.nodes, this.shared);
     this.setQuality(level);
@@ -804,7 +806,15 @@ export class TreeScene {
   /** @param stop position along STOPS, e.g. 2.5 is halfway between the third and fourth. */
   goTo(stop, immediate = false) {
     this.target = clamp(stop, 0, STOPS.length - 1);
+    // Someone scrolled on before the camera arrived: it hurries.
+    if (this.trip) { if (Math.abs(this.target - this.trip.to) > .45) this.trip.seconds = Math.min(this.trip.seconds, .5); return; }
     if (immediate) this.position = this.target;
+  }
+
+  /** Goes straight to a stop in one move, whatever lies between: the camera, the light and the season all travel together. */
+  travel(to, seconds) {
+    const from = Math.round(this.position), turn = STOPS[to].azimuth - STOPS[from].azimuth;
+    this.trip = {from, to, at: 0, seconds, k: 0, turn: turn - Math.round(turn / 360) * 360}; this.carry = 1;
   }
 
   /** Plays the opening once. `name` is called when the words may come in, `done` on the last frame. */
@@ -822,18 +832,24 @@ export class TreeScene {
       this.position = this.target;
     } else {
       this.time += delta * MOTION.windSpeed;
-      this.position += (this.target - this.position) * (1 - Math.exp(-MOTION.damping * delta));
+      if (this.trip) this.advance(delta); else this.position += (this.target - this.position) * (1 - Math.exp(-MOTION.damping * delta));
     }
     if (this.opening) this.opening.update(delta);
     this.dawn = this.opening?.dawn || 0;
-    const i = Math.min(STOPS.length - 2, Math.floor(this.position));
-    const raw = this.position - i, t = ease(raw);
-    const a = STOPS[i], b = STOPS[i + 1];
+    const {trip} = this, i = Math.min(STOPS.length - 2, Math.floor(this.position));
+    const t = trip ? trip.k : ease(this.position - i), a = STOPS[trip ? trip.from : i], b = STOPS[trip ? trip.to : i + 1];
     this.festival?.update(this.still ? 0 : delta);
     this.applySeason(SEASONS[a.season], SEASONS[b.season], t);
-    this.applyCamera(a, b, t);
+    this.applyCamera(a, b, t, delta);
     this.shared.uTime.value = this.time;
     this.shared.uWind.value = this.still ? 0 : MOTION.windStrength * (this.opening?.breeze || 1);
+  }
+
+  advance(delta) {
+    const trip = this.trip, at = trip.at = Math.min(1, trip.at + delta / trip.seconds), s = 1 - Math.pow(1 - at, 1.7); trip.k = s * s * (3 - 2 * s);
+    // For the lanterns and the snow, which go by where you are.
+    this.position = trip.from + Math.sign(trip.to - trip.from) * (trip.k < .5 ? trip.k * .98 : 0) + (trip.k < .5 ? 0 : trip.to - trip.from - Math.sign(trip.to - trip.from) * (1 - trip.k) * .98);
+    if (at === 1) { this.trip = null; this.position = trip.to; this.carry = 1; }
   }
 
   applySeason(a, b, t) {
@@ -863,8 +879,9 @@ export class TreeScene {
     blend(cloud.uBody.value, a.sky.cloud[1], b.sky.cloud[1]).lerp(pair.x.set(DAWN.cloud[1]), dawn);
     blend(cloud.uShade.value, a.sky.cloud[2], b.sky.cloud[2]).lerp(pair.x.set(DAWN.cloud[2]), dawn);
     this.landscape.clouds.visible = cloud.uCover.value > .01;
+    const near = this.festival?.near || 0;   // among the lanterns the air is quieter
     const alive = this.still || this.opening ? 0 : 1;
-    this.life.show(num(a.particles.butterflies || 0, b.particles.butterflies || 0) * alive, num(a.particles.fireflies || 0, b.particles.fireflies || 0) * alive);
+    this.life.show(num(a.particles.butterflies || 0, b.particles.butterflies || 0) * alive, num(a.particles.fireflies || 0, b.particles.fireflies || 0) * alive * (1 - near * .65));
     this.sunHeight = num(a.sun.height, b.sun.height);
     this.keyHeight = num(a.key.height, b.key.height);
 
@@ -921,37 +938,43 @@ export class TreeScene {
     d.uCell.value = on.blossom ? 1 : 2;
     this.litter.visible = a.litter + b.litter > 0;
     for (const [name, mesh] of Object.entries(this.air)) {
-      const w = this.still ? 0 : num(a.particles[name], b.particles[name]);
+      const w = this.still ? 0 : num(a.particles[name], b.particles[name]) * (1 - near * .6);
       mesh.material.uniforms.uWeight.value = w;
       mesh.visible = w > .002;
     }
   }
 
-  applyCamera(a, b, t) {
+  applyCamera(a, b, t, delta) {
     const m = this.mobile || this.width / this.height < .9;
     // Without motion the camera stays put, except to stand among the lanterns.
     if (this.still) { const at = STOPS[Math.round(this.position)]; b = a = at.id === 'projects' ? at : STOPS[0]; t = 0; }
-    const angle = mix(a.azimuth, b.azimuth, t) * RAD + (this.festival?.orbit || 0);
+    let angle = (this.trip ? a.azimuth + this.trip.turn * t : mix(a.azimuth, b.azimuth, t)) * RAD + (this.festival?.orbit || 0);
     let distance = mix(a.distance, b.distance, t);
     // The camera swings a little wide between stops, like a crane move.
     distance += Math.sin(t * Math.PI) * 1.6 * (a === b ? 0 : 1);
     if (m) distance *= CAMERA.mobile.distance;
     // On squarer windows step back a little, so the whole ring of lanterns fits beside the note.
     else distance *= 1 + Math.max(0, 1.68 / (this.width / this.height) - 1) * mix(a.wide || 0, b.wide || 0, t);
+    let rise = mix(a.height, b.height, t), look = m ? mix(a.mobileLook ?? CAMERA.lookHeight, b.mobileLook ?? CAMERA.lookHeight, t) : mix(a.look ?? CAMERA.lookHeight, b.look ?? CAMERA.lookHeight, t);
+    let shift = m ? CAMERA.mobile.tree : mix(a.tree, b.tree, t), lift = m ? mix(a.mobileLift ?? CAMERA.mobile.lift, b.mobileLift ?? CAMERA.mobile.lift, t) : 0;
+    // Where a move starts or ends off its mark, the difference melts away instead of showing as a jump.
+    if (this.carry && this.view) { const v = this.view, off = angle - v[0]; this.slack = [Math.round(off / TAU) * TAU - off, v[1] - distance, v[2] - rise, v[3] - look, v[4] - shift, v[5] - lift]; }
+    this.carry = 0;
+    if (this.slack) { const k = Math.exp(-delta * 5); this.slack = this.slack.map(v => v * k); angle += this.slack[0]; distance += this.slack[1]; rise += this.slack[2]; look += this.slack[3]; shift += this.slack[4]; lift += this.slack[5]; if (Math.max(...this.slack.map(Math.abs)) < .0004) this.slack = null; }
+    this.view = [angle, distance, rise, look, shift, lift];
     const x = Math.sin(angle) * distance, z = Math.cos(angle) * distance;
-    const y = Math.max(mix(a.height, b.height, t), hill(x, z) + 1.1);
+    const y = Math.max(rise, hill(x, z) + 1.1);
     const film = this.opening?.camera({distance, height: y, look: m ? a.mobileLook ?? CAMERA.lookHeight : a.look ?? CAMERA.lookHeight});
     if (film) {
       this.camera.position.set(Math.sin(film.turn + angle) * film.distance, film.height, Math.cos(film.turn + angle) * film.distance);
       this.camera.lookAt(0, film.look, 0);
     } else {
     this.camera.position.set(x, y, z);
-    this.camera.lookAt(0, m ? mix(a.mobileLook ?? CAMERA.lookHeight, b.mobileLook ?? CAMERA.lookHeight, t) : mix(a.look ?? CAMERA.lookHeight, b.look ?? CAMERA.lookHeight, t), 0);
+    this.camera.lookAt(0, look, 0);
     }
     this.sky.position.copy(this.camera.position);
-    const shift = m ? CAMERA.mobile.tree : mix(a.tree, b.tree, t);
     this.camera.setViewOffset(this.width, this.height, -shift * this.width / 2,
-      m ? mix(a.mobileLift ?? CAMERA.mobile.lift, b.mobileLift ?? CAMERA.mobile.lift, t) * this.height * (film ? film.frame : 1) + (this.festival?.lift || 0) : 0, this.width, this.height);
+      m ? lift * this.height * (film ? film.frame : 1) + (this.festival?.lift || 0) : 0, this.width, this.height);
 
     const sun = angle + Math.PI - mix(a.sun, b.sun, t) * RAD;
     if (a.sunHeight || b.sunHeight) this.sunHeight = mix(a.sunHeight ?? SEASONS[a.season].sun.height, b.sunHeight ?? SEASONS[b.season].sun.height, t);
@@ -963,7 +986,9 @@ export class TreeScene {
 
   render() {
     const wind = this.still ? 0 : MOTION.windStrength, delta = this.delta || 0; this.delta = 0;
-    this.landscape.update(this.time, wind, delta);
+    const near = this.festival?.near || 0, stop = STOPS[Math.round(this.position)];
+    this.landscape.update(this.time, wind, delta, near * near * (3 - 2 * near));
+    this.birds?.update(this.opening ? 0 : delta, stop.season, this.still || this.opening || this.level > 2 ? 0 : 1 - near, SEASONS[stop.season].density > .5);
     this.snowmen.update(this.opening ? 0 : this.winter, this.time, delta, wind, this.still);
     this.camera.updateMatrixWorld();
     this.title?.update(this.camera, this.canvas);

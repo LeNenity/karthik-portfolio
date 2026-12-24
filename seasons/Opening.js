@@ -33,7 +33,7 @@ export class Opening {
     // The swing drops from its branch and settles.
     const drop = clamp((t - 9) / .8), swing = tree.landscape.swing;
     swing.visible = drop > 0; swing.scale.setScalar(Math.max(.001, drop < .6 ? (drop / .6) ** 2 : 1 - Math.sin((drop - .6) / .4 * Math.PI) * .1));
-    if (t > 9.1 && this.name) { this.name(); this.name = null; }
+    if (t > 9.1 && this.name) { this.named = true; this.name(); this.name = null; }
     if (t >= LENGTH) this.finish();
   }
 
