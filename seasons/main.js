@@ -66,7 +66,8 @@ storm.travel = async (url, {back = false, y = 0} = {}) => {
       dress({names, title: page.title, classes, season: page.documentElement.dataset.season, style: null});
       scrollTo({top: 0, behavior: 'instant'});
       await furnish();
-      if (y) scrollTo({top: y, behavior: 'instant'});
+      // A link can point at one part of the next page.
+      if (y) scrollTo({top: y, behavior: 'instant'}); else if (!back && url.hash.length > 1) document.getElementById(url.hash.slice(1))?.scrollIntoView({behavior: 'instant'});
     }
     document.getElementById('main-content')?.focus({preventScroll: true});
   };
