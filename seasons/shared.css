@@ -13,7 +13,7 @@
   --settle: cubic-bezier(.19, 1.12, .3, 1);
 }
 *, *::before, *::after { box-sizing: border-box; }
-/* Pages scroll as usual, without a visible bar. */
+/* Pages scroll as usual. Long ones show a thin bar (scrollbar.js) in place of the usual bar. */
 html { scrollbar-width: none; -webkit-text-size-adjust: 100%; }
 html::-webkit-scrollbar { display: none; }
 .sr, .sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -33,9 +33,12 @@ html::-webkit-scrollbar { display: none; }
 [data-season='summer'] .limb .summer, [data-season='spring'] .limb .spring, [data-season='autumn'] .limb .autumn, [data-season='winter'] .limb .winter { opacity: 1; scale: 1; }
 .bar nav { display: flex; gap: 11px; }
 /* Each tag swings from where its string meets the branch. */
-.bar nav a, .bar .bar-menu, .bar-contact { position: relative; display: block; margin-top: 50px; border: 0; background: none; color: #33291c; font: 600 16.5px/1.3 var(--text); text-decoration: none; transform-origin: 50% -18px; cursor: pointer; will-change: rotate; }
-.bar nav a:nth-child(even) { margin-top: 55px; }
-.bar nav a::before, .bar-menu::before, .bar-contact::before { content: ''; position: absolute; left: 50%; bottom: calc(100% - 7px); width: 2px; height: 34px; margin-left: -1px; background: #d9c49c; box-shadow: 1px 0 0 rgb(70 40 15 / .45); }
+.bar nav a, .bar .bar-menu, .bar-contact { position: relative; display: block; margin-top: 58px; border: 0; background: none; color: #33291c; font: 600 16.5px/1.3 var(--text); text-decoration: none; transform-origin: 50% calc(var(--string, 18px) * -1); cursor: pointer; will-change: rotate; }
+.bar nav a:nth-child(even) { margin-top: 63px; }
+.bar nav a::before, .bar-menu::before, .bar-contact::before { content: ''; position: absolute; z-index: 1; left: 50%; bottom: calc(100% - 9px); width: 2.6px; height: calc(var(--string, 18px) + 9px); margin-left: -1.3px; border-radius: 0 0 2px 2px; background: repeating-linear-gradient(155deg, #ecd9ae 0 2px, #b18b56 2px 3.4px); box-shadow: 1px 1px 1px rgb(40 20 5 / .35); transition: height .7s var(--settle); }
+.bar nav a[aria-current]::before { height: calc(var(--string, 18px) + 20px); }
+.tie { position: absolute; width: 12px; margin-left: -6px; border-radius: 3px / 6px; background: linear-gradient(rgb(255 250 225 / .35), transparent 35%, rgb(50 25 5 / .5)), repeating-linear-gradient(98deg, #e6d0a0 0 2.2px, #94703f 2.2px 3.1px); box-shadow: 1px 2px 2px rgb(25 10 0 / .45); pointer-events: none !important; }
+.tie::after { content: ''; position: absolute; left: 2.5px; bottom: -4px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3e3bb, #a47f4c); box-shadow: 0 1px 1px rgb(25 10 0 / .5); }
 .bar nav a span, .bar-menu span { position: relative; display: flex; align-items: center; gap: 9px; padding: 10px 16px 9px; background: #fbf3df; white-space: nowrap; transition: background-color .35s ease, color .35s ease;
   clip-path: polygon(0 12%, 7% 3%, 22% 8%, 41% 0, 58% 7%, 76% 1%, 92% 6%, 100% 2%, 98.5% 34%, 100% 63%, 98.8% 96%, 86% 92%, 70% 100%, 52% 93%, 33% 99%, 16% 92%, 2% 98%, 1.5% 66%, 0 40%); }
 /* A knot where the string goes through the paper. */
@@ -49,7 +52,7 @@ html::-webkit-scrollbar { display: none; }
 [data-season='summer'] .bar nav a::after { background-image: url('../assets/seasons/charm-summer.svg'); } [data-season='spring'] .bar nav a::after { background-image: url('../assets/seasons/charm-spring.svg'); }
 [data-season='autumn'] .bar nav a::after { background-image: url('../assets/seasons/charm-autumn.svg'); } [data-season='winter'] .bar nav a::after { background-image: url('../assets/seasons/charm-winter.svg'); }
 /* Contact is a lit paper lantern. */
-.bar-contact { margin: 48px 0 0 20px; transform-origin: 50% -16px; }
+.bar-contact { margin: 60px 0 0 20px; }
 .bar-contact > span { position: relative; display: block; padding: 13px 25px 14px; border-radius: 42% / 50%; background: repeating-linear-gradient(90deg, transparent 0 15px, rgb(120 40 8 / .3) 15px 16.5px), radial-gradient(75% 95% at 50% 56%, #fff1b8, #ffc35a 58%, #f0913a); color: #431a06; font-weight: 700; white-space: nowrap; }
 .bar-contact::after { content: ''; position: absolute; z-index: -1; inset: -20px -24px; background: radial-gradient(closest-side, rgb(255 190 80 / .75), transparent); opacity: .7; transition: opacity .35s ease; }
 .bar-contact:hover::after { opacity: 1; }
@@ -62,15 +65,20 @@ html::-webkit-scrollbar { display: none; }
   .bar { left: 0; right: 0; width: auto; justify-content: space-between; padding: 0 18px; translate: none; }
   .bar.is-away:not(:focus-within) { translate: 0 -125px; }
   .limb { left: -14px; right: -14px; aspect-ratio: auto; height: 72px; background-size: 760px auto; background-position: 0 0; } .limb i { background-size: 760px auto; background-position: 0 0; }
-  .bar .bar-menu { display: block; margin-top: 42px; } .bar-contact { margin-top: 43px; }
+  .bar .bar-menu { display: block; margin-top: 50px; } .bar-contact { margin-top: 52px; }
   /* The rest of the menu drops down one under another on the same string. */
-  .bar nav { position: absolute; top: 76px; left: 18px; display: grid; justify-items: start; gap: 0; visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s .2s; }
+  .bar nav { position: absolute; top: 84px; left: 18px; display: grid; justify-items: start; gap: 0; visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s .2s; }
   .bar.is-open nav { visibility: visible; opacity: 1; transition: opacity .15s ease, visibility 0s; }
-  .bar nav a, .bar nav a:nth-child(even) { margin-top: 13px; font-size: 18px; transform-origin: 40px -10px; } .bar nav a::before { left: 40px; height: 22px; } .bar nav a span::before { left: 40px; } .bar nav a::after { display: none; }
+  .bar nav a, .bar nav a:nth-child(even) { margin-top: 13px; font-size: 18px; transform-origin: 40px -10px; } .bar nav a::before, .bar nav a[aria-current]::before { left: 40px; height: 22px; } .bar nav a span::before { left: 40px; } .bar nav a::after { display: none; }
   .bar nav a[aria-current] { translate: none; } .bar nav a span { min-width: 168px; padding: 12px 20px 11px; }
   .bar.is-open nav a { animation: unroll .5s var(--settle) backwards; } .bar nav a:nth-child(2) { animation-delay: .05s !important; } .bar nav a:nth-child(3) { animation-delay: .1s !important; } .bar nav a:nth-child(4) { animation-delay: .15s !important; } .bar nav a:nth-child(5) { animation-delay: .2s !important; }
   @keyframes unroll { from { opacity: 0; translate: 0 -34px; } }
 }
+/* The scroll bar of a long page: one thin bar, nothing else. */
+.scroll-bar { position: fixed; z-index: 40; top: 10px; right: 3px; width: 16px; cursor: grab; touch-action: none; } .scroll-bar.is-held { cursor: grabbing; }
+.scroll-bar i { position: absolute; inset: 0 4px 0 6px; border-radius: 4px; background: rgb(70 56 40 / .38); transition: background-color .25s ease; } .scroll-bar:is(:hover, .is-moving, .is-held) i { background: rgb(70 56 40 / .7); }
+@media print { .scroll-bar { display: none !important; } }
+
 /* Slow devices keep the drawing and drop what is costly to repaint. */
 :is([data-tier='2'], [data-tier='3']) .limb { filter: none; }
 @media (prefers-reduced-motion: reduce) { .bar, .bar *, .bar *::before, .bar *::after { transition-duration: .01s !important; animation: none !important; } }

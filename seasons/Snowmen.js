@@ -1,10 +1,15 @@
-// A small family of snowmen. They roll up out of the snow as winter arrives and sink back when it goes.
+// A small family of snowmen. Each is built once when winter arrives, ball on ball, and then stands still:
+// only the scarves move, and a tap gets a wave.
 import {BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshLambertMaterial, SphereGeometry, Vector3} from './vendor/three.min.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const spring = t => t >= 1 ? 1 : t <= 0 ? 0 : 1 - Math.pow(2, -9 * t) * Math.cos(t * 7);
-//        x, z, size, facing, scarf, hat, when it starts to rise
-const FAMILY = [[6.3, 7.2, 1.12, -.35, '#d5402b', 'top', .5], [8.15, 7.7, .8, -.62, '#2f7f78', 'beanie', .58], [-6.6, 9.2, .58, .5, '#e8a832', 'earmuffs', .64]];
+const smooth = (a, b, t) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+// A drop of `high` that lands at `at` and gives one small bounce.
+const drop = (t, at, high) => t < at ? high * (1 - clamp((t - at + .3) / .3) ** 2) : t < at + .16 ? high * .09 * (1 - ((t - at - .08) / .08) ** 2) : 0;
+// How far a ball is squashed, just after something lands.
+const squash = (t, at) => t < at || t > at + .4 ? 0 : Math.sin((t - at) / .4 * Math.PI * 2) * (1 - (t - at) / .4) * .09;
+//        x, z, size, facing, scarf, hat, when it starts, in seconds
+const FAMILY = [[6.3, 7.2, 1.12, -.35, '#d5402b', 'top', 0], [8.15, 7.7, .8, -.62, '#2f7f78', 'beanie', .45], [-6.6, 9.2, .58, .5, '#e8a832', 'earmuffs', .8]];
 
 // Packed by hand: a ball with lumps and a flattened seat.
 function lump(size, seed) {
@@ -50,7 +55,7 @@ export class Snowmen {
       g.setIndex(index); const tail = new Mesh(g, wool); tail.frustumCulled = false; tail.castShadow = true; head.add(tail);
       const y = hill(x, z); man.position.set(x, y, z); man.rotation.y = facing; man.scale.setScalar(size); man.visible = false; scene.add(man);
       const flakes = Array.from({length: 9}, () => { const f = new Mesh(ball, snow); f.visible = false; scene.add(f); return f; });
-      return {man, parts, tail: g, rows, head, arms, flakes, size, when, facing, y, look: 0, nod: 0, wave: 0, up: 0};
+      return {man, parts, tail: g, rows, head, arms, flakes, size, when, facing, y, look: 0, nod: 0, wave: 0, up: 0, clock: -1};
     });
     this.point = new Vector3(); this.hill = hill; this.layout(mobile);
   }
@@ -63,27 +68,36 @@ export class Snowmen {
   touch(camera, width, height, x, y, tap) {
     let hit = false;
     for (const m of this.men) {
-      if (m.up < .9) { m.near = 0; continue; }
+      if (m.up < 1) { m.near = 0; continue; }
       const p = this.point.set(m.man.position.x, m.y + 1.2 * m.size, m.man.position.z), reach = height / 2 / Math.tan(camera.fov * Math.PI / 360) / p.distanceTo(camera.position) * m.size;
       p.project(camera); const dx = x - (p.x + 1) / 2 * width, dy = y - (1 - p.y) / 2 * height, far = Math.hypot(dx, dy);
       m.aim = far < reach * 7 ? clamp(dx / (reach * 3), -1, 1) : 0; m.tip = far < reach * 7 ? clamp(dy / (reach * 4), -.6, .6) : 0; m.near = far < reach * 1.25;
-      if (m.near) { hit = true; if (tap) { m.wave = 1.9; m.shed = .9; } }
+      if (m.near) { hit = true; if (tap && m.wave < .4) { m.wave = 1.9; m.shed = .9; } }
     }
     return hit;
   }
 
-  update(winter, time, delta, wind) {
+  /** `still` shows them finished, for people who prefer no motion. */
+  update(winter, time, delta, wind, still) {
+    // Winter has to be properly here before they start, and properly gone before they leave, so scrolling
+    // back and forth at the edge never takes them apart.
+    if (winter > .72) this.here = true; else if (winter < .3) this.here = false;
     for (const [i, m] of this.men.entries()) {
-      m.up = clamp((winter - m.when) / .34); m.man.visible = m.up > .004;
+      m.clock = this.here ? still || !delta && m.clock < 0 ? 9 : Math.max(-m.when, m.clock <= -1 ? -m.when : m.clock) + delta : -1 - m.when;
+      const t = m.clock, [base, middle, head] = m.parts;
+      m.up = clamp(t / 1.9); m.man.visible = this.here && t > 0;
       if (!m.man.visible) { for (const f of m.flakes) f.visible = false; continue; }
-      // Ball by ball: each one rolls up out of the snow and settles on the last.
-      m.parts.forEach((part, k) => { const t = spring(clamp(m.up * 2 - k * .42)), rest = [.5, 1.22, 1.83][k]; part.visible = t > .01; part.scale.setScalar(Math.max(.001, .35 + .65 * t)); part.position.y = rest * t - (1 - t) * .5; if (k < 2) part.rotation.x = (1 - t) * -2.4; });
-      const ease = Math.min(1, delta * 4.5 || 1); m.look += ((m.aim || 0) * .95 - m.look) * ease; m.nod += ((m.tip || 0) * .5 - m.nod) * ease;
-      m.head.rotation.set(m.nod, m.look - m.facing * Math.min(1, Math.abs(m.aim || 0)) * .6, Math.sin(time * .8 + i) * .02);
-      m.wave = Math.max(0, m.wave - delta); const waving = clamp(m.wave * 3) * clamp((1.9 - m.wave) * 5);
-      m.arms[0].rotation.z = 1.05 + Math.sin(time * .9 + i * 2) * .03; m.arms[1].rotation.z = -1.05 + waving * (.85 + Math.sin(time * 13) * .3);
-      m.man.rotation.z = waving * Math.sin(time * 16) * .025;
-      const p = m.tail.attributes.position; for (let r = 0; r < m.rows; r++) { const t = r / (m.rows - 1), flap = Math.sin(time * 5.2 - t * 4.4 + i) * t * .075 * (.4 + wind), out = .16 + t * (.18 + .2 * wind); for (const s of [0, 1]) p.setXYZ(r * 2 + s, .16 + out * .9 + flap * .4, -.27 - t * (.5 - .16 * wind) + (s ? -.045 : .045) + flap * .5, .26 + flap - t * .08 + (s ? .03 : -.03)); }
+      // The big ball swells up out of the snow. The next two drop on, and each landing squashes what is under it.
+      const grown = smooth(0, .55, t), a = squash(t, .95), b = squash(t, 1.4);
+      base.scale.set(grown * (1 + a * .6), Math.max(.01, grown * (1 - a)), grown * (1 + a * .6)); base.position.y = .5 * grown;
+      middle.visible = t > .62; middle.scale.set(1 + b * .7, 1 - b, 1 + b * .7); middle.position.y = 1.22 - a * .5 + drop(t, .95, 1.1);
+      head.visible = t > 1.08; head.scale.setScalar(1); head.position.y = 1.83 - (a + b) * .5 + drop(t, 1.4, 1);
+      const twig = smooth(1.5, 1.8, t); for (const arm of m.arms) { arm.visible = twig > .01; arm.scale.setScalar(Math.max(.01, twig)); }
+      const ease = 1 - Math.exp(-(delta || 1) * 3); m.look += ((m.aim || 0) * .42 - m.look) * ease; m.nod += ((m.tip || 0) * .22 - m.nod) * ease;
+      m.wave = Math.max(0, m.wave - delta); const waving = smooth(0, .35, m.wave) * smooth(0, .3, 1.9 - m.wave);
+      head.rotation.set(m.nod, m.look, waving * .07);
+      m.arms[0].rotation.z = 1.05; m.arms[1].rotation.z = -1.05 + waving * (.95 + Math.sin(time * 8.5) * .26);
+      const p = m.tail.attributes.position; for (let r = 0; r < m.rows; r++) { const k = r / (m.rows - 1), flap = Math.sin(time * 2.6 - k * 3.6 + i) * k * .05 * (.5 + wind), out = .16 + k * (.14 + .14 * wind); for (const s of [0, 1]) p.setXYZ(r * 2 + s, .16 + out * .9 + flap * .4, -.27 - k * (.52 - .12 * wind) + (s ? -.045 : .045) + flap * .5, .26 + flap - k * .08 + (s ? .03 : -.03)); }
       p.needsUpdate = true; m.tail.computeVertexNormals();
       // A tap shakes loose snow off the hat.
       m.shed = Math.max(0, (m.shed || 0) - delta); const k = 1 - m.shed / .9;

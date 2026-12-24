@@ -111,11 +111,11 @@ export class LanternFestival {
       const chosen = i === web.index, level = web.level(i), flicker = 1 + wind * (Math.sin(time * 7 + i * 2) * .025 + Math.sin(time * 11.3 + i) * .02);
       const k = still ? 1 : 1 - Math.exp(-delta * 5);
       l.glow += (level * o - l.glow) * k;
-      l.size += ((chosen ? 1.28 : web.hover === i ? 1.1 : .94) * this.crowd - l.size) * k;
+      l.size += ((chosen ? 1.42 : web.hover === i ? 1.05 : .8) * this.crowd - l.size) * k;
       // A pendulum, nudged by the camera's turn and by the wind.
       l.speed += (-l.sway * (15 + i % 3 * 2) - l.speed * 1.5 + push * .2) * Math.min(delta, .04);
       l.sway = clamp(l.sway + l.speed * Math.min(delta, .04), -.5, .5);
-      l.pivot.rotation.set(Math.sin(time * .9 + i * 1.7) * .028 * wind, l.turn, l.sway + Math.sin(time * 1.15 + i * 2.3) * .035 * wind);
+      l.pivot.rotation.set(Math.sin(time * .9 + i * 1.7) * .012 * wind, l.turn, l.sway + Math.sin(time * 1.15 + i * 2.3) * .014 * wind);
       l.pivot.position.y = PIVOT + (1 - o) * 1.7;
       l.lamp.scale.setScalar(l.size * (.4 + .6 * o));
       // The silk trails behind the swing, and the flame leans with it.
@@ -127,7 +127,7 @@ export class LanternFestival {
       l.pivot.updateMatrixWorld(true);
       const p = this.point.setFromMatrixPosition(l.lamp.matrixWorld);
       this.spots.set([p.x, p.y, p.z, (chosen ? 1.75 : 1.15) * l.size], i * 4);
-      this.power.setX(i, l.glow * flicker * (chosen ? .62 : .42));
+      this.power.setX(i, l.glow * flicker * (chosen ? .62 : .3));
       l.open = o;
       total += l.glow;
       if (chosen) lamp.set(p.x, p.y, p.z, l.glow * .9);

@@ -29,7 +29,7 @@ export const PROJECTS = [
     slug: 'cloud-computing', name: 'AWS Music Store Web Application', short: 'AWS music store', kind: 'Cloud computing', shape: 'gourd', featured: true, color: '#ff7a4a', ink: '#a53a14',
     summary: 'A nine-instrument catalogue on AWS, with MySQL product data and S3 images.',
     image: 'assets/thumbs/cloud-computing.webp', alt: 'The music store’s catalogue page',
-    tools: ['AWS', 'EC2', 'S3', 'CloudWatch', 'MySQL', 'Python'],
+    tools: ['AWS', 'EC2', 'S3', 'MySQL', 'CloudWatch', 'Python'],
     mark: `M9.3 17.5V6l10-2v11.5${circle(6.8, 17.5, 2.5)}${circle(16.8, 15.5, 2.5)}`
   },
   {
@@ -43,7 +43,7 @@ export const PROJECTS = [
     slug: 'iot-sustainable-living', name: 'IoT System for Sustainable Household Living', short: 'Smart household', kind: 'Internet of Things', shape: 'drum', featured: true, color: '#e8d06a', ink: '#5f6412',
     summary: 'An Arduino and Raspberry Pi prototype that handles ventilation, lighting, soil moisture and doorway alerts.',
     image: 'assets/thumbs/iot-sustainable-living.webp', alt: 'The household prototype on the workbench',
-    tools: ['Arduino', 'Raspberry Pi', 'ZigBee', 'ThingSpeak', 'Sensors', 'Python'],
+    tools: ['Arduino', 'Raspberry Pi', 'ZigBee', 'Sensors', 'ThingSpeak', 'Python'],
     mark: 'M3.5 11.5 12 4l8.5 7.5M6 10v10h12V10M12 20v-6M12 16c0-2.5 1.3-3.8 3.6-3.8 0 2.5-1.3 3.8-3.6 3.8'
   },
   {

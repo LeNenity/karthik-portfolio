@@ -6,9 +6,9 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const SECTIONS = {home: 'hero', about: 'about', skills: 'skills', projects: 'projects', contact: 'contact'};
 
 export class ScrollOverlay {
-  constructor(onMove) {
+  constructor(onMove, onTravel) {
     this.root = document.documentElement;
-    this.onMove = onMove;
+    this.onMove = onMove; this.onTravel = onTravel;
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.stops = STOPS.map(config => {
       const element = document.querySelector(`[data-stop="${config.id}"]`);
@@ -16,6 +16,7 @@ export class ScrollOverlay {
     });
     this.links = [...document.querySelectorAll('.bar a[href^="#"], .vine a')];
     this.vine = document.querySelector('.vine');
+    this.away = false;
     this.abort = new AbortController();
     const {signal} = this.abort;
     addEventListener('scroll', () => this.read(), {passive: true, signal});
@@ -26,13 +27,14 @@ export class ScrollOverlay {
     for (const type of ['wheel', 'touchstart', 'keydown']) addEventListener(type, event => { if (type !== 'keydown' || /^(Arrow|Page|Home|End| )/.test(event.key)) this.land(); }, {passive: true, signal});
 
     document.addEventListener('click', event => {
+      if (this.away) return;
       const link = event.target.closest('a[href^="#"]'), id = link && SECTIONS[link.hash.slice(1)];
       if (!id || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+      if (location.hash !== link.hash) history.pushState(history.state, '', link.hash);
       this.glide(id);
     }, {signal});
-    addEventListener('popstate', () => this.glide(SECTIONS[location.hash.slice(1)] || 'hero'), {signal});
+    addEventListener('popstate', () => { if (this.away || !/(^|\/)(index\.html)?$/.test(location.pathname)) return; this.glide(SECTIONS[location.hash.slice(1)] || 'hero'); }, {signal});
     this.measure();
 
     // The page is still growing when the browser follows a #link, so land on it once more when it has settled.
@@ -51,37 +53,35 @@ export class ScrollOverlay {
 
   jump(id) { scrollTo({top: this.target(id).top, behavior: 'instant'}); this.read(); }
 
-  /** Straight there: the words step aside, the camera walks round the tree, and only the last stop speaks. */
+  /** Straight there: the words fade, the camera makes one move, and only the last stop speaks. */
   glide(id) {
     const {i, top} = this.target(id), from = this.position, far = Math.abs(i - from);
-    if (this.reduced.matches || far < .3) { cancelAnimationFrame(this.frame); this.gliding = false; scrollTo({top, behavior: this.reduced.matches ? 'instant' : 'smooth'}); return; }
-    cancelAnimationFrame(this.frame);
-    this.gliding = true;
+    if (this.reduced.matches || far < .3) { this.land(); scrollTo({top, behavior: this.reduced.matches ? 'instant' : 'smooth'}); return; }
+    this.gliding = {top};
     this.root.classList.add('is-gliding');
     for (const stop of this.stops) this.activate(stop, false);
-    scrollTo({top, behavior: 'instant'});
     this.paint(STOPS[i]);
-    const time = clamp(1050 + far * 260, 1300, 2000);
-    let began = 0;
-    const step = now => {
-      began ||= now;
-      const t = clamp((now - began) / time, 0, 1);
-      this.position = from + (i - from) * (t * t * t * (t * (t * 6 - 15) + 10));
-      this.onMove(this.position, true);
-      if (t < 1) this.frame = requestAnimationFrame(step); else this.land();
-    };
-    this.frame = requestAnimationFrame(step);
+    const seconds = this.onTravel(i, clamp(1.05 + far * .12, 1.1, 1.5));
+    clearTimeout(this.timer);
+    // The page itself moves once its words are gone, and the next ones come in while the camera is still settling.
+    this.timer = setTimeout(() => { scrollTo({top, behavior: 'instant'}); this.timer = setTimeout(() => this.land(), seconds * 700 - 210); }, 210);
   }
+
+  /** While another page is showing, and back again. */
+  leave() { this.land(); this.away = true; }
+  comeBack(hash, y) { this.away = false; this.current = null; this.measure(); if (y === null) this.jump(SECTIONS[hash.slice(1)] || 'hero'); else { scrollTo({top: y, behavior: 'instant'}); this.read(); } }
 
   land() {
     if (!this.gliding) return;
-    cancelAnimationFrame(this.frame);
-    this.gliding = false;
+    clearTimeout(this.timer);
+    if (Math.abs(scrollY - this.gliding.top) > 2) scrollTo({top: this.gliding.top, behavior: 'instant'});
+    this.gliding = null;
     this.root.classList.remove('is-gliding');
     this.read();
   }
 
   measure() {
+    if (this.away) return;
     const vh = innerHeight;
     for (const stop of this.stops) {
       const height = stop.view.offsetHeight;
@@ -90,7 +90,9 @@ export class ScrollOverlay {
       stop.start = stop.element.getBoundingClientRect().top + scrollY;
       stop.end = Math.max(stop.start, stop.start + stop.element.offsetHeight - vh);
     }
-    this.limit = document.documentElement.scrollHeight - vh;
+    // The story ends where the footer begins; past that the page simply scrolls.
+    const foot = document.querySelector('.foot');
+    this.limit = (foot ? foot.getBoundingClientRect().top + scrollY : document.documentElement.scrollHeight) - vh;
     this.read();
   }
 
@@ -104,7 +106,7 @@ export class ScrollOverlay {
   }
 
   read() {
-    if (this.gliding) return;
+    if (this.gliding || this.away) return;
     const y = clamp(scrollY, 0, this.limit), vh = innerHeight, last = this.stops.length - 1;
     this.root.classList.toggle('has-scrolled', y > 12);
     let position = last;
