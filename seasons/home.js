@@ -120,17 +120,22 @@ export function open() {
     const free = event => !event.target.closest?.('a, button, input, .scrap, .lantern-web, .bar, .vine');
     const {camera, landscape} = scene, {swing, seat} = landscape, at = seat.position.clone(), top = seat.position.clone();
     const onScreen = v => { v.project(camera); return [(v.x + 1) / 2 * scene.width, (1 - v.y) / 2 * scene.height, v.z]; };
+    const seatAt = angle => { at.set(0, -Math.cos(angle) * landscape.drop, Math.sin(angle) * landscape.drop); swing.localToWorld(at); return onScreen(at); };
     // Anywhere along the ropes will do, and a good way round the seat.
     const near = event => {
       if (landscape.tuck > .1) return false;
-      const [x, y, z] = onScreen(seat.getWorldPosition(at)), [tx, ty] = onScreen(swing.getWorldPosition(top)); if (z > 1) return false;
-      const dx = x - tx, dy = y - ty, k = Math.min(1.15, Math.max(.25, ((event.clientX - tx) * dx + (event.clientY - ty) * dy) / (dx * dx + dy * dy || 1)));
-      return Math.hypot(event.clientX - tx - dx * k, event.clientY - ty - dy * k) < (event.pointerType === 'mouse' ? 34 : 48) + 14 * k;
+      const [tx, ty, z] = onScreen(swing.getWorldPosition(top)), high = landscape.height; if (z > 1) return false;
+      const along = angle => {
+        const [x, y] = seatAt(angle), dx = x - tx, dy = y - ty, k = Math.min(1.15, Math.max(.25, ((event.clientX - tx) * dx + (event.clientY - ty) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(event.clientX - tx - dx * k, event.clientY - ty - dy * k) < (event.pointerType === 'mouse' ? 34 : 48) + 14 * k;
+      };
+      // While it swings, anywhere it passes through counts, so a quick click never misses.
+      return along(landscape.angle) || high > .12 && [-1, -.6, -.2, .2, .6, 1].some(q => along(q * high));
     };
     // How far the seat moves on the screen for each radian: the hand and the seat stay together.
-    const across = () => { const one = angle => { at.set(0, -Math.cos(angle) * landscape.drop, Math.sin(angle) * landscape.drop); swing.localToWorld(at); return onScreen(at)[0]; }; return (one(.3) - one(-.3)) / .6; };
+    const across = () => (seatAt(.3)[0] - seatAt(-.3)[0]) / .6;
     const idle = () => away || scene.still || scene.opening;
-    let over = false, hand = null;
+    let over = false, hand = null, scared = -9000;
     const point = yes => { if (over !== yes) root.classList.toggle('can-touch', over = yes); };
     addEventListener('pointermove', event => {
       if (idle()) return;
@@ -152,9 +157,9 @@ export function open() {
     const release = event => {
       if (hand?.id !== event.pointerId) return;
       const {moved} = hand; hand = null; root.classList.remove('is-holding'); landscape.grab(null);
-      if (!moved && event.type === 'pointerup') landscape.push(landscape.speed < 0 || !landscape.speed && landscape.angle > 0 ? -1.5 : 1.5);
+      if (!moved && event.type === 'pointerup') landscape.push();
       // A really good push shakes a bird out of the leaves.
-      if (Math.abs(landscape.speed) > 1.9 || Math.abs(landscape.angle) > .72) scene.birds?.startle(swing.getWorldPosition(top).clone());
+      if (landscape.height > .7 && performance.now() - scared > 9000) { scared = performance.now(); scene.birds?.startle(swing.getWorldPosition(top).clone()); }
     };
     for (const type of ['pointerup', 'pointercancel']) addEventListener(type, release);
     addEventListener('click', event => { if (!idle() && free(event) && root.dataset.at === 'contact') scene.snowmen.touch(camera, scene.width, scene.height, event.clientX, event.clientY, true); });

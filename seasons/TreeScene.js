@@ -129,15 +129,18 @@ const LEAF_VERTEX = `
     float swap = 1. - abs(uBlossomA - uBlossomB) * .55 * pow(1. - abs(m * 2. - 1.), 2.);
     float size = aRandom.w * grown * mix(uScaleA, uScaleB, m) * swap;
     float open = clamp((uGrow - aBorn) / .2, 0., 1.);
-    // The lowest leaves draw back while lanterns hang among them.
-    size *= 1. - clamp(uRing * 7., 0., 1.) * step(1.4, aAt.y) * smoothstep(3.05, 2.6, aAt.y) * smoothstep(1., 1.7, length(aAt.xz));
+    // The lowest leaves draw up into the crown while lanterns hang there. They keep their size until they are
+    // inside it, so none is ever left behind as a loose speck.
+    float tuck = clamp(uRing * 7., 0., 1.) * step(1.4, aAt.y) * smoothstep(3.05, 2.6, aAt.y) * smoothstep(1., 1.7, length(aAt.xz));
+    vec3 at = aAt; at.y += tuck * (3.5 - aAt.y); at.xz *= 1. - tuck * .12;
+    size *= 1. - smoothstep(.6, 1., tuck);
     // Leaves overshoot a touch as they burst open.
     size *= pow(uTreeScale, .85) * open * (1. + sin(open * 3.1416) * .12);
     vec3 sway = wind(aAt, aClump.x) * .085 * (.4 + length(aAt.xz) * .2);
     float spin = aRandom.z * 6.2832 + sin(uTime * 1.9 + aRandom.y * 40.) * .07 * uWind;
     vec2 corner = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * position.xy * size;
     vLeafUv = vec2((mix(.006, .994, uv.x) + blossom * 2. + step(.5, fract(aRandom.y * 17.))) * .25, uv.y);
-    vec4 view = viewMatrix * vec4(young(aAt) + sway * uTreeScale, 1.);
+    vec4 view = viewMatrix * vec4(young(at) + sway * uTreeScale, 1.);
     view.xy += corner;
     return view;
   }`;

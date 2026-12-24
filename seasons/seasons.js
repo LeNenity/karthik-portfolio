@@ -58,7 +58,7 @@ export const SEASONS = {
   winter: {
     canopy: ['#b4c9dc', '#dbe7f1', '#ffffff'],
     density: .095, leafScale: .55, variety: 0, blossom: 0,
-    sky: {top: '#2f5b98', mid: '#6795c9', low: '#b3cdeb', horizon: '#f8e4e6', clouds: .55, cloud: ['#f3f7fd', '#cfddf0', '#8ea9cd'], wisps: .35, aurora: 1, evening: .5},
+    sky: {top: '#2f5b98', mid: '#6795c9', low: '#b3cdeb', horizon: '#f8e4e6', clouds: 0, cloud: ['#f3f7fd', '#cfddf0', '#8ea9cd'], wisps: .12, aurora: 1, evening: .5},
     sun: {color: '#fff0e6', glow: .35, height: .1, rays: .2},
     key: {color: '#f2f5fc', intensity: 2.7, height: .7},
     hemi: {sky: '#dde5f0', ground: '#a9b9cc', intensity: 1.45},

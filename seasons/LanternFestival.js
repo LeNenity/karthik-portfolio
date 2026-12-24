@@ -121,13 +121,15 @@ export class LanternFestival {
       // The silk trails behind the swing, and the flame leans with it.
       l.tail.rotation.set(Math.sin(time * 1.3 + i) * .07 * wind, 0, -l.sway * 1.1 + clamp(-l.speed * .16, -.5, .5) + Math.sin(time * 1.6 + i * 2) * .06 * wind);
       l.hot += ((this.web.leaving === i ? 1 : 0) - l.hot) * k;
-      l.uniforms.uGlow.value = Math.min(1, l.glow * flicker + l.hot * .3);
+      // The one that has just arrived glows up softly as it settles.
+      const swell = chosen && !still ? Math.sin(web.reveal * Math.PI) : 0;
+      l.uniforms.uGlow.value = Math.min(1, l.glow * flicker + l.hot * .3 + swell * .16);
       l.uniforms.uHot.value = l.hot;
       l.uniforms.uFlame.value.set(Math.sin(time * 5.1 + i) * .012 * wind - l.sway * .12, -l.shape.h * .24 + (flicker - 1) * .5, Math.cos(time * 4.3 + i * 3) * .01 * wind);
       l.pivot.updateMatrixWorld(true);
       const p = this.point.setFromMatrixPosition(l.lamp.matrixWorld);
       this.spots.set([p.x, p.y, p.z, (chosen ? 1.75 : 1.15) * l.size], i * 4);
-      this.power.setX(i, l.glow * flicker * (chosen ? .62 : .3));
+      this.power.setX(i, l.glow * flicker * (chosen ? .62 + swell * .3 : .3));
       l.open = o;
       total += l.glow;
       if (chosen) lamp.set(p.x, p.y, p.z, l.glow * .9);
