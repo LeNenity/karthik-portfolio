@@ -1,8 +1,8 @@
 // Small behaviours shared by every page except the homepage.
 import {startBar} from './bar.js';
 import {confetti, playScene} from './scenes.js';
-import {hang} from './sway.js';
 import {startTrain} from './train.js';
+import {startScrollBar} from './scrollbar.js';
 
 const $ = (selector, from = document) => from.querySelector(selector), $$ = (selector, from = document) => [...from.querySelectorAll(selector)];
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,14 +11,6 @@ const settle = 'cubic-bezier(.19, 1.12, .3, 1)';
 export function open() {
   const root = document.documentElement, body = document.body, storm = window.leafStorm, away = new AbortController(), {signal} = away;
   startBar({signal});
-
-  // ---- lanterns that hang on this page, each with its glow and, at the end of a project, its card
-  for (const lamp of $$('.lamp')) {
-    const holder = lamp.closest('a'), card = $('.name', holder), halo = document.createElement('i');
-    halo.className = 'halo'; holder.prepend(halo);
-    hang(lamp, {period: card ? holder.matches('.next') ? 2.9 : 2.3 : 1.7 + Math.random() * .5, drag: .75, breeze: .8, hold: holder, follow: card ? [[card, -.22, holder.matches('.next') ? 1 : -1.4]] : []});
-  }
-  startTrain(still, signal);
 
   // ---- where you are on the page
   const links = $$('.index a'), parts = links.map(link => $(link.hash));
@@ -65,8 +57,20 @@ export function open() {
   viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
   viewer.addEventListener('keydown', event => { const by = {ArrowLeft: -1, ArrowRight: 1}[event.key]; if (by) show(slide + by); });
 
+  // ---- pictures on a wall lean towards the pointer, with a little weight
+  if (matchMedia('(hover: hover)').matches && !still.matches) for (const item of $$('.wall li')) {
+    const photo = $('.photo', item); if (!photo) continue;
+    let rx = 0, ry = 0, up = 0, tx = 0, ty = 0, on = 0, frame = 0;
+    const step = () => { rx += (tx - rx) * .16; ry += (ty - ry) * .16; up += (on - up) * .16; for (const [name, value] of [['--rx', rx], ['--ry', ry], ['--up', up]]) photo.style.setProperty(name, value.toFixed(3)); frame = Math.abs(tx - rx) + Math.abs(ty - ry) + Math.abs(on - up) > .01 ? requestAnimationFrame(step) : 0; };
+    const lean = (x, y, o) => { tx = x; ty = y; on = o; frame ||= requestAnimationFrame(step); };
+    photo.addEventListener('pointermove', e => { const box = item.getBoundingClientRect(), high = photo.offsetHeight, x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / high; photo.style.setProperty('--gx', x * 100 + '%'); photo.style.setProperty('--gy', y * 100 + '%'); lean((x - .5) * 13, (y - .5) * 11, 1); }, {passive: true});
+    photo.addEventListener('pointerleave', () => lean(0, 0, 0));
+  }
+
   // ---- the moving picture at the top
   playScene(still, storm.clear, signal);
+
+  startTrain(still, signal); startScrollBar(signal);
 
   // ---- two of the leaves that brought you here come to rest on the title, then slip off it
   const paper = $('.title-paper');
@@ -133,7 +137,7 @@ export function open() {
   }
 
   // ---- all projects: the lanterns follow the pointer and the search
-  const lamps = $$('.row a');
+  const lamps = $$('.lamps a');
   for (const lamp of lamps) {
     const card = $(`[data-slug="${lamp.dataset.lamp}"]`);
     card.addEventListener('pointerenter', () => lamp.classList.add('is-lit'));

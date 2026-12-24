@@ -13,10 +13,10 @@ export const wind = (time, x = 0) => {
 /**
  * Hangs an element so that it swings about its own transform-origin.
  *   period  seconds for one swing        drag    how soon it settles
- *   wind    how much the wind moves it   follow  other elements that lean with it: [element, share, resting angle]
+ *   wind    how much the wind moves it
  */
-export function hang(el, {period = 1.9, drag = 1.1, breeze = 1, follow = [], rest = 0, hold = el, touch = 1} = {}) {
-  const item = {el, a: 0, v: 0, pull: (Math.PI * 2 / period) ** 2, drag, breeze, follow: follow.map(([node, share, base]) => ({node, share, base, a: 0})), rest, x: 0, seen: false, shown: null};
+export function hang(el, {period = 1.9, drag = 1.1, breeze = 1, rest = 0, hold = el, touch = 1} = {}) {
+  const item = {el, a: 0, v: 0, pull: (Math.PI * 2 / period) ** 2, drag, breeze, rest, x: 0, seen: false, shown: null};
   hold.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') push(item, clamp(event.movementX, -30, 30) * 3.4 * touch); }, {passive: true});
   new IntersectionObserver(([entry]) => { item.seen = entry.isIntersecting; item.x = entry.boundingClientRect.left; wake(); }).observe(hold);
   // Things on pages that have gone are let go of. The homepage is only put aside.
@@ -39,7 +39,6 @@ function tick(now) {
     if (!settled) busy = true; else i.a = i.v = 0;
     const angle = i.rest + i.a;
     if (i.shown === null || Math.abs(i.shown - angle) > .012) { i.shown = angle; i.el.style.rotate = angle.toFixed(2) + 'deg'; }
-    for (const f of i.follow) { f.a += (i.a * f.share - f.a) * Math.min(1, dt * 7); f.node.style.rotate = (f.base + f.a).toFixed(2) + 'deg'; }
   }
   if (busy) wake();
 }

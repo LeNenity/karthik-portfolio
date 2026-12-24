@@ -428,5 +428,3 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
-GSAP 3.15.1 (seasons/vendor/gsap.min.js)
-Copyright GreenSock. Used under GreenSock's standard "no charge" license: https://gsap.com/standard-license

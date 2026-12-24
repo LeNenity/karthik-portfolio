@@ -20,6 +20,8 @@ export function startBar({hide = true, signal} = {}) {
   // Every string is wound round the branch where the branch really is, and reaches from there to its tag.
   const limb = bar.querySelector('.limb'), small = matchMedia('(max-width: 900px)'), ties = [];
   const lay = () => {
+    // Also asked as a page leaves, when there is nothing left to measure.
+    if (!bar.isConnected || !limb.offsetWidth) return;
     const wide = small.matches ? 760 : limb.offsetWidth, scale = wide / 920; let n = 0;
     for (const el of small.matches ? [menu, contact] : [...links, contact]) {
       let x = el.offsetWidth / 2; for (let up = el; up && up !== bar; up = up.offsetParent) x += up.offsetLeft;

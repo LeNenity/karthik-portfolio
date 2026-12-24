@@ -90,7 +90,9 @@ export class ScrollOverlay {
       stop.start = stop.element.getBoundingClientRect().top + scrollY;
       stop.end = Math.max(stop.start, stop.start + stop.element.offsetHeight - vh);
     }
-    this.limit = document.documentElement.scrollHeight - vh;
+    // The story ends where the footer begins; past that the page simply scrolls.
+    const foot = document.querySelector('.foot');
+    this.limit = (foot ? foot.getBoundingClientRect().top + scrollY : document.documentElement.scrollHeight) - vh;
     this.read();
   }
 

@@ -9,8 +9,9 @@ To look at it on your own computer, run `python3 -m http.server` in this folder 
 - `index.html`: the homepage, one 3D tree through four seasons.
 - `internship.html`, `certificates.html`, `all-projects.html` and one page for each project.
 - `seasons/projects.js`: the project list for the lanterns. Set `featured: true` to hang a project on the tree (8 at most).
-- `seasons/shared.css`, `bar.js`, `sway.js`, `train.js`, `leaves.js`: the header, the footer train and the leaves between pages.
-- `seasons/pages.css`, `pages.js`, `scenes.js`: the inner pages and their playable scenes.
+- `seasons/shared.css`, `bar.js`, `sway.js`, `train.js`, `scrollbar.js`, `leaves.js`: the header, the footer train, the scroll bar and the leaves between pages.
+- `seasons/pages.css`, `pages.js`: the inner pages.
+- `seasons/scenes.js`: the drawn picture at the top of each page. They play by themselves until someone takes over.
 - `seasons/TreeScene.js` and the files it imports: the 3D homepage.
 - `assets/thumbs/`: small project pictures, 640 px wide, named after each page.
 

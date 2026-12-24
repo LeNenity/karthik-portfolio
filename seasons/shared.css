@@ -13,7 +13,7 @@
   --settle: cubic-bezier(.19, 1.12, .3, 1);
 }
 *, *::before, *::after { box-sizing: border-box; }
-/* Pages scroll as usual, without a visible bar. */
+/* Pages scroll as usual. Long ones show a thin bar (scrollbar.js) in place of the usual bar. */
 html { scrollbar-width: none; -webkit-text-size-adjust: 100%; }
 html::-webkit-scrollbar { display: none; }
 .sr, .sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -74,6 +74,11 @@ html::-webkit-scrollbar { display: none; }
   .bar.is-open nav a { animation: unroll .5s var(--settle) backwards; } .bar nav a:nth-child(2) { animation-delay: .05s !important; } .bar nav a:nth-child(3) { animation-delay: .1s !important; } .bar nav a:nth-child(4) { animation-delay: .15s !important; } .bar nav a:nth-child(5) { animation-delay: .2s !important; }
   @keyframes unroll { from { opacity: 0; translate: 0 -34px; } }
 }
+/* The scroll bar of a long page: one thin bar, nothing else. */
+.scroll-bar { position: fixed; z-index: 40; top: 10px; right: 3px; width: 16px; cursor: grab; touch-action: none; } .scroll-bar.is-held { cursor: grabbing; }
+.scroll-bar i { position: absolute; inset: 0 4px 0 6px; border-radius: 4px; background: rgb(70 56 40 / .38); transition: background-color .25s ease; } .scroll-bar:is(:hover, .is-moving, .is-held) i { background: rgb(70 56 40 / .7); }
+@media print { .scroll-bar { display: none !important; } }
+
 /* Slow devices keep the drawing and drop what is costly to repaint. */
 :is([data-tier='2'], [data-tier='3']) .limb { filter: none; }
 @media (prefers-reduced-motion: reduce) { .bar, .bar *, .bar *::before, .bar *::after { transition-duration: .01s !important; animation: none !important; } }
