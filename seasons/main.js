@@ -81,12 +81,12 @@ addEventListener('popstate', event => {
 // The browser looks after the place on the page itself when it is refreshed.
 addEventListener('pagehide', () => { try { history.scrollRestoration = 'auto'; } catch {} });
 
-// The lantern on the tab goes out while you are looking at another tab.
+// The bird on the tab goes grey, asleep, while you are looking at another tab.
 const lamp = document.querySelector('link[rel="icon"]'), lit = lamp?.href; let unlit;
 document.addEventListener('visibilitychange', async () => {
   if (!lit) return;
   if (!document.hidden) { lamp.href = lit; return; }
-  unlit ||= fetch(lit).then(r => r.text()).then(svg => 'data:image/svg+xml,' + encodeURIComponent(svg.replace('#ffe08a', '#a99a80').replace('#ffb13d', '#8b7a63').replace('#ee6a1f', '#65523f').replaceAll('#ffd27a', '#a08a68'))).catch(() => null);
+  unlit ||= fetch(lit).then(r => r.text()).then(svg => 'data:image/svg+xml,' + encodeURIComponent(svg.replace('#f4702a', '#8d7462').replace('#8f6242', '#6f645c').replaceAll('#5a3b28', '#4d4742').replace('#f3b52f', '#a3937a'))).catch(() => null);
   const dark = await unlit; if (dark && document.hidden) lamp.href = dark;
 });
 
