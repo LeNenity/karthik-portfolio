@@ -107,13 +107,18 @@ export const CAMERA = {
 
 /** Instance budgets. Index matches siteTier.level in leaves.js: full, balanced, light, bare. */
 export const QUALITY = [
-  {leaves: 15000, grass: 26000, flowers: 700, plants: 1000, bushes: 3400, litter: 1500, particles: 1,   pixelRatio: 1.75, shadow: 2048, shadowEvery: 2},
-  {leaves: 10000, grass: 16000, flowers: 480, plants: 700,  bushes: 2400, litter: 900,  particles: .7,  pixelRatio: 1.5,  shadow: 1024, shadowEvery: 2},
-  {leaves: 7000, grass: 9500,  flowers: 300, plants: 460,  bushes: 1700, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 5},
-  {leaves: 4600, grass: 5200,  flowers: 160, plants: 280,  bushes: 1000, litter: 260,  particles: .25, pixelRatio: .75,  shadow: 512,  shadowEvery: 20}
+  {leaves: 9500, grass: 26000, flowers: 700, plants: 1000, bushes: 3400, litter: 1500, particles: 1,   pixelRatio: 1.75, shadow: 2048, shadowEvery: 2},
+  {leaves: 6500, grass: 16000, flowers: 480, plants: 700,  bushes: 2400, litter: 900,  particles: .7,  pixelRatio: 1.5,  shadow: 1024, shadowEvery: 2},
+  {leaves: 4600, grass: 9500,  flowers: 300, plants: 460,  bushes: 1700, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 5},
+  {leaves: 3200, grass: 5200,  flowers: 160, plants: 280,  bushes: 1000, litter: 260,  particles: .25, pixelRatio: .75,  shadow: 512,  shadowEvery: 20}
 ];
 
 /** First light, at the start of the opening scene. It gives way to the full summer day. */
 export const DAWN = {
   top: '#8fa9d8', mid: '#e9c3c4', low: '#ffd2a2', horizon: '#ffe2a0', light: '#ffd9a4', cloud: ['#fff3dc', '#ffdcb8', '#d9a7a8']
+};
+
+/** The hour before that, and the nights that go by in the film. */
+export const NIGHT = {
+  top: '#0b1434', mid: '#1a2a5c', low: '#38487f', horizon: '#5a628f', light: '#9db4ea', cloud: ['#6f7fb4', '#46558c', '#2b3768']
 };

@@ -13,7 +13,7 @@ const BIRD = `<svg viewBox="-26 -34 52 42" width="52" height="42"><g class="legs
 const NEST = `<svg viewBox="0 0 74 40" width="74" height="40"><g><ellipse cx="29" cy="15" rx="8" ry="10" fill="#bfe0ea" transform="rotate(-14 29 15)"/><ellipse cx="44" cy="15" rx="8" ry="10" fill="#d6edf2" transform="rotate(12 44 15)"/><ellipse cx="36.500" cy="13" rx="8" ry="10.500" fill="#cfe8f0"/><g fill="#7fa9b8"><circle cx="34" cy="8" r=".9"/><circle cx="39" cy="11" r=".8"/><circle cx="27" cy="10" r=".8"/><circle cx="46" cy="9" r=".9"/></g></g><path d="M3 18C12 13 62 13 71 18c-1 13-15 21-34 21S4 31 3 18z" fill="#7b532f"/><g fill="none" stroke-linecap="round" stroke-width="1.900"><path d="M3 19q34-9 68 0M5 24q32 9 64-1M9 30q28 9 57-1M16 35q20 5 42 0" stroke="#c39a62"/><path d="M1 22q36 7 70-4M6 27q34-9 62 1M12 33q26-7 50-2M4 15q30 9 60 2" stroke="#946539"/><path d="M-1 17l12 5M75 15l-13 6M10 35l-6 3M60 34l9 3M20 14l-7-5M56 14l9-5" stroke="#ad8350"/></g></svg>`;
 let perch = null;   // where the bird last sat, so on the next page it sets off from there
 
-export function startBar({hide = true, signal} = {}) {
+export function startBar({hide = true, drowsy = false, signal} = {}) {
   const bar = document.querySelector('.bar'), limb = bar.querySelector('.limb'), menu = bar.querySelector('.bar-menu'), nav = bar.querySelector('nav'), links = [...nav.querySelectorAll('a')], contact = bar.querySelector('.bar-contact'), nest = bar.querySelector('.nest');
   const open = yes => { bar.classList.toggle('is-open', yes); menu.setAttribute('aria-expanded', yes); };
   menu.addEventListener('click', () => open(!bar.classList.contains('is-open')));
@@ -80,8 +80,14 @@ export function startBar({hide = true, signal} = {}) {
   addEventListener('scroll', () => {
     if (Math.abs(scrollY - before) < 8) return;
     const away = hide && scrollY > before && scrollY > 260 && !document.documentElement.classList.contains('is-gliding');
-    bar.classList.toggle('is-away', away);
-    if (away) open(false);
+    show(!away);
     before = scrollY;
   }, {passive: true, signal});
+  // On the homepage the scenes fill the screen, so the branch also lifts by itself a moment after you
+  // arrive somewhere, and comes back when the pointer goes up to it.
+  let nap = 0;
+  const busy = () => bar.matches(':hover, :focus-within, .is-open') || scrollY < 260;
+  function show(yes) { bar.classList.toggle('is-away', !yes); if (!yes) open(false); clearTimeout(nap); if (yes && drowsy && !small.matches) nap = setTimeout(function rest() { if (busy()) nap = setTimeout(rest, 900); else show(false); }, 2600); }
+  if (drowsy) addEventListener('pointermove', event => { if (event.pointerType !== 'touch' && event.clientY < 60 && bar.classList.contains('is-away')) show(true); }, {passive: true, signal});
+  if (drowsy) new MutationObserver(() => { if (document.documentElement.classList.contains('is-gliding')) show(true); }).observe(document.documentElement, {attributes: true, attributeFilter: ['class']});
 }

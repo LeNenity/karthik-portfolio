@@ -28,7 +28,7 @@ export function open() {
     for (const type of ['wheel', 'touchmove', 'keydown', 'scroll']) addEventListener(type, hurry, listen);
     skip.addEventListener('click', hurry, listen);
     root.classList.add('season-growing');
-    scene.startOpening(() => { stop.abort(); root.classList.remove('season-growing'); reveal(); }, () => storm.gust('summer', narrow.matches ? 12 : 26));
+    scene.startOpening({done: () => { stop.abort(); root.classList.remove('season-growing'); reveal(); }, name: () => reveal(), gust: () => storm.gust('summer')});
   }
   const overlay = new ScrollOverlay((position, now) => {
     if (!scene) return;
@@ -67,9 +67,10 @@ export function open() {
 
   async function start() {
     try {
-      const {TreeScene} = await import('./TreeScene.js');
+      const picture = name => { const image = new Image(); image.src = new URL(`../assets/seasons/${name}.webp`, import.meta.url); return image.decode().then(() => image); };
+      const [{TreeScene}, leaves, sprays, bark] = await Promise.all([import('./TreeScene.js'), picture('leaves-summer'), picture('sprays'), picture('bark')]);
       scene = new TreeScene(canvas, {
-        level: site.level, mobile: narrow.matches, still: reduced.matches
+        level: site.level, mobile: narrow.matches, still: reduced.matches, art: {leaves, sprays, bark}
       });
     } catch (error) {
       // Without WebGL the page keeps a painted hill and sky, and all its content.
@@ -133,7 +134,7 @@ export function open() {
     });
   }
 
-  startBar({hide: false});
+  startBar({drowsy: true});
   const arrived = Promise.all([opened, storm.clear]);
   arrived.then(() => root.classList.add('season-greeting'));
   for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, arrived);

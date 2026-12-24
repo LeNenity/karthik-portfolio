@@ -46,7 +46,6 @@ export class LanternWeb {
     this.index = 0; this.leaving = -1; this.waited = 0; this.held = false; this.auto = false; this.tool = null; this.hover = -1; this.sparks = [];
     this.glow = glowSprite();
     this.leaves = ['#ffb03b', '#ff7f3a', '#f2593c', '#ffd15c'].map(leafSprite);
-    panel.querySelector('.note-all span').textContent = `See all ${ALL.length} projects`;
     this.steps = panel.querySelector('.web-steps');
     this.build();
     this.write();

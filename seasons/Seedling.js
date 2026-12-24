@@ -87,37 +87,16 @@ export class Seedling {
     scene.add(this.group);
   }
 
-  /** Where the seed is as it drifts down, k from 0 to 1. */
-  fall(k) {
-    const left = 1 - k, y = .05 + 2.7 * Math.pow(left, 1.25);
-    return [Math.sin(left * 7.5) * .62 * left + left * .3, y, Math.cos(left * 6.2) * .4 * left];
-  }
-
-  /** The seed's part: k falls, sink goes under, pulse is the light it leaves in the soil. */
-  light(k, sink, pulse, shake, time) {
-    const [x, y, z] = this.fall(k), seen = 1 - sink;
-    this.seed.visible = sink < .99;
-    this.seed.position.set(x, y - sink * .1, z);
-    this.seed.scale.set(.034, .052, .034).multiplyScalar(1 - sink * .3);
-    this.seed.rotation.set(Math.sin(time * 2.3) * .7 * (1 - k), time * 2.4, Math.cos(time * 1.9) * .8 * (1 - k));
-    this.spots.setXYZW(0, x, y - sink * .06, z, .5 + Math.sin(time * 5) * .03); this.power.setXY(0, .95 * seen, 0);
-    for (let i = 0; i < 2; i++) { const t = clamp(pulse * 1.5 - i * .5); this.spots.setXYZW(1 + i, 0, .07, 0, .12 + soft(t) * (1.1 + i * .35)); this.power.setXY(1 + i, Math.sin(t * Math.PI) * (1 - t * .6) * (i ? .4 : .75), 1); }
-    // Sparks shed on the way down hang a moment and fade; when it lands they leap up instead.
-    for (let i = 3; i < GLOWS; i++) {
-      const n = i - 3, born = n / (GLOWS - 3), age = k - born;
-      if (pulse > 0) {
-        const a = n * 2.4, t = clamp(pulse * 1.25 - (n % 5) * .05), d = .1 + t * (.25 + (n * .37 % 1) * .7);
-        this.spots.setXYZW(i, Math.cos(a) * d, .05 + Math.sin(Math.min(1, t * 1.1) * Math.PI * .8) * (.3 + (n * .61 % 1) * .6), Math.sin(a) * d, .035);
-        this.power.setXY(i, Math.sin(t * Math.PI) * 1.1, 0);
-      } else {
-        const [sx, sy, sz] = this.fall(clamp(born));
-        this.spots.setXYZW(i, sx + Math.sin(n * 5) * .05, sy + Math.max(0, age) * .12, sz + Math.cos(n * 3) * .05, .028 + (n % 3) * .012);
-        this.power.setXY(i, age > 0 ? Math.max(0, 1 - age * 3.4) : 0, 0);
-      }
-    }
-    this.spots.needsUpdate = this.power.needsUpdate = true;
-    this.glow.visible = sink < 1 || pulse < 1;
-    this.shake = shake;
+  /** The seed and its light, wherever the film has it. */
+  drift([x, y, z], seen, light, time, open) {
+    this.seed.visible = seen; this.seed.position.set(x, y, z);
+    this.seed.scale.set(.036 * (1 + open * .12), .054, .036).multiplyScalar(1.1);
+    const loose = y > .1 ? 1 : 0; this.seed.rotation.set(Math.sin(time * 5) * .6 * loose, time * 3 * loose, Math.cos(time * 4.2) * .7 * loose);
+    this.trail ||= []; if (light > .02) this.trail.unshift([x, y, z, time]); if (this.trail.length > 400) this.trail.length = 400;
+    this.spots.setXYZW(0, x, y, z, .62 + open * .35 + Math.sin(time * 9) * .03); this.power.setXY(0, light, 0);
+    // Sparks hang where the seed has been, and fade.
+    for (let i = 1; i < GLOWS; i++) { const back = this.trail.find(q => time - q[3] >= i * .042); if (!back || light < .02) { this.power.setXY(i, 0, 0); continue; } const age = i / GLOWS; this.spots.setXYZW(i, back[0] + Math.sin(i * 5) * .035, back[1] + age * .1, back[2] + Math.cos(i * 3) * .035, .03 + (i % 3) * .013); this.power.setXY(i, (1 - age) * Math.min(1, light * 1.4), 0); }
+    this.spots.needsUpdate = this.power.needsUpdate = true; this.glow.visible = light > .01; this.shake = clamp((time - 3.45) / .7);
   }
 
   // The stem straightens out of a hook as it pushes up.
@@ -127,7 +106,7 @@ export class Seedling {
   }
 
   update(sprout, rise, handover, time) {
-    const height = sprout * .42 + rise * .75, hook = 1 - Math.min(1, sprout * 1.25);
+    const height = sprout * .42 + rise * .3, hook = 1 - Math.min(1, sprout * 1.25);
     const shiver = this.shake > 0 && this.shake < 1 ? Math.sin(this.shake * 30) * .09 * (1 - this.shake) : 0, sway = Math.sin(time * 1.7) * .025 * (sprout + rise) + shiver;
     const p = this.stem.geometry.attributes.position, girth = (.014 + .016 * rise) * Math.min(1, sprout * 4) * (1 - handover * .6);
     for (let r = 0; r <= this.rings; r++) {
