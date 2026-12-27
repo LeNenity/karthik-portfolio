@@ -477,7 +477,7 @@ function wheel() {
         c.strokeStyle = '#2f2725'; c.lineWidth = 8 * u; c.beginPath(); c.arc(rx, ry, big - 4 * u, 0, TAU); c.stroke(); c.strokeStyle = '#d5dbe2'; c.lineWidth = 3 * u; c.beginPath(); c.arc(rx, ry, big - 14 * u, 0, TAU); c.stroke(); for (let i = 0; i < 8; i++) { const a = rx / big + i * TAU / 8; line(c, '#9aa3ae', 1.8 * u, rx, ry, rx + Math.cos(a) * (big - 9 * u), ry + Math.sin(a) * (big - 9 * u)); } dot(c, rx, ry, 7 * u, '#2f2725');
       };
       const tyre = (x, y, rad, turn) => { dot(c, x, y, rad, '#2f2725'); dot(c, x, y, rad * .72, '#d5dbe2'); c.save(); c.translate(x, y); c.rotate(turn); for (let i = 0; i < 3; i++) { c.rotate(TAU / 6); line(c, '#7f8894', rad * .12, -rad * .6, 0, rad * .6, 0); } c.restore(); dot(c, x, y, rad * .2, '#2f2725'); };
-      const star = (hx, hy, a, spin, size = 1) => { const at = [0, 1, 2].map(i => { const q = Math.PI / 6 + a + i * TAU / 3; return [hx + Math.cos(q) * R * size, hy + Math.sin(q) * R * size]; }); for (const [x, y] of at) line(c, '#a8301f', 9 * u * size, hx, hy, x, y); for (const [x, y] of at) line(c, '#e2553b', 5 * u * size, hx, hy, x, y); for (const [x, y] of at) tyre(x, y, r * size, spin); dot(c, hx, hy, 9 * u * size, '#a8301f'); dot(c, hx, hy, 4.5 * u * size, '#ffd9a8'); };
+      const star = (hx, hy, a, spin, size = 1) => { const at = [0, 1, 2].map(i => { const q = Math.PI / 6 + a + i * TAU / 3; return [hx + Math.cos(q) * R * size, hy + Math.sin(q) * R * size]; }); for (const [x, y] of at) line(c, '#a8301f', 9 * u * size, hx, hy, x, y); for (const [x, y] of at) line(c, '#e2553b', 5 * u * size, hx, hy, x, y); at.forEach(([x, y], i) => tyre(x, y, r * size, spin[i])); dot(c, hx, hy, 9 * u * size, '#a8301f'); dot(c, hx, hy, 4.5 * u * size, '#ffd9a8'); };
 
       // One chair, start to finish, as a function of its own time. Returns how far it has got.
       const go = (q, begin, hits) => {
@@ -496,19 +496,24 @@ function wheel() {
         const tiltTop = Math.asin(clamp(H / d)), third = TAU / 3, speed = 100 * u, turning = 2.1, start = park + R * .866;
         if (q < t3 + GO) {
           const hy = gy - lifted; shade(park, 38 * u); frame(park, hy, lifted);
-          if (inn > 0) { const drop = (1 - inn) ** 2; star(park, hy - drop * 150 * u, -drop * 2.4, 0, .75 + .25 * ease(inn) + Math.sin(click * Math.PI) * .07); }
+          if (inn > 0) { const drop = (1 - inn) ** 2; star(park, hy - drop * 150 * u, -drop * 2.4, [0, 0, 0], .75 + .25 * ease(inn) + Math.sin(click * Math.PI) * .07); }
           if (click > 0 && click < .5) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, l = (R + r) * (1.05 + click * .7); c.globalAlpha = 1 - click * 2; line(c, '#fff3cf', 3 * u, park + Math.cos(a) * l, hy + Math.sin(a) * l, park + Math.cos(a) * (l + 13 * u), hy + Math.sin(a) * (l + 13 * u)); } c.globalAlpha = 1;
           return park;
         }
         const moves = []; let F = [start, gy - r], a0 = 0, soft = .4;
         const roll = to => { const far = Math.max(0, to - F[0]); moves.push({time: far / speed + soft, soft, far, from: F, a: 0, roll: 1}); F = [Math.max(to, F[0]), F[1]]; soft = .12; }, pivot = (by, land, after) => { moves.push({time: by / turning, from: F, a: a0, turn: 1}); F = land; a0 = after; };
         for (let i = 0; i < steps; i++) { roll(first + i * run - r); pivot(third - tiltTop, [F[0] + d * Math.cos(tiltTop), F[1] - H], -tiltTop); pivot(third + tiltTop, [F[0] + d, F[1]], 0); } roll(s.w + 260 * u);
-        let left = q - t3 - GO, state = {f: F, a: 0, roll: 0}; for (const m of moves) { if (left < m.time) { if (m.roll) { const x = left < m.soft * 2 ? speed * left * left / (4 * m.soft) : speed * (left - m.soft); state = {f: [m.from[0] + Math.min(m.far, x), m.from[1]], a: 0, roll: Math.min(m.far, x) / r}; } else { const k = left / m.time; state = {f: m.from, a: m.a + m.time * turning * (k * .35 + ease(k) * .65), roll: 0}; } break; } left -= m.time; }
-        const back = Math.PI + Math.PI / 6 + state.a, hx = state.f[0] + Math.cos(back) * R, hy = state.f[1] + Math.sin(back) * R; shade(hx, 38 * u); frame(hx, hy, full); star(hx, hy, state.a, state.roll || state.a * 1.5); return hx;
+        // Only a wheel on the ground rolls. One that has just lifted off coasts to a stop. Slots 0 and 1 are the lower pair, 2 is the top; each step of the hub moves every wheel on by one slot.
+        const angle = [0, 0, 0], pace = [0, 0, 0], who = i => (i - turns + 30) % 3, COAST = .35; let turns = 0;
+        let left = q - t3 - GO, state = {f: F, a: 0}; for (const m of moves) {
+          const e = Math.min(left, m.time), gone = m.roll ? Math.min(m.far, e < m.soft * 2 ? speed * e * e / (4 * m.soft) : speed * (e - m.soft)) : 0;
+          for (let i = 0; i < 3; i++) { const p = who(i); if (m.roll && i < 2) { angle[p] += gone / r; pace[p] = speed / r; } else if (!m.roll && i === 0) pace[p] = 0; else { const fade = Math.exp(-e / COAST); angle[p] += pace[p] * COAST * (1 - fade); pace[p] *= fade; } }
+          if (left < m.time) { if (m.roll) state = {f: [m.from[0] + gone, m.from[1]], a: 0}; else { const k = left / m.time; state = {f: m.from, a: m.a + m.time * turning * (k * .35 + ease(k) * .65)}; } break; } left -= m.time; if (m.turn) turns++; }
+        const back = Math.PI + Math.PI / 6 + state.a, hx = state.f[0] + Math.cos(back) * R, hy = state.f[1] + Math.sin(back) * R; shade(hx, 38 * u); frame(hx, hy, full); star(hx, hy, state.a, [0, 1, 2].map(i => angle[who(i)])); return hx;
       };
       const begin = fresh ? s.x - 40 * u : -110 * u, reach = (first - cr - begin) / (SPEED * u); if (clock < reach * .9) stuck = H > cr * .5;
       if (leaving !== null && go(leaving, leaving.begin ?? -110 * u, true) > s.w + 190 * u) leaving = null;
-      if (s.still) { const hx = first - r - R * .866 - 20 * u, hy = gy - r - R / 2; frame(hx, hy, r + R / 2); star(hx, hy, 0, 0); }
+      if (s.still) { const hx = first - r - R * .866 - 20 * u, hy = gy - r - R / 2; frame(hx, hy, r + R / 2); star(hx, hy, 0, [0, 0, 0]); }
       else { const x = go(clock, begin, stuck); if (x > (stuck ? first + run + R : s.x + s.bw * .97)) { leaving = stuck ? clock - reach + (first - cr + 110 * u) / (SPEED * u) : null; if (stuck || x > s.w + 190 * u) { clock = 0; fresh = false; } } }
       // The grip on the curb: a knob with two small arrows that breathe.
       const gx = first + run * .42, y = gy - H * rise + 4 * u, o = Math.sin(t * 3) * 1.6 * (1 - s.calm), z = u * s.pop(.9, 1.5) * (1 + hold * .16);
