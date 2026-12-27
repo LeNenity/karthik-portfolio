@@ -446,16 +446,16 @@ function house() {
 
 // ---- Tri-star wheel: one chair. Its ordinary wheel bumps the curb, comes off, and the tri-star clicks on and climbs.
 function wheel() {
-  let clock = 0, lift = 38, want = 38, stuck = true, leaving = null, fresh = true;
-  const plan = s => { const u = clamp(s.bw / 470, .62, 1.05), R = 50 * u, r = 24 * u, d = R * Math.sqrt(3), H = lift * u, gy = s.h - 62; return {u, R, r, d, H, gy, cr: 25 * u, first: s.x + s.bw * .5, run: d * 2 + 5 * u}; };
+  let clock = 0, lift = 26, want = 26, stuck = true, leaving = null, fresh = true;
+  const plan = s => { const u = clamp(s.bw / 470, .62, 1.05), R = 24 * u, r = 17 * u, d = R * Math.sqrt(3), H = lift * u, gy = s.h - 62; return {u, R, r, d, H, gy, cr: 20 * u, base: 100 * u, first: s.x + s.bw * .5, run: 178 * u}; };
   const SPEED = 165, HIT = 1.0, BACK = 1.25, SWAP = 1.35, GO = .35;
   return {
-    keys: [{name: 'Send the next chair', press: () => { clock = 0; }}], slider: {name: 'Curb height', min: 10, max: 56, step: 2, value: 38, input: v => { want = +v; }},
+    keys: [{name: 'Send the next chair', press: () => { clock = 0; }}], slider: {name: 'Curb height', min: 6, max: 32, step: 2, value: 26, input: v => { want = +v; }},
     hot: () => [],
-    grab: s => { const {u, first, run, H, gy} = plan(s); return {x: first + run * .42, y: gy - H + 2, r: 44 * u, move: () => { want = clamp((gy - s.my) / u, 10, 56); }, up: true}; },
+    grab: s => { const {u, first, run, H, gy} = plan(s); return {x: first + run * .42, y: gy - H + 2, r: 44 * u, move: () => { want = clamp((gy - s.my) / u, 6, 32); }, up: true}; },
     draw(c, s) {
       const {t, dt} = s; if (s.age > .15 && !s.still) { clock += dt; if (leaving !== null) leaving += dt; } lift += (want - lift) * Math.min(1, dt * 9);
-      const {u, R, r, d, H, gy, first, run, cr} = plan(s), steps = 2, hold = s.near('grab');
+      const {u, R, r, d, H, gy, first, run, cr, base} = plan(s), steps = 2, hold = s.near('grab');
       glow(c, s.x + s.bw * .75, s.y + 40, 280, 'rgba(255,244,205,.8)'); for (const [a, b, k, v] of [[.12, .2, .7, 9], [.46, .1, .5, 13], [.8, .24, .6, 7]]) { c.globalAlpha = .85; puff(c, (a * s.w + t * v) % (s.w + 260) - 130, b * s.h, k, '#ffffff', '#e6eef4'); } c.globalAlpha = 1;
       backdrop(c, s, 'street', c => street(c, s, gy));
       const top = x => { let n = 0; for (let i = 0; i < steps; i++) if (x > first + i * run) n = i + 1; return gy - n * H; }, rise = s.pop(0, .8);
@@ -471,13 +471,13 @@ function wheel() {
       const shade = (x, w) => { c.globalAlpha = .26; c.fillStyle = '#2a1c1c'; c.beginPath(); c.ellipse(x, top(x) + 4, w, 6, 0, 0, TAU); c.fill(); c.globalAlpha = 1; };
       // The chair rests on its big wheel behind and on the front wheel, whose hub is at (hx, hy); `rest` is how high that hub sits on level ground.
       const frame = (hx, hy, rest) => {
-        const rx = hx - 116 * u, ry = gy - big - over(rx), lean = Math.atan2(hy - ry, hx - rx) - Math.atan2(big - rest, 116 * u), P = (...p) => p.map(v => v * u), tint = '#3f74b8'; shade(rx, 44 * u); c.save(); c.translate(rx, ry); c.rotate(lean);
-        line(c, '#3a4150', 7 * u, ...P(-16, -52, -28, -132, -50, -136)); line(c, '#2d3340', 9 * u, ...P(-42, -136, -56, -137)); box(c, ...P(-30, -128, 13, 74), 5 * u, tint); box(c, ...P(-20, -64, 104, 15), 6 * u, tint); line(c, '#59606e', 6 * u, ...P(-24, -90, 58, -90, 58, -56)); box(c, ...P(-6, -98, 60, 10), 5 * u, '#2d3340'); line(c, '#59606e', 7 * u, ...P(80, -56, 128, -22, 150, -22)); line(c, '#2d3340', 7 * u, ...P(132, -20, 160, -20)); line(c, '#59606e', 7 * u, ...P(0, 0, 0, -52)); line(c, '#59606e', 6 * u, ...P(0, -20, 64, -40)); c.restore();
+        const rx = hx - base, ry = gy - big - over(rx), lean = Math.atan2(hy - ry, hx - rx) - Math.atan2(big - rest, base), P = (...p) => p.map(v => v * u), tint = '#3f74b8'; shade(rx, 44 * u); c.save(); c.translate(rx, ry); c.rotate(lean);
+        line(c, '#3a4150', 7 * u, ...P(-16, -52, -28, -132, -50, -136)); line(c, '#2d3340', 9 * u, ...P(-42, -136, -56, -137)); box(c, ...P(-30, -128, 13, 74), 5 * u, tint); box(c, ...P(-20, -64, 104, 15), 6 * u, tint); line(c, '#59606e', 6 * u, ...P(-24, -90, 58, -90, 58, -56)); box(c, ...P(-6, -98, 60, 10), 5 * u, '#2d3340'); line(c, '#59606e', 7 * u, ...P(80, -56, 122, 12, 142, 12)); line(c, '#2d3340', 7 * u, ...P(134, 14, 164, 14)); line(c, '#59606e', 7 * u, ...P(0, 0, 0, -52)); line(c, '#59606e', 6 * u, ...P(0, -20, 64, -40)); c.restore();
         line(c, '#59606e', 7 * u, hx, hy, rx + (Math.cos(lean) * 80 + Math.sin(lean) * 54) * u, ry + (Math.sin(lean) * 80 - Math.cos(lean) * 54) * u);
         c.strokeStyle = '#2f2725'; c.lineWidth = 8 * u; c.beginPath(); c.arc(rx, ry, big - 4 * u, 0, TAU); c.stroke(); c.strokeStyle = '#d5dbe2'; c.lineWidth = 3 * u; c.beginPath(); c.arc(rx, ry, big - 14 * u, 0, TAU); c.stroke(); for (let i = 0; i < 8; i++) { const a = rx / big + i * TAU / 8; line(c, '#9aa3ae', 1.8 * u, rx, ry, rx + Math.cos(a) * (big - 9 * u), ry + Math.sin(a) * (big - 9 * u)); } dot(c, rx, ry, 7 * u, '#2f2725');
       };
-      const tyre = (x, y, rad, turn) => { dot(c, x, y, rad, '#2f2725'); dot(c, x, y, rad * .72, '#d5dbe2'); c.save(); c.translate(x, y); c.rotate(turn); for (let i = 0; i < 3; i++) { c.rotate(TAU / 6); line(c, '#7f8894', 3 * u, -rad * .6, 0, rad * .6, 0); } c.restore(); dot(c, x, y, rad * .2, '#2f2725'); };
-      const star = (hx, hy, a, spin, size = 1) => { const at = [0, 1, 2].map(i => { const q = Math.PI / 6 + a + i * TAU / 3; return [hx + Math.cos(q) * R * size, hy + Math.sin(q) * R * size]; }); for (const [x, y] of at) line(c, '#a8301f', 13 * u * size, hx, hy, x, y); for (const [x, y] of at) line(c, '#e2553b', 7 * u * size, hx, hy, x, y); for (const [x, y] of at) tyre(x, y, r * size, spin); dot(c, hx, hy, 16 * u * size, '#a8301f'); dot(c, hx, hy, 8 * u * size, '#ffd9a8'); };
+      const tyre = (x, y, rad, turn) => { dot(c, x, y, rad, '#2f2725'); dot(c, x, y, rad * .72, '#d5dbe2'); c.save(); c.translate(x, y); c.rotate(turn); for (let i = 0; i < 3; i++) { c.rotate(TAU / 6); line(c, '#7f8894', rad * .12, -rad * .6, 0, rad * .6, 0); } c.restore(); dot(c, x, y, rad * .2, '#2f2725'); };
+      const star = (hx, hy, a, spin, size = 1) => { const at = [0, 1, 2].map(i => { const q = Math.PI / 6 + a + i * TAU / 3; return [hx + Math.cos(q) * R * size, hy + Math.sin(q) * R * size]; }); for (const [x, y] of at) line(c, '#a8301f', 9 * u * size, hx, hy, x, y); for (const [x, y] of at) line(c, '#e2553b', 5 * u * size, hx, hy, x, y); for (const [x, y] of at) tyre(x, y, r * size, spin); dot(c, hx, hy, 9 * u * size, '#a8301f'); dot(c, hx, hy, 4.5 * u * size, '#ffd9a8'); };
 
       // One chair, start to finish, as a function of its own time. Returns how far it has got.
       const go = (q, begin, hits) => {
@@ -486,16 +486,16 @@ function wheel() {
         const t1 = reach + HIT * 2, t2 = t1 + BACK, t3 = t2 + SWAP, y = gy - cr;
         if (q < t2) {
           let x, knock = 0; if (q < reach) x = begin + q * SPEED * u; else if (q < t1) { const n = (q - reach) / HIT % 1; x = meet - Math.sin(n * Math.PI) * 32 * u; knock = Math.exp(-n * 9) * Math.sin(n * 30) * .05; } else { const n = (q - t1) / BACK; x = meet - 74 * u * (1 - (1 - n) ** 2); knock = Math.exp(-n * 11) * Math.sin(n * 37) * .05; }
-          shade(x, 28 * u); c.save(); c.translate(x - 116 * u, gy - big); c.rotate(-Math.abs(knock)); c.translate(-(x - 116 * u), -(gy - big)); frame(x, y, cr); tyre(x, y, cr, x / cr); c.restore();
+          shade(x, 28 * u); c.save(); c.translate(x - base, gy - big); c.rotate(-Math.abs(knock)); c.translate(-(x - base), -(gy - big)); frame(x, y, cr); tyre(x, y, cr, x / cr); c.restore();
           if (q > reach && q < t1 + .3) { const n = ((q - reach) / HIT % 1) * HIT; if (n < .22) for (let i = 0; i < 5; i++) { const a = -1.9 - i * .42, l = (12 + n * 130) * u; c.globalAlpha = 1 - n / .22; line(c, '#fff3cf', 3 * u, first + Math.cos(a) * l * .5, gy - H * .7 + Math.sin(a) * l * .5, first + Math.cos(a) * l, gy - H * .7 + Math.sin(a) * l); } c.globalAlpha = 1; }
           return x;
         }
         // The old wheel hops off and rolls away behind; the tri-star drops in, clicks, and lifts the front a little.
         const n = q - t2, full = r + R / 2, inn = clamp((n - .4) / .42), click = clamp((n - .82) / .5), lifted = mix(cr, full, ease(clamp((n - .2) / .5))) + Math.sin(click * Math.PI * 3) * (1 - click) * 5 * u * (click > 0 ? 1 : 0);
         if (n < 5) { const f = clamp(n / .62), px = park - f * 46 * u - Math.max(0, n - .62) * 120 * u, py = n < .62 ? mix(y, y, f) - Math.sin(f * Math.PI) * 58 * u : gy - cr - Math.abs(Math.sin((n - .62) * 5.4)) * 20 * u * Math.exp(-(n - .62) * 2.4); shade(px, 22 * u); tyre(px, py, cr, -n * 5 + park / cr); }
-        const tiltTop = Math.asin(clamp(H / d)), third = TAU / 3, speed = 118 * u, turning = 2.1, start = park + R * .866;
+        const tiltTop = Math.asin(clamp(H / d)), third = TAU / 3, speed = 100 * u, turning = 2.1, start = park + R * .866;
         if (q < t3 + GO) {
-          const hy = gy - lifted; shade(park, 60 * u); frame(park, hy, lifted);
+          const hy = gy - lifted; shade(park, 38 * u); frame(park, hy, lifted);
           if (inn > 0) { const drop = (1 - inn) ** 2; star(park, hy - drop * 150 * u, -drop * 2.4, 0, .75 + .25 * ease(inn) + Math.sin(click * Math.PI) * .07); }
           if (click > 0 && click < .5) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, l = (R + r) * (1.05 + click * .7); c.globalAlpha = 1 - click * 2; line(c, '#fff3cf', 3 * u, park + Math.cos(a) * l, hy + Math.sin(a) * l, park + Math.cos(a) * (l + 13 * u), hy + Math.sin(a) * (l + 13 * u)); } c.globalAlpha = 1;
           return park;
@@ -504,7 +504,7 @@ function wheel() {
         const roll = to => { const far = Math.max(0, to - F[0]); moves.push({time: far / speed + soft, soft, far, from: F, a: 0, roll: 1}); F = [Math.max(to, F[0]), F[1]]; soft = .12; }, pivot = (by, land, after) => { moves.push({time: by / turning, from: F, a: a0, turn: 1}); F = land; a0 = after; };
         for (let i = 0; i < steps; i++) { roll(first + i * run - r); pivot(third - tiltTop, [F[0] + d * Math.cos(tiltTop), F[1] - H], -tiltTop); pivot(third + tiltTop, [F[0] + d, F[1]], 0); } roll(s.w + 260 * u);
         let left = q - t3 - GO, state = {f: F, a: 0, roll: 0}; for (const m of moves) { if (left < m.time) { if (m.roll) { const x = left < m.soft * 2 ? speed * left * left / (4 * m.soft) : speed * (left - m.soft); state = {f: [m.from[0] + Math.min(m.far, x), m.from[1]], a: 0, roll: Math.min(m.far, x) / r}; } else { const k = left / m.time; state = {f: m.from, a: m.a + m.time * turning * (k * .35 + ease(k) * .65), roll: 0}; } break; } left -= m.time; }
-        const back = Math.PI + Math.PI / 6 + state.a, hx = state.f[0] + Math.cos(back) * R, hy = state.f[1] + Math.sin(back) * R; shade(hx, 60 * u); frame(hx, hy, full); star(hx, hy, state.a, state.roll || state.a * 1.5); return hx;
+        const back = Math.PI + Math.PI / 6 + state.a, hx = state.f[0] + Math.cos(back) * R, hy = state.f[1] + Math.sin(back) * R; shade(hx, 38 * u); frame(hx, hy, full); star(hx, hy, state.a, state.roll || state.a * 1.5); return hx;
       };
       const begin = fresh ? s.x - 40 * u : -110 * u, reach = (first - cr - begin) / (SPEED * u); if (clock < reach * .9) stuck = H > cr * .5;
       if (leaving !== null && go(leaving, leaving.begin ?? -110 * u, true) > s.w + 190 * u) leaving = null;
