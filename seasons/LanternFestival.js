@@ -24,36 +24,37 @@ export class LanternFestival {
 
     this.lanterns = web.projects.map((project, i) => {
       const turn = this.base + i / n * TAU, pivot = new Group(), drop = PIVOT - HANG - Math.sin(i * 2.4) * .07;
-      const {lamp, line, tail, uniforms, shape} = buildLantern(project, drop, keep, tree.shared, parts);
+      const {lamp, line, tail, uniforms, shape, rope: reach} = buildLantern(project, drop, keep, tree.shared, parts);
       lamp.position.y = -drop;
       pivot.add(line, lamp);
       pivot.position.set(Math.sin(turn) * RING, PIVOT, Math.cos(turn) * RING);
       pivot.rotation.order = 'YXZ';
       this.group.add(pivot);
-      return {pivot, lamp, tail, uniforms, shape, turn, project, hot: 0, glow: 0, size: 1, sway: 0, speed: 0, screen: {}};
+      return {pivot, lamp, line, drop, reach, tail, uniforms, shape, turn, project, hot: 0, glow: 0, size: 1, sway: 0, speed: 0, screen: {}};
     });
-    this.buildGarland(n, keep, rope);
+    this.buildLights(n, keep, rope);
     this.light = new PointLight('#ffa04a', 0, 11, 1.7);
     this.group.add(this.light);
     this.group.visible = false;
     tree.scene.add(this.group);
   }
 
-  // Fairy lights swagged from cord to cord, and the halo round every flame.
-  buildGarland(n, keep, rope) {
-    const points = [], bulbs = [], steps = 14;
-    for (let i = 0; i < n; i++) for (let s = 0; s < steps; s++) {
-      const t = s / steps, a = this.base + (i + t) / n * TAU, sag = 4 * t * (1 - t) * (.14 + 1.4 / n);
-      const p = [Math.sin(a) * RING, 2.5 - sag, Math.cos(a) * RING];
-      points.push(p);
-      if (s % 2) bulbs.push([p[0], p[1] - .035, p[2]]);
+  // Fairy lights draped loosely among the lowest branches, clear of the lanterns, and the halo round every flame.
+  buildLights(n, keep, rope) {
+    const bulbs = [], position = [], index = [], steps = 18;
+    // Each string: where it starts and ends round the tree (in turns), how far out and how high its ends are, and how deep it hangs.
+    for (const [from, to, r0, r1, y0, y1, deep] of [
+      [-.02, .15, 2.5, 2.95, 3.12, 3.24, .58], [.13, .34, 2.75, 2.35, 3.2, 3.1, .72], [.31, .47, 2.5, 2.9, 3.16, 3.2, .52],
+      [.45, .66, 2.8, 2.4, 3.2, 3.1, .7], [.63, .8, 2.55, 2.9, 3.12, 3.22, .55], [.78, 1, 2.8, 2.4, 3.22, 3.14, .76]
+    ]) {
+      const base = position.length / 3;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps, a = this.base + (from + (to - from) * t) * TAU, r = r0 + (r1 - r0) * t, y = y0 + (y1 - y0) * t - 4 * t * (1 - t) * deep;
+        for (const [out, up] of [[.007, 0], [-.0035, .006], [-.0035, -.006]]) position.push(Math.sin(a) * (r + out), y + up, Math.cos(a) * (r + out));
+        if (s % 2) bulbs.push([Math.sin(a) * r, y - .035, Math.cos(a) * r]);
+        if (s) for (let k = 0, c = base + s * 3, d = c - 3; k < 3; k++) { const m = (k + 1) % 3; index.push(d + k, d + m, c + k, c + k, d + m, c + m); }
+      }
     }
-    const position = [], index = [];
-    points.forEach(([x, y, z], i) => {
-      for (const [r, h] of [[.008, 0], [-.004, .007], [-.004, -.007]]) { const k = 1 + r / RING; position.push(x * k, y + h, z * k); }
-      const a = i * 3, b = (i + 1) % points.length * 3;
-      for (let k = 0; k < 3; k++) { const m = (k + 1) % 3; index.push(a + k, a + m, b + k, b + k, a + m, b + m); }
-    });
     const g = keep(new BufferGeometry());
     g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
     g.setIndex(index); g.computeVertexNormals();
@@ -117,7 +118,10 @@ export class LanternFestival {
       l.sway = clamp(l.sway + l.speed * Math.min(delta, .04), -.5, .5);
       l.pivot.rotation.set(Math.sin(time * .9 + i * 1.7) * .012 * wind, l.turn, l.sway + Math.sin(time * 1.15 + i * 2.3) * .014 * wind);
       l.pivot.position.y = PIVOT + (1 - o) * 1.7;
-      l.lamp.scale.setScalar(l.size * (.4 + .6 * o));
+      const scale = l.size * (.4 + .6 * o);
+      l.lamp.scale.setScalar(scale);
+      // The cord always ends at the brass ring, however large the lantern is.
+      l.line.scale.y = (l.drop - (l.shape.h + .216) * scale) / l.reach;
       // The silk trails behind the swing, and the flame leans with it.
       l.tail.rotation.set(Math.sin(time * 1.3 + i) * .07 * wind, 0, -l.sway * 1.1 + clamp(-l.speed * .16, -.5, .5) + Math.sin(time * 1.6 + i * 2) * .06 * wind);
       l.hot += ((this.web.leaving === i ? 1 : 0) - l.hot) * k;
@@ -136,7 +140,6 @@ export class LanternFestival {
     });
     for (let i = 0; i < this.bulbs; i++) this.power.setX(n + i, clamp(this.show * 2.4 - 1.1 - (i * .37 % 1) * .3) * (.62 + .3 * wind * Math.sin(time * 1.7 + i * 1.9)));
     this.spots.needsUpdate = this.power.needsUpdate = true;
-    this.string.scale.y = 1;
     this.string.position.y = (1 - ease(clamp(this.show * 1.6))) * 1.6;
     this.light.position.set(lamp.x * 1.1, lamp.y - .1, lamp.z * 1.1);
     this.light.intensity = 8.5 * lamp.w;

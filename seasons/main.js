@@ -61,7 +61,6 @@ storm.travel = async (url, {back = false, y = 0} = {}) => {
       const names = [...page.querySelectorAll('link[rel="stylesheet"]')].map(l => new URL(l.getAttribute('href'), location.href).href), classes = [...page.documentElement.classList];
       // What each page's own first script would have done.
       classes.push(classes.includes('seasons') ? 'season-waiting' : 'moves');
-      try { sessionStorage.setItem('karthik:grown', '1'); } catch {}
       document.body.replaceWith(document.importNode(page.body, true));
       dress({names, title: page.title, classes, season: page.documentElement.dataset.season, style: null});
       scrollTo({top: 0, behavior: 'instant'});

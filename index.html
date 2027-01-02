@@ -9,24 +9,18 @@
 <script src="seasons/leaves.js?v=4"></script>
 <script>
 (() => {
-  const root = document.documentElement, kind = performance.getEntriesByType('navigation')[0]?.type;
+  const root = document.documentElement;
   // Hold the words back until the scene behind them is drawn, so everything appears together.
   root.classList.add('season-waiting');
-  setTimeout(() => { if (!root.classList.contains('season-ready')) root.classList.remove('season-waiting', 'season-opening'); }, 9000);
-  // The tree grows from a seed once per visit: not after a refresh, and not when coming back from another page.
-  let grown = true;
-  try { grown = sessionStorage.getItem('karthik:grown'); sessionStorage.setItem('karthik:grown', '1'); } catch {}
-  if (grown || root.classList.contains('is-covered') || kind === 'back_forward' || (location.hash && location.hash !== '#home') ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  root.classList.add('season-opening');
+  setTimeout(() => { if (!root.classList.contains('season-ready')) root.classList.remove('season-waiting'); }, 9000);
 })();
 </script>
 <link href="assets/favicon.svg?v=3" rel="icon" type="image/svg+xml"/>
 <link href="assets/touch-icon.png" rel="apple-touch-icon"/>
 <link as="font" crossorigin="" href="assets/caprasimo.woff2" rel="preload" type="font/woff2"/>
 <link as="font" crossorigin="" href="assets/tiktok-sans.woff2" rel="preload" type="font/woff2"/>
-<link href="seasons/shared.css?v=9" rel="stylesheet"/>
-<link href="seasons/seasons.css?v=22" rel="stylesheet"/>
+<link href="seasons/shared.css?v=10" rel="stylesheet"/>
+<link href="seasons/seasons.css?v=23" rel="stylesheet"/>
 <link as="image" href="assets/seasons/clouds.webp" rel="preload" type="image/webp"/>
 <link href="seasons/vendor/three.min.js" rel="modulepreload"/>
 <link href="seasons/TreeScene.js" rel="modulepreload"/>
@@ -35,7 +29,6 @@
 <link href="seasons/Life.js" rel="modulepreload"/>
 <link href="seasons/Snowmen.js" rel="modulepreload"/>
 <link href="seasons/Plants.js" rel="modulepreload"/>
-<link href="seasons/Seedling.js" rel="modulepreload"/>
 <link href="seasons/SceneTitle.js" rel="modulepreload"/>
 <link href="seasons/LanternFestival.js" rel="modulepreload"/>
 <link href="seasons/Lantern.js" rel="modulepreload"/>
@@ -56,7 +49,6 @@
 </head>
 <body>
 <div aria-hidden="true" class="season-stage"><canvas id="season-canvas"></canvas></div>
-<button class="season-skip" type="button">Skip</button>
 <div id="portfolio">
 <a class="skip" href="#main-content" id="skip-navigation">Skip to content</a>
 <header class="bar"><span aria-hidden="true" class="limb"><i class="summer"></i><i class="spring"></i><i class="autumn"></i><i class="winter"></i></span>

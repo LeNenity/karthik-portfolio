@@ -112,8 +112,3 @@ export const QUALITY = [
   {leaves: 7000, grass: 9500,  flowers: 300, plants: 460,  bushes: 1700, litter: 500,  particles: .45, pixelRatio: 1,    shadow: 1024, shadowEvery: 5},
   {leaves: 4600, grass: 5200,  flowers: 160, plants: 280,  bushes: 1000, litter: 260,  particles: .25, pixelRatio: .75,  shadow: 512,  shadowEvery: 20}
 ];
-
-/** First light, at the start of the opening scene. It gives way to the full summer day. */
-export const DAWN = {
-  top: '#8fa9d8', mid: '#e9c3c4', low: '#ffd2a2', horizon: '#ffe2a0', light: '#ffd9a4', cloud: ['#fff3dc', '#ffdcb8', '#d9a7a8']
-};

@@ -39,12 +39,19 @@ html::-webkit-scrollbar { display: none; }
 .bar nav a[aria-current]::before { height: calc(var(--string, 18px) + 20px); }
 .tie { position: absolute; width: 12px; margin-left: -6px; border-radius: 3px / 6px; background: linear-gradient(rgb(255 250 225 / .35), transparent 35%, rgb(50 25 5 / .5)), repeating-linear-gradient(98deg, #e6d0a0 0 2.2px, #94703f 2.2px 3.1px); box-shadow: 1px 2px 2px rgb(25 10 0 / .45); pointer-events: none !important; }
 .tie::after { content: ''; position: absolute; left: 2.5px; bottom: -4px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3e3bb, #a47f4c); box-shadow: 0 1px 1px rgb(25 10 0 / .5); }
-.bar nav a span, .bar-menu span { position: relative; display: flex; align-items: center; gap: 9px; padding: 10px 16px 9px; background: #fbf3df; white-space: nowrap; transition: background-color .35s ease, color .35s ease;
+.bar nav a span, .bar-menu span { position: relative; display: flex; align-items: center; gap: 9px; padding: 10px 16px 9px; background: linear-gradient(#e2bd83, #d3a767); white-space: nowrap; transition: background-color .35s ease, color .35s ease;
   clip-path: polygon(0 12%, 7% 3%, 22% 8%, 41% 0, 58% 7%, 76% 1%, 92% 6%, 100% 2%, 98.5% 34%, 100% 63%, 98.8% 96%, 86% 92%, 70% 100%, 52% 93%, 33% 99%, 16% 92%, 2% 98%, 1.5% 66%, 0 40%); }
+/* The shadow follows the torn edge, so the tags lift off a page of nearly any colour. */
+.bar nav a, .bar .bar-menu { filter: drop-shadow(0 1px 0 rgb(40 20 5 / .5)) drop-shadow(0 4px 5px rgb(40 22 6 / .34)); }
+/* A page of text fades out behind the branch (bar.js says when there is text there). */
+.bar::before { content: ''; position: absolute; z-index: -2; top: 0; left: 50%; width: 100vw; height: 168px; margin-left: -50vw; background: linear-gradient(var(--paper, #fbf5e6) 62%, transparent); opacity: 0; transition: opacity .3s ease; }
+/* It leaves the list of sections at the side alone. */
+body:has(.index) .bar::before { -webkit-mask: linear-gradient(90deg, transparent calc(50% - 450px), #000 calc(50% - 405px)); mask: linear-gradient(90deg, transparent calc(50% - 450px), #000 calc(50% - 405px)); }
+.bar.on-paper::before { opacity: 1; }
 /* A knot where the string goes through the paper. */
 .bar nav a span::before, .bar-menu span::before { content: ''; position: absolute; left: 50%; top: 4px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #8a5a30; opacity: .55; }
 .bar nav a { transition: translate .7s var(--settle); }
-.bar nav a:hover span { background: #fffaf0; }
+.bar nav a:hover span { background: linear-gradient(#ecca94, #deb476); }
 .bar nav a[aria-current] { translate: 0 11px; }
 .bar nav a[aria-current] span { background: var(--ink); color: #fff; }
 .bar nav a::after { content: ''; position: absolute; left: 50%; bottom: calc(100% - 2px); width: 21px; height: 21px; margin-left: -10.5px; background: center / contain no-repeat; opacity: 0; scale: .2; transition: opacity .25s ease, scale .6s var(--settle); }
@@ -64,6 +71,7 @@ html::-webkit-scrollbar { display: none; }
 @media (max-width: 900px) {
   .bar { left: 0; right: 0; width: auto; justify-content: space-between; padding: 0 18px; translate: none; }
   .bar.is-away:not(:focus-within) { translate: 0 -125px; }
+  .bar::before, body:has(.index) .bar::before { height: 150px; -webkit-mask: none; mask: none; }
   .limb { left: -14px; right: -14px; aspect-ratio: auto; height: 72px; background-size: 760px auto; background-position: 0 0; } .limb i { background-size: 760px auto; background-position: 0 0; }
   .bar .bar-menu { display: block; margin-top: 50px; } .bar-contact { margin-top: 52px; }
   /* The rest of the menu drops down one under another on the same string. */
@@ -80,5 +88,5 @@ html::-webkit-scrollbar { display: none; }
 @media print { .scroll-bar { display: none !important; } }
 
 /* Slow devices keep the drawing and drop what is costly to repaint. */
-:is([data-tier='2'], [data-tier='3']) .limb { filter: none; }
+:is([data-tier='2'], [data-tier='3']) .limb { filter: none; } :is([data-tier='2'], [data-tier='3']) .bar :is(nav a, .bar-menu) { filter: drop-shadow(0 2px 0 rgb(40 20 5 / .4)); }
 @media (prefers-reduced-motion: reduce) { .bar, .bar *, .bar *::before, .bar *::after { transition-duration: .01s !important; animation: none !important; } }

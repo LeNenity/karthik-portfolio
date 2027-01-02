@@ -8,13 +8,12 @@ import {
 } from './vendor/three.min.js';
 import {PLANTS, plantTexture} from './Plants.js';
 import {barkTexture, growTree, leafSprays, limbGeometry, sprayTexture} from './Tree.js';
-import {Opening} from './Opening.js';
 import {Landscape, PATH_GLSL, pathMask} from './Landscape.js';
 import {SKY_FRAGMENT} from './Sky.js';
 import {Life} from './Life.js';
 import {Birds} from './Birds.js';
 import {Snowmen} from './Snowmen.js';
-import {SEASONS, STOPS, MOTION, CAMERA, QUALITY, DAWN} from './seasons.js';
+import {SEASONS, STOPS, MOTION, CAMERA, QUALITY} from './seasons.js';
 
 const TAU = Math.PI * 2;
 const RAD = Math.PI / 180;
@@ -153,7 +152,6 @@ export class TreeScene {
     this.light = this.mobile = mobile;   // light: smaller planting budgets; mobile: how it is framed now
     this.still = still;
     this.position = this.target = 0;
-    this.dawn = 0;   // 1 at the first light of the opening scene
     this.time = 0;
     this.frameCount = 0;
     this.trash = [];
@@ -820,15 +818,6 @@ export class TreeScene {
     this.trip = {from, to, at: 0, seconds, k: 0, turn: turn - Math.round(turn / 360) * 360}; this.carry = 1;
   }
 
-  /** Plays the opening once. `name` is called when the words may come in, `done` on the last frame. */
-  startOpening({done, name}) {
-    this.opening = new Opening(this, hill, {short: this.level > 1, done, name});
-    this.opening.update(0);
-    this.renderer.compile(this.scene, this.camera);
-  }
-
-  skipOpening() { this.opening?.skip(); }
-
   update(delta) {
     this.delta = (this.delta || 0) + delta;
     if (this.still) {
@@ -837,15 +826,13 @@ export class TreeScene {
       this.time += delta * MOTION.windSpeed;
       if (this.trip) this.advance(delta); else this.position += (this.target - this.position) * (1 - Math.exp(-MOTION.damping * delta));
     }
-    if (this.opening) this.opening.update(delta);
-    this.dawn = this.opening?.dawn || 0;
     const {trip} = this, i = Math.min(STOPS.length - 2, Math.floor(this.position));
     const t = trip ? trip.k : ease(this.position - i), a = STOPS[trip ? trip.from : i], b = STOPS[trip ? trip.to : i + 1];
     this.festival?.update(this.still ? 0 : delta);
     this.applySeason(SEASONS[a.season], SEASONS[b.season], t);
     this.applyCamera(a, b, t, delta);
     this.shared.uTime.value = this.time;
-    this.shared.uWind.value = this.still ? 0 : MOTION.windStrength * (this.opening?.breeze || 1);
+    this.shared.uWind.value = this.still ? 0 : MOTION.windStrength;
   }
 
   advance(delta) {
@@ -856,7 +843,6 @@ export class TreeScene {
   }
 
   applySeason(a, b, t) {
-    const dawn = this.dawn;
     const pair = this.pair ||= {x: new Color(), y: new Color()};
     const blend = (out, x, y) => out.copy(pair.x.set(x)).lerp(pair.y.set(y), t);
     const num = (x, y) => mix(x, y, t);
@@ -866,33 +852,33 @@ export class TreeScene {
     const dust = this.landscape.dust, lies = (season, part) => part * ((SEASONS[season] === a ? 1 - t : 0) + (SEASONS[season] === b ? t : 0));
     for (const season in dust) { const amount = clamp(lies(season, 1) * 1.6 - .6); dust[season].visible = amount > .01; dust[season].scale.setScalar(Math.max(.01, amount)); }
     s.uEvening.value = num(a.sky.evening || 0, b.sky.evening || 0);
-    blend(sky.uTop.value, a.sky.top, b.sky.top).lerp(pair.x.set(DAWN.top), dawn);
-    blend(sky.uMid.value, a.sky.mid, b.sky.mid).lerp(pair.x.set(DAWN.mid), dawn);
-    blend(sky.uLow.value, a.sky.low, b.sky.low).lerp(pair.x.set(DAWN.low), dawn);
-    blend(s.uHorizon.value, a.sky.horizon, b.sky.horizon).lerp(pair.x.set(DAWN.horizon), dawn);
-    blend(sky.uSunColor.value, a.sun.color, b.sun.color).lerp(pair.x.set(DAWN.light), dawn);
+    blend(sky.uTop.value, a.sky.top, b.sky.top);
+    blend(sky.uMid.value, a.sky.mid, b.sky.mid);
+    blend(sky.uLow.value, a.sky.low, b.sky.low);
+    blend(s.uHorizon.value, a.sky.horizon, b.sky.horizon);
+    blend(sky.uSunColor.value, a.sun.color, b.sun.color);
     sky.uGlow.value = num(a.sun.glow, b.sun.glow);
-    sky.uRays.value = num(a.sun.rays || 0, b.sun.rays || 0) + dawn * .5;
+    sky.uRays.value = num(a.sun.rays || 0, b.sun.rays || 0);
     sky.uWisps.value = num(a.sky.wisps || 0, b.sky.wisps || 0);
     sky.uRainbow.value = num(a.sky.rainbow || 0, b.sky.rainbow || 0);
     sky.uAurora.value = num(a.sky.aurora || 0, b.sky.aurora || 0);
     const cloud = this.landscape.clouds.material.uniforms;
     cloud.uCover.value = num(a.sky.clouds || 0, b.sky.clouds || 0);
-    blend(cloud.uLit.value, a.sky.cloud[0], b.sky.cloud[0]).lerp(pair.x.set(DAWN.cloud[0]), dawn);
-    blend(cloud.uBody.value, a.sky.cloud[1], b.sky.cloud[1]).lerp(pair.x.set(DAWN.cloud[1]), dawn);
-    blend(cloud.uShade.value, a.sky.cloud[2], b.sky.cloud[2]).lerp(pair.x.set(DAWN.cloud[2]), dawn);
+    blend(cloud.uLit.value, a.sky.cloud[0], b.sky.cloud[0]);
+    blend(cloud.uBody.value, a.sky.cloud[1], b.sky.cloud[1]);
+    blend(cloud.uShade.value, a.sky.cloud[2], b.sky.cloud[2]);
     this.landscape.clouds.visible = cloud.uCover.value > .01;
     const near = this.festival?.near || 0;   // among the lanterns the air is quieter
-    const alive = this.still || this.opening ? 0 : 1;
+    const alive = this.still ? 0 : 1;
     this.life.show(num(a.particles.butterflies || 0, b.particles.butterflies || 0) * alive, num(a.particles.fireflies || 0, b.particles.fireflies || 0) * alive * (1 - near * .65));
     this.sunHeight = num(a.sun.height, b.sun.height);
     this.keyHeight = num(a.key.height, b.key.height);
 
-    blend(this.key.color, a.key.color, b.key.color).lerp(pair.x.set(DAWN.light), dawn);
-    this.key.intensity = num(a.key.intensity, b.key.intensity) * (1 + dawn * .12);
-    blend(this.hemi.color, a.hemi.sky, b.hemi.sky).lerp(pair.x.set('#e9c9d6'), dawn);
-    blend(this.hemi.groundColor, a.hemi.ground, b.hemi.ground).lerp(pair.x.set('#a98a63'), dawn);
-    this.hemi.intensity = num(a.hemi.intensity, b.hemi.intensity) * (1 + dawn * .75);
+    blend(this.key.color, a.key.color, b.key.color);
+    this.key.intensity = num(a.key.intensity, b.key.intensity);
+    blend(this.hemi.color, a.hemi.sky, b.hemi.sky);
+    blend(this.hemi.groundColor, a.hemi.ground, b.hemi.ground);
+    this.hemi.intensity = num(a.hemi.intensity, b.hemi.intensity);
     s.uKeyColor.value.copy(this.key.color).multiplyScalar(this.key.intensity * .3);
     s.uAmbient.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .4);
     s.uBounce.value.copy(this.hemi.groundColor).multiplyScalar(this.hemi.intensity * .35);
@@ -911,8 +897,7 @@ export class TreeScene {
     for (let k = 0; k < 2; k++) { u.uBloomA.value[k].set(a.bush.bloom[k]); u.uBloomB.value[k].set(b.bush.bloom[k]); }
     u.uDensityA.value = a.bush.density * 1.04; u.uDensityB.value = b.bush.density * 1.04;
     u.uBloomingA.value = a.bush.blooming; u.uBloomingB.value = b.bush.blooming;
-    const bloom = this.opening ? this.opening.bloom : 1;
-    u.uScaleA.value = u.uScaleB.value = this.bushBoost * (.35 + .65 * bloom);
+    u.uScaleA.value = u.uScaleB.value = this.bushBoost;
     u.uVarietyA.value = u.uVarietyB.value = .3;
     const h = this.plants.material.uniforms;
     h.uCellsA.value = a.plants.kinds.map(kind => PLANTS.indexOf(kind));
@@ -967,17 +952,11 @@ export class TreeScene {
     this.view = [angle, distance, rise, look, shift, lift];
     const x = Math.sin(angle) * distance, z = Math.cos(angle) * distance;
     const y = Math.max(rise, hill(x, z) + 1.1);
-    const film = this.opening?.camera({distance, height: y, look: m ? a.mobileLook ?? CAMERA.lookHeight : a.look ?? CAMERA.lookHeight});
-    if (film) {
-      this.camera.position.set(Math.sin(film.turn + angle) * film.distance, film.height, Math.cos(film.turn + angle) * film.distance);
-      this.camera.lookAt(0, film.look, 0);
-    } else {
     this.camera.position.set(x, y, z);
     this.camera.lookAt(0, look, 0);
-    }
     this.sky.position.copy(this.camera.position);
     this.camera.setViewOffset(this.width, this.height, -shift * this.width / 2,
-      m ? lift * this.height * (film ? film.frame : 1) + (this.festival?.lift || 0) : 0, this.width, this.height);
+      m ? lift * this.height + (this.festival?.lift || 0) : 0, this.width, this.height);
 
     const sun = angle + Math.PI - mix(a.sun, b.sun, t) * RAD;
     if (a.sunHeight || b.sunHeight) this.sunHeight = mix(a.sunHeight ?? SEASONS[a.season].sun.height, b.sunHeight ?? SEASONS[b.season].sun.height, t);
@@ -991,8 +970,8 @@ export class TreeScene {
     const wind = this.still ? 0 : MOTION.windStrength, delta = this.delta || 0; this.delta = 0;
     const near = this.festival?.near || 0, stop = STOPS[Math.round(this.position)];
     this.landscape.update(this.time, wind, delta, near * near * (3 - 2 * near));
-    this.birds?.update(this.opening ? 0 : delta, stop.season, this.still || this.opening || this.level > 2 ? 0 : 1 - near, SEASONS[stop.season].density > .5);
-    this.snowmen.update(this.opening ? 0 : this.winter, this.time, delta, wind, this.still);
+    this.birds?.update(delta, stop.season, this.still || this.level > 2 ? 0 : 1 - near, SEASONS[stop.season].density > .5);
+    this.snowmen.update(this.winter, this.time, delta, wind, this.still);
     this.camera.updateMatrixWorld();
     this.title?.update(this.camera, this.canvas);
     if (this.frameCount++ % QUALITY[this.level].shadowEvery === 0 || this.still) this.renderer.shadowMap.needsUpdate = true;

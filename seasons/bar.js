@@ -38,8 +38,11 @@ export function startBar({hide = true, signal} = {}) {
   new MutationObserver(changes => { for (const {target} of changes) tags[links.indexOf(target)]?.push(target.hasAttribute('aria-current') ? 14 : -9); })
     .observe(bar, {subtree: true, attributes: true, attributeFilter: ['aria-current']});
 
+  const sheet = document.querySelector('.sheet'), paper = () => { if (!sheet?.isConnected) return; const {top, bottom} = sheet.getBoundingClientRect(); bar.classList.toggle('on-paper', top < 30 && bottom > 150); };
+  paper();
   let before = scrollY;
   addEventListener('scroll', () => {
+    paper();
     if (Math.abs(scrollY - before) < 8) return;
     const away = hide && scrollY > before && scrollY > 260;
     if (bar.classList.contains('is-away') !== away) { bar.classList.toggle('is-away', away); if (!away) { tags.forEach((tag, i) => tag.push(i % 2 ? 13 : -13)); lamp.push(14); } }

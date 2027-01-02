@@ -14,22 +14,6 @@ export function open() {
 
   let scene, frame = 0, last = 0, away = false;
 
-  // The opening scene, chosen by the small script in the page's head: a seed falls, the tree grows,
-  // then the name and buttons arrive. Scrolling, a key or Skip hurries it along.
-  let reveal;
-  const opened = root.classList.contains('season-opening') ? new Promise(resolve => {
-    reveal = () => { root.classList.add('season-grown'); root.classList.remove('season-opening'); resolve(); };
-  }) : null;
-  function playOpening() {
-    if (!opened) return;
-    if (!root.classList.contains('season-opening') || scrollY > 4) return reveal();
-    const skip = document.querySelector('.season-skip'), hurry = () => scene.skipOpening(), stop = new AbortController();
-    const listen = {passive: true, signal: stop.signal};
-    for (const type of ['wheel', 'touchmove', 'keydown', 'scroll']) addEventListener(type, hurry, listen);
-    skip.addEventListener('click', hurry, listen);
-    root.classList.add('season-growing');
-    scene.startOpening({done: () => { stop.abort(); root.classList.remove('season-growing'); reveal(); }, name: () => reveal()});
-  }
   const overlay = new ScrollOverlay((position, now) => {
     if (!scene) return;
     scene.goTo(position, now);
@@ -47,9 +31,9 @@ export function open() {
   function tick(now) {
     frame = requestAnimationFrame(tick);
     // The slowest machines draw every other frame: steady and even beats fast and uneven.
-    if ((site.level > 2 && !scene.opening || storm.falling) && (half = !half)) return;
-    if (!scene.opening) watch(now - last);
-    const delta = Math.min(scene.opening ? .2 : .05, (now - last) / 1000);
+    if ((site.level > 2 || storm.falling) && (half = !half)) return;
+    watch(now - last);
+    const delta = Math.min(.05, (now - last) / 1000);
     last = now;
     scene.update(delta);
     scene.render();
@@ -77,7 +61,6 @@ export function open() {
       console.info('Seasonal scene unavailable, using the static background.', error);
       root.classList.add('season-static');
       root.classList.remove('season-waiting');
-      reveal?.();
       storm.release();
       return;
     }
@@ -91,7 +74,6 @@ export function open() {
     }
     await overlay.settled;
     scene.goTo(overlay.position, true);
-    playOpening();
     paint();
     // Shown only now that a whole frame is there to see, words and picture together.
     root.classList.add('season-ready');
@@ -134,7 +116,7 @@ export function open() {
     };
     // How far the seat moves on the screen for each radian: the hand and the seat stay together.
     const across = () => (seatAt(.3)[0] - seatAt(-.3)[0]) / .6;
-    const idle = () => away || scene.still || scene.opening;
+    const idle = () => away || scene.still;
     let over = false, hand = null, scared = -9000;
     const point = yes => { if (over !== yes) root.classList.toggle('can-touch', over = yes); };
     addEventListener('pointermove', event => {
@@ -166,7 +148,7 @@ export function open() {
   }
 
   startBar({hide: false});
-  const arrived = Promise.all([opened, storm.clear]);
+  const arrived = Promise.resolve(storm.clear);
   arrived.then(() => { root.classList.add('season-greeting'); if (scene?.still) for (const wait of [30, 400]) setTimeout(() => { if (!away) paint(); }, wait); });
   for (const heading of document.querySelectorAll('.season-hello-art')) greet(heading, reduced, arrived);
 

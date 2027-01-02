@@ -159,5 +159,5 @@ export function buildLantern(project, drop, keep, shared, parts) {
   const cord = new Solid(), rope = drop - h - .22, turns = rope / .075;
   for (const side of [0, Math.PI]) cord.tube(t => { const a = t * turns * TAU + side; return [Math.cos(a) * .0075, -t * rope, Math.sin(a) * .0075]; }, Math.round(turns * 6), .0085, side ? '#8a6237' : '#a97c48', 4);
   const line = cord.mesh(keep, parts.wood);
-  return {lamp, line, tail, uniforms, shape};
+  return {lamp, line, tail, uniforms, shape, rope};
 }

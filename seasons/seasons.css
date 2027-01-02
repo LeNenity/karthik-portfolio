@@ -14,7 +14,6 @@ html.seasons {
   background: linear-gradient(#3a80c4, #7fbce8 42%, #c6e3f3 72%, #f3dcb4) fixed;
   transition: --season-accent .9s ease, --season-soft .9s ease;
 }
-html.season-opening { background: linear-gradient(#a5b3da, #e6c6c8 46%, #ffd7a8 78%, #ffe2a8) fixed; }
 body { margin: 0; color: var(--ui-text); font: 400 16px/1.5 var(--text); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 img { max-width: 100%; }
 .icon { display: block; flex: none; }
@@ -33,8 +32,8 @@ main:focus { outline: none; }
 .season-static[data-season='winter'] .season-stage { background: radial-gradient(130% 40% at 50% 112%, #c3d3e4 40%, #f3f8fd 99.6%, transparent), linear-gradient(#2f5b98, #6795c9 40%, #b3cdeb 68%, #f8e4e6 92%); }
 #season-canvas { display: block; width: 100%; height: 100%; visibility: hidden; }
 .season-ready #season-canvas { visibility: visible; animation: scene-in .5s ease backwards; }
-/* Behind the leaves, or before the opening, there is nothing to fade from. */
-:is(.is-covered, .season-opening, .season-grown).season-ready #season-canvas { animation: none; }
+/* Behind the leaves there is nothing to fade from. */
+.is-covered.season-ready #season-canvas { animation: none; }
 @keyframes scene-in { from { opacity: 0; } }
 #portfolio { position: relative; z-index: 1; }
 .season-waiting #portfolio { visibility: hidden; }
@@ -157,18 +156,13 @@ html[data-at='hero'] .bar { opacity: 0; visibility: hidden; pointer-events: none
 [data-season='summer'] [data-for='summer'], [data-season='spring'] [data-for='spring'], [data-season='autumn'] [data-for='autumn'], [data-season='winter'] [data-for='winter'] { opacity: 1; scale: 1; rotate: 0deg; }
 @media (max-width: 1080px), (max-height: 520px) { .vine { display: none; } }
 
-/* ------------------------------------------------------------- the opening: a seedling becomes the tree */
-.season-opening [data-stop='hero'] .stop-view > * { opacity: 0 !important; visibility: hidden !important; }
-/* After the leaves or the opening: name, then the line under it, then the ways in. */
+/* ------------------------------------------------------------- the greeting */
+/* Once the page is in view: name, then the line under it, then the ways in. */
 :root:not(.season-greeting) [data-stop='hero'] .stop-view > * { opacity: 0 !important; visibility: hidden !important; }
 .season-greeting [data-stop='hero'].is-active :is(.season-role, .season-buttons, .season-continue) { animation: settle-in .8s var(--settle) .75s backwards; }
 .season-greeting [data-stop='hero'].is-active .season-buttons { animation-delay: .9s; }
 .season-greeting [data-stop='hero'].is-active .season-continue { animation-delay: 1.5s; }
 @keyframes settle-in { from { opacity: 0; translate: 0 22px; } }
-.season-skip { position: fixed; z-index: 60; right: 26px; bottom: 26px; display: none; min-height: 46px; padding: 0 22px; border: 0; border-bottom: 4px solid #cda56c; border-radius: 15px; background: #fbf6e4; color: #2a2620; font: 650 15.5px/1 var(--text); cursor: pointer; }
-.season-growing .season-skip { display: block; animation: skip-in .5s ease 1s backwards; }
-.season-skip:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-@keyframes skip-in { from { opacity: 0; } }
 
 /* ------------------------------------------------------------- field notes: about and skills */
 /* Loose finds on the hillside: photo, torn pages, stamps, stickers. Nothing sits in a box. */
