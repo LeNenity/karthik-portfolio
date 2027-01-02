@@ -174,12 +174,14 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
 [data-page='certificates'] .title { display: block; min-height: 0; padding-top: 148px; padding-bottom: 44px; text-align: center; background: linear-gradient(#fbdfe6, #fdeef0); }
 [data-page='certificates'] .title-paper { padding: 0; background: none; box-shadow: none; rotate: none; } [data-page='certificates'] .title .lead { max-width: none; } [data-page='certificates'] .show { position: absolute; inset: 0; min-height: 0; z-index: 0; }
 .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 18px; margin-top: 20px; }
-.board.certs { padding-top: 6px; } .certs section { padding-top: 24px; scroll-margin-top: 104px; } .certs section + section { padding-top: 70px; } .wall.best-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 54px 48px; margin-top: 30px; } .best-four h3 { font-size: 27px; } .certs .wall:not(.best-four) h3 { font-size: 21px; } .best-four + .wall { margin-top: 60px; }
-/* Every certificate fills its frame. Upright ones get an upright frame, and photographed ones are zoomed a touch to lose the table behind them. */
-.certs .wall img { aspect-ratio: 1.38; object-fit: cover; object-position: 50% 100%; transform: scale(var(--trim, 1)); transform-origin: var(--from, 50% 50%); } .certs .tall img { aspect-ratio: 5 / 7; } #testimonials .tall img { aspect-ratio: .73; }
-.trim-sinda { --trim: 1.035; --from: 50% 0; } .trim-ite { --trim: 1.045; } .trim-iwow { --trim: 1.035; --from: 0 60%; } .trim-honours { --trim: 1.045; --from: 85% 55%; }
-.best-four .tall { display: grid; grid-template-columns: 56% 1fr; grid-template-rows: auto auto 1fr; column-gap: 26px; } .best-four .tall .photo { grid-row: 1 / 4; margin: 0; } .best-four .tall .hand { margin-top: 6px; }
-@media (max-width: 700px) { .best-four .tall { column-gap: 20px; } .best-four .tall h3 { font-size: 21px; } }
+.board.certs { padding-top: 6px; } .certs section { padding-top: 24px; scroll-margin-top: 104px; } .certs section + section { padding-top: 66px; } .certs .wall { margin-top: 30px; }
+/* Certificates are small and equal, like the projects. Each shows the part that says what it is, zoomed a touch to lose the table behind it. */
+.picks img { aspect-ratio: 16 / 10.5; object-fit: cover; object-position: var(--show, 50% 50%); transform: scale(var(--trim, 1)); transform-origin: var(--from, 50% 50%); }
+.trim-sinda { --show: 50% 30%; --trim: 1.03; } .trim-ite { --show: 50% 33%; --trim: 1.045; } .trim-iwow { --show: 0 1%; --trim: 1.035; --from: 0 60%; } .trim-nasa { --show: 50% 0; --trim: 1.03; --from: 50% 0; } .trim-ai { --trim: 1.09; } .trim-honours { --show: 50% 100%; --trim: 1.045; --from: 85% 55%; } .tall:not([class*='trim']) { --show: 50% 0; }
+/* The letters are there to be read, so they are bigger, shown whole, and never taller than the screen. One certification on its own has its words beside it. */
+#testimonials .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 54px 48px; } #testimonials img { aspect-ratio: .742; } #testimonials li { width: min(100%, max(360px, (100svh - 190px) * .742 + 22px)); } #certifications img { aspect-ratio: 1.38; } #testimonials h3 { font-size: 27px; }
+@media (min-width: 701px) { #certifications li:only-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 348px) 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 38px; } #certifications li:only-child .photo { grid-row: 1 / 5; margin: 0; } #certifications li:only-child > :not(.photo) { grid-column: 2; } #certifications li:only-child .hand { grid-row: 2; } #certifications li:only-child h3 { grid-row: 3; } #certifications li:only-child h3 + p { grid-row: 4; } }
+@media (max-width: 700px) { #testimonials .wall { grid-template-columns: minmax(0, 1fr); } }
 .projects { position: relative; } .projects li[hidden] { display: none; }
 #ap-results b { position: relative; display: inline-block; min-width: .62em; font-weight: 700; color: var(--ink); text-align: center; } .projects a { display: block; color: inherit; text-decoration: none; } .projects a:hover h2 { text-decoration: underline 2px; text-underline-offset: .14em; }
 .finder { display: grid; grid-template-columns: minmax(0, 330px) 1fr; align-items: center; gap: 14px 26px; }
@@ -261,7 +263,7 @@ thead th { color: var(--soft); font-size: 16px; } tbody th, .best td { font-weig
   .show { min-height: 330px; } .mark { width: 46px; height: 46px; top: 14px; right: 14px; }
   .sheet { padding: 34px 20px 64px; } .proof { width: 112px; left: 20px; bottom: -66px; } .title:has(.proof) { gap: 74px; }
   .onward { padding: 0 20px 50px; } .next { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; padding: 12px 16px 12px 12px; } .foot-row { grid-template-columns: 1fr 1fr; padding: 40px 20px 0; } .foot-me { grid-column: 1 / -1; } .foot-row > .tag { grid-column: 1 / -1; justify-self: start; } .ropeway { height: 270px; margin-top: -26px; }
-  article > section + section { margin-top: 58px; } .verdict, .photos, .mechanism, .facts, .wall, .wall.best-four { grid-template-columns: minmax(0, 1fr); } .facts { gap: 18px; } .wall { gap: 46px; }
+  article > section + section { margin-top: 58px; } .verdict, .photos, .mechanism, .facts, .wall { grid-template-columns: minmax(0, 1fr); } .facts { gap: 18px; } .wall { gap: 46px; }
   .photo.side { float: none; width: 100%; margin: 20px 0 26px !important; } .steps li { padding-left: 57px; } .dots { gap: 6px; }
   .viewer[open] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; padding: 0 12px 18px; } .viewer figure { grid-column: 1 / -1; } .viewer figure img { max-height: 70dvh; border-width: 6px; } .viewer-prev { grid-column: 1; grid-row: 2; } .viewer-next { grid-column: 2; grid-row: 2; }
   table { min-width: 0; font-size: 16px; } :is(th, td) { padding-right: 9px; }
